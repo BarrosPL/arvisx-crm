@@ -44,7 +44,8 @@ export type Lancamento = {
   origin: string;
 };
 
-export type Conta = { id: string; name: string };
+/** A conta do catálogo. `currency` é a moeda dela (migration 9853): o lançamento nasce nela. */
+export type Conta = { id: string; name: string; currency?: string };
 
 /**
  * O dia de HOJE no calendário de quem usa a tela (#2935) — a data que o campo
@@ -89,7 +90,14 @@ export function NovoLancamento({
   // `1,300` é mil e trezentos, e em real continua um e trinta. `parseReaisToCents`
   // devolve null no que não é dinheiro, e o botão fica desabilitado — em vez de
   // mandar NaN para uma rota que escreve no extrato.
-  const cents = parseReaisToCents(valor, moeda);
+  //
+  // Migration 9853: o lançamento nasce na moeda da CONTA. Escolhida a conta, o
+  // valor é lido na moeda dela (um banco em EUR lê `1.300,00` em euro); antes de
+  // escolher, na moeda da organização.
+  const contaEscolhida = contas.find((c) => c.id === contaId);
+  const moedaDoValor = contaEscolhida?.currency ?? moeda;
+  const variasMoedas = new Set(contas.map((c) => c.currency ?? moeda)).size > 1;
+  const cents = parseReaisToCents(valor, moedaDoValor);
   const pode = descricao.trim().length > 0 && cents !== null && contaId !== "";
   const campo = "h-10 w-full rounded-sm border border-border-control bg-surface px-3 text-sm text-text";
   const rotulo = "flex flex-col gap-1.5 text-sm font-semibold text-text";
@@ -113,6 +121,7 @@ export function NovoLancamento({
               description: descricao.trim(),
               entry_date: data,
               status: jaPago ? "paid" : "pending",
+              currency: moedaDoValor,
             });
             setDescricao("");
             setValor("");
@@ -148,7 +157,7 @@ export function NovoLancamento({
           </label>
 
           <label className={rotulo}>
-            {t("Valor")}
+            {variasMoedas ? `${t("Valor")} (${moedaDoValor})` : t("Valor")}
             <input
               value={valor}
               inputMode="decimal"
@@ -181,7 +190,7 @@ export function NovoLancamento({
               <option value="">{t("Escolha")}</option>
               {contas.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name}
+                  {variasMoedas ? `${c.name} · ${c.currency ?? moeda}` : c.name}
                 </option>
               ))}
             </select>

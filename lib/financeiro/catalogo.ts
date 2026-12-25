@@ -13,6 +13,8 @@
  */
 import { z } from "zod";
 
+import { moedaDoPedidoSchema } from "./moeda-do-lancamento";
+
 /** As três tabelas do catálogo, e o que a rota aceita em `tipo`. */
 export const ENTIDADES_DO_CATALOGO = {
   contas: "financial_accounts",
@@ -38,7 +40,15 @@ const nome = z.string().trim().min(2, "O nome precisa de pelo menos 2 caracteres
 /**
  * A conta do catálogo.
  *
- * ⚠️ SEM `currency` DE PROPÓSITO (#3379). A conta nasce na moeda da
+ * A MOEDA É ESCOLHIDA NA CRIAÇÃO (migration 9853, decisão do dono do produto em
+ * 25/12/2026): a mesma empresa pode ter um caixa em reais e um banco em euros, e
+ * cada lançamento nasce na moeda da sua conta. O campo é OPCIONAL e sem default
+ * no schema — sem ele, o servidor grava a moeda da organização, que é o
+ * comportamento de antes (o defeito do #3379, descrito abaixo, era justamente um
+ * default `BRL` no Zod). E ela NÃO muda depois: a edição usa `contaEdicaoSchema`,
+ * sem o campo, porque o dinheiro já lançado na conta está naquela unidade.
+ *
+ * Histórico (#3379), antes da 9853 o campo não existia: A conta nasce na moeda da
  * ORGANIZAÇÃO, resolvida no servidor por `moedaDaOrganizacao` — o corpo não
  * decide unidade, pela mesma razão que não decide escopo. Antes daqui havia
  * `currency: z.string().length(3).default("BRL")`, e o default era o defeito
@@ -59,7 +69,11 @@ export const contaSchema = z.object({
    * mentir no cadastro.
    */
   opening_balance_cents: z.coerce.number().int().default(0),
+  currency: moedaDoPedidoSchema.optional(),
 });
+
+/** A edição da conta: tudo menos a moeda (ver `contaSchema`). */
+const contaEdicaoSchema = contaSchema.omit({ currency: true });
 
 export const formaDePagamentoSchema = z.object({
   name: nome,
@@ -115,7 +129,8 @@ export const regraDeComissaoSchema = regraDeComissaoCampos.refine(temAlvo, SEM_A
  * último dia existente. Recusar aqui obrigaria a pessoa a escolher 28 e receber
  * a cobrança três dias antes onze vezes por ano.
  *
- * ⚠️ SEM `currency` (#3379): a tela nunca mandou moeda e a coluna tem
+ * ⚠️ SEM `currency` (#3379): a moeda do molde é a da CONTA (migration 9853),
+ * resolvida no servidor. Antes: a tela nunca mandou moeda e a coluna tem
  * `default 'BRL'`, então toda recorrência de organização em dólar nascia em
  * real — e o cron copiava essa moeda para cada lançamento gerado, mês após mês.
  * A unidade vem da organização, no servidor, como nas outras três entidades.
@@ -140,8 +155,8 @@ export const SCHEMA_POR_ENTIDADE = {
 /**
  * As entidades do catálogo cuja tabela tem coluna de MOEDA.
  *
- * O corpo não declara `currency` em nenhuma delas (ver `contaSchema`), então a
- * rota precisa saber em quais tabelas gravar a unidade resolvida no servidor —
+ * Só a conta aceita `currency` no corpo, e só na criação (ver `contaSchema`); a
+ * recorrência herda a da conta. A rota precisa saber em quais tabelas gravar a unidade resolvida no servidor —
  * e em quais NÃO existe coluna para gravar. A alternativa era `if (tipo ===
  * "contas" || tipo === "recorrencias")` dentro do handler: a lista do que cada
  * entidade aceita é o que este arquivo existe para dizer, então ela mora aqui,
@@ -163,7 +178,7 @@ export function temColunaDeMoeda(tipo: EntidadeDoCatalogo): boolean {
  * é o CHECK do banco, que conhece o outro.
  */
 const SCHEMA_PARCIAL_POR_ENTIDADE = {
-  contas: contaSchema.partial(),
+  contas: contaEdicaoSchema.partial(),
   formas_de_pagamento: formaDePagamentoSchema.partial(),
   planos_de_conta: planoDeContaSchema.partial(),
   regras_de_comissao: regraDeComissaoCampos

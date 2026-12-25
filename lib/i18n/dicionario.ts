@@ -15996,6 +15996,10 @@ export const DICIONARIO: Traducoes = {
   // ("Peso mexicano") por chave DINÂMICA, que o guarda do AST não enxerga —
   // passariam no CI e cairiam no português na tela em espanhol.
   "Moeda": { es: "Moneda" },
+  // Financeiro com moeda por conta (migration 9853, 25/12/2026).
+  "Moeda da conta": { es: "Moneda de la cuenta" },
+  "Moeda da empresa": { es: "Moneda de la empresa" },
+  "A moeda da conta não muda depois de criada.": { es: "La moneda de la cuenta no cambia después de creada." },
   "País": { es: "País" },
   "De onde saem o documento do contato, a lei citada no documento de acesso e o prazo em dias úteis. Só aparecem países com a lei revisada — a lista é curta de propósito.": {
     es: "De aquí salen el documento del contacto, la ley citada en el documento de acceso y el plazo en días hábiles. Solo aparecen países con la ley revisada: la lista es corta a propósito.",

@@ -124,7 +124,7 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
 
   const supabase = await createClient();
 
-  // ─── A MOEDA É DA ORGANIZAÇÃO, NUNCA DO CORPO (#3379) ──────────────────
+  // ─── A MOEDA: DA ORGANIZAÇÃO, DA CONTA ESCOLHIDA OU DA CONTA DO MOLDE ──
   //
   // `financial_accounts.currency` e `recurring_entries.currency` têm
   // `default 'BRL'` no banco, e nenhum dos dois schemas declara o campo: sem
@@ -136,7 +136,16 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
     ...lido.data,
     organization_id: authz.org.orgId,
   };
-  if (temColunaDeMoeda(e.tipo)) linha.currency = await moedaDaOrganizacao(supabase, authz.org.orgId);
+  //
+  // Migration 9853: a CONTA pode nascer em outra moeda (o corpo a escolhe, e o
+  // schema valida ISO-4217 com centavos); sem escolha, a da organização. A
+  // RECORRÊNCIA nasce na moeda da sua conta — o cron copia essa moeda para cada
+  // lançamento do mês, e ele tem de cair na mesma unidade da conta.
+  if (temColunaDeMoeda(e.tipo)) {
+    linha.currency =
+      (await moedaPedidaOuDaConta(supabase, e.tipo, lido.data as Record<string, unknown>, authz.org.orgId)) ??
+      (await moedaDaOrganizacao(supabase, authz.org.orgId));
+  }
 
   const { data, error } = await supabase
     .from(e.tabela)
@@ -179,6 +188,30 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
   return ok(data, { requestId, status: 201 });
 }
 
+/**
+ * A moeda que a linha nova do catálogo leva, quando não é a da organização:
+ * a escolhida para a conta, ou a da conta apontada pela recorrência. `null`
+ * deixa quem chama cair na da organização.
+ */
+async function moedaPedidaOuDaConta(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  tipo: string,
+  dados: Record<string, unknown>,
+  orgId: string,
+): Promise<string | null> {
+  if (tipo === "contas") return typeof dados.currency === "string" ? dados.currency : null;
+  if (tipo === "recorrencias" && typeof dados.account_id === "string") {
+    const { data } = await supabase
+      .from("financial_accounts")
+      .select("currency")
+      .eq("id", dados.account_id)
+      .eq("organization_id", orgId)
+      .maybeSingle();
+    return (data as { currency?: string | null } | null)?.currency ?? null;
+  }
+  return null;
+}
+
 const alterarSchema = z.object({ id: z.string().uuid() }).passthrough();
 
 export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
@@ -209,6 +242,11 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
   }
 
   const supabase = await createClient();
+  // A recorrência que troca de conta passa a lançar na moeda da conta nova (9853).
+  if (e.tipo === "recorrencias" && typeof campos.account_id === "string") {
+    const moeda = await moedaPedidaOuDaConta(supabase, e.tipo, campos, authz.org.orgId);
+    if (moeda) campos.currency = moeda;
+  }
   const { data, error } = await supabase
     .from(e.tabela)
     .update(campos)

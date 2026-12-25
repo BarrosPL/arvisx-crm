@@ -13,6 +13,7 @@ import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
+import { MOEDAS_SERVIDAS } from "@/lib/money";
 
 import { RegrasDeComissao, type Pessoa, type Regra, type Servico } from "./_comissao";
 import { Recorrencias, type Recorrencia } from "./_recorrencias";
@@ -106,6 +107,9 @@ export function CatalogoFinanceiro({
 
   const [nomeConta, setNomeConta] = useState("");
   const [tipoConta, setTipoConta] = useState("cash");
+  // Migration 9853: a conta escolhe a moeda na criação ("" = a da empresa) e não
+  // muda depois — o dinheiro já lançado nela está naquela unidade.
+  const [moedaConta, setMoedaConta] = useState("");
   const [nomeForma, setNomeForma] = useState("");
   const [contaDaForma, setContaDaForma] = useState("");
   const [nomePlano, setNomePlano] = useState("");
@@ -120,6 +124,7 @@ export function CatalogoFinanceiro({
   const limparConta = () => {
     setNomeConta("");
     setTipoConta("cash");
+    setMoedaConta("");
     setEditandoConta(null);
   };
   const limparForma = () => {
@@ -167,18 +172,43 @@ export function CatalogoFinanceiro({
                 </option>
               ))}
             </select>
+            <select
+              aria-label={t("Moeda da conta")}
+              data-testid="conta-moeda"
+              className="min-h-11 rounded-md border p-2 disabled:opacity-60"
+              value={moedaConta}
+              disabled={Boolean(editandoConta)}
+              title={editandoConta ? t("A moeda da conta não muda depois de criada.") : undefined}
+              onChange={(e) => setMoedaConta(e.target.value)}
+            >
+              <option value="">{t("Moeda da empresa")}</option>
+              {MOEDAS_SERVIDAS.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
             <Button
               className="min-h-11"
               disabled={nomeConta.trim().length < 2 || criar.isPending || editar.isPending}
               onClick={() => {
-                const corpo = { name: nomeConta.trim(), kind: tipoConta };
+                const corpo: Record<string, unknown> = { name: nomeConta.trim(), kind: tipoConta };
+                if (!editandoConta && moedaConta) corpo.currency = moedaConta;
                 if (editandoConta) {
                   editar.mutate(
                     { tipo: "contas", id: editandoConta, corpo },
                     { onSuccess: limparConta },
                   );
                 } else {
-                  criar.mutate({ tipo: "contas", corpo }, { onSuccess: () => setNomeConta("") });
+                  criar.mutate(
+                    { tipo: "contas", corpo },
+                    {
+                      onSuccess: () => {
+                        setNomeConta("");
+                        setMoedaConta("");
+                      },
+                    },
+                  );
                 }
               }}
             >
@@ -195,12 +225,13 @@ export function CatalogoFinanceiro({
           carregando={contas.isLoading}
           vazio={t("Nenhuma conta cadastrada.")}
           itens={contas.data ?? []}
-          rotulo={(c) => `${c.name} · ${t(TIPO_DE_CONTA[c.kind] ?? c.kind)}`}
+          rotulo={(c) => `${c.name} · ${t(TIPO_DE_CONTA[c.kind] ?? c.kind)} · ${c.currency}`}
           podeEditar={podeEditar}
           aoRemover={(id) => inativar.mutate({ tipo: "contas", id })}
           aoEditar={(c) => {
             setNomeConta(c.name);
             setTipoConta(c.kind);
+            setMoedaConta(c.currency);
             setEditandoConta(c.id);
           }}
         />

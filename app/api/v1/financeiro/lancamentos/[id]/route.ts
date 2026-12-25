@@ -1,5 +1,12 @@
 /**
- * Um lançamento: pagar, ou apagar enquanto ainda não é dinheiro.
+ * Um lançamento: pagar, editar o vencimento/descrição do pendente, ou apagar
+ * (cancelar) enquanto ainda não é dinheiro.
+ *
+ * O PATCH tem duas formas, decididas pelo corpo: `{ pay: true, ... }` é a baixa
+ * (com `paid_on` para pagamento de dia passado — migration 9853); sem `pay`, é a
+ * edição do pendente (`entry_date`, `description`). As regras moram em
+ * `lib/financeiro/lancamentos.ts` (`darBaixa`, `editarPendente`,
+ * `cancelarLancamento`), as mesmas das ferramentas do MCP.
  *
  * ⚠️ PAGO É IMUTÁVEL, e quem garante isso é o TRIGGER
  * `fn_lancamento_pago_e_imutavel`, não esta rota. As checagens aqui existem para
@@ -26,7 +33,13 @@ import type { NextRequest } from "next/server";
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
-import { darBaixa, darBaixaSchema } from "@/lib/financeiro/lancamentos";
+import {
+  cancelarLancamento,
+  darBaixa,
+  darBaixaSchema,
+  editarPendente,
+  editarPendenteSchema,
+} from "@/lib/financeiro/lancamentos";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { createClient } from "@/lib/supabase/server";
 
@@ -43,6 +56,37 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
   if (!authz.ok) return authz.response;
 
   const corpo: unknown = await req.json().catch(() => ({}));
+  const { id } = await ctx.params;
+
+  // Sem `pay` no corpo, é a edição do pendente (vencimento e descrição).
+  if (corpo && typeof corpo === "object" && !("pay" in corpo)) {
+    const edicao = editarPendenteSchema.safeParse(corpo);
+    if (!edicao.success) {
+      return fail("validation_failed", edicao.error.issues[0]?.message ?? "corpo inválido", 422, { requestId });
+    }
+    const supabaseDaEdicao = await createClient();
+    const editado = await editarPendente(supabaseDaEdicao, { orgId: authz.org.orgId, id, dados: edicao.data });
+    if (!editado.ok) return fail(editado.code, editado.message, editado.status, { requestId });
+
+    await audit({
+      action: "financeiro.lancamento_editado",
+      actorUserId: authz.user.id,
+      organizationId: authz.org.orgId,
+      resourceType: "financial_entry",
+      resourceId: id,
+      requestId,
+      metadata: {
+        entry_date_anterior: editado.data.entry_date_anterior,
+        entry_date: editado.data.entry_date,
+        descricao_mudou: edicao.data.description !== undefined,
+      },
+    });
+    return ok(
+      { id, entry_date: editado.data.entry_date, description: editado.data.description },
+      { requestId },
+    );
+  }
+
   const lido = darBaixaSchema.safeParse(corpo);
   if (!lido.success) {
     // Sem `pay: true` a recusa é a de sempre; com ele, o problema é a prova.
@@ -55,7 +99,6 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
     );
   }
 
-  const { id } = await ctx.params;
   const supabase = await createClient();
 
   // A regra (404 de outra empresa, duplo clique, 409 da prova que mudaria e da
@@ -81,6 +124,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
       external_provider: feito.data.external_provider,
       external_ref: feito.data.external_ref,
       com_comprovante: feito.data.proof_url !== null,
+      paid_at: feito.data.paid_at,
     },
   });
 
@@ -88,6 +132,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
     {
       id,
       status: "paid",
+      paid_at: feito.data.paid_at,
       external_provider: feito.data.external_provider,
       external_ref: feito.data.external_ref,
       proof_url: feito.data.proof_url,
@@ -107,39 +152,10 @@ export async function DELETE(_req: NextRequest, ctx: Ctx): Promise<Response> {
   const { id } = await ctx.params;
   const supabase = await createClient();
 
-  const { data: atual } = await supabase
-    .from("financial_entries")
-    .select("id, status, origin, amount_cents")
-    .eq("id", id)
-    // #4845 — conferência de empresa antes do DELETE, com a mesma resposta do
-    // lançamento inexistente: 404, sem dizer que o id existe na outra empresa.
-    .eq("organization_id", authz.org.orgId)
-    .maybeSingle();
-  if (!atual) return fail("not_found", "Lançamento não encontrado.", 404, { requestId });
-
-  if (atual.status === "paid") {
-    return fail(
-      "conflict",
-      "Lançamento pago não se apaga. Para desfazer, registre um lançamento contrário.",
-      409,
-      { requestId },
-    );
-  }
-  if (atual.origin !== "manual") {
-    return fail(
-      "conflict",
-      "Este lançamento veio de uma comanda. Para desfazer, estorne a comanda.",
-      409,
-      { requestId },
-    );
-  }
-
-  const { error } = await supabase
-    .from("financial_entries")
-    .delete()
-    .eq("id", id)
-    .eq("organization_id", authz.org.orgId);
-  if (error) return fail("internal_error", error.message, 500, { requestId });
+  // #4845 — a regra confere a empresa antes do DELETE e responde 404 ao id de
+  // outra empresa; pago (409) e de comanda (409) também moram lá.
+  const feito = await cancelarLancamento(supabase, { orgId: authz.org.orgId, id });
+  if (!feito.ok) return fail(feito.code, feito.message, feito.status, { requestId });
 
   await audit({
     action: "financeiro.lancamento_removido",
@@ -148,7 +164,7 @@ export async function DELETE(_req: NextRequest, ctx: Ctx): Promise<Response> {
     resourceType: "financial_entry",
     resourceId: id,
     requestId,
-    metadata: { amount_cents: atual.amount_cents },
+    metadata: { amount_cents: feito.data.amount_cents, currency: feito.data.currency },
   });
 
   return ok({ id, removed: true }, { requestId });

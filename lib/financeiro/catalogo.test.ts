@@ -36,8 +36,14 @@ describe("conta", () => {
     expect(r).not.toHaveProperty("currency");
   });
 
-  it("descarta a moeda que vier no corpo", () => {
-    expect(contaSchema.parse({ name: "Caixa", currency: "EUR" })).not.toHaveProperty("currency");
+  it("aceita a moeda escolhida na criação, normalizada (migration 9853)", () => {
+    expect(contaSchema.parse({ name: "Caixa", currency: "eur" }).currency).toBe("EUR");
+  });
+
+  it("recusa moeda que não é ISO-4217 com centavos", () => {
+    for (const currency of ["EURO", "JPY", "R$"]) {
+      expect(contaSchema.safeParse({ name: "Caixa", currency }).success, currency).toBe(false);
+    }
   });
 
   it("aceita saldo inicial NEGATIVO — e isso é deliberado", () => {

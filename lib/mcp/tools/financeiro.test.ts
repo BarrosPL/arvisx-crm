@@ -24,8 +24,10 @@ vi.mock("../idempotencia", () => ({
 import { allTools } from "./index";
 import { catalogEntry } from "./catalog";
 import {
+  financeiroCancelar,
   financeiroContasECategorias,
   financeiroDarBaixa,
+  financeiroEditarPendente,
   financeiroEstornar,
   financeiroLancar,
   financeiroListarLancamentos,
@@ -46,6 +48,7 @@ const CONTATO = "dddddddd-0000-4000-8000-000000000001";
 const CONTATO_DA_OUTRA = "dddddddd-0000-4000-8000-000000000002";
 const NEGOCIO = "ffffffff-0000-4000-8000-000000000001";
 const DO_CONTATO = "cccccccc-0000-4000-8000-000000000006";
+const CONTA_EUR = "aaaaaaaa-0000-4000-8000-000000000004";
 
 type Linha = Record<string, unknown>;
 
@@ -89,6 +92,7 @@ function semear() {
     financial_accounts: [
       { id: CONTA, organization_id: ORG, name: "Caixa", kind: "cash", currency: "BRL", is_active: true },
       { id: CONTA_DA_OUTRA, organization_id: OUTRA, name: "Banco B", kind: "bank", currency: "BRL", is_active: true },
+      { id: CONTA_EUR, organization_id: ORG, name: "Banco Portugal", kind: "bank", currency: "EUR", is_active: true },
       { id: "aaaaaaaa-0000-4000-8000-000000000003", organization_id: ORG, name: "Velha", kind: "bank", currency: "BRL", is_active: false },
     ],
     account_plans: [{ id: PLANO, organization_id: ORG, name: "Serviços", direction: "in", is_active: true }],
@@ -117,7 +121,7 @@ function semear() {
 function bancoFalso() {
   const from = (tabela: string) => {
     const filtros: Array<(l: Linha) => boolean> = [];
-    let modo: "select" | "insert" | "update" = "select";
+    let modo: "select" | "insert" | "update" | "delete" = "select";
     let novo: Linha | null = null;
     let patch: Linha | null = null;
     let limite = Infinity;
@@ -126,6 +130,10 @@ function bancoFalso() {
       const linhas = tabelas[tabela] ?? [];
       if (modo === "insert") {
         if (falharInsertCom) return { data: null, error: falharInsertCom };
+        // O índice único parcial (organização, referência de origem) da migration 9853.
+        if (novo?.source_ref && linhas.some((o) => o.organization_id === novo?.organization_id && o.source_ref === novo?.source_ref)) {
+          return { data: null, error: { code: "23505", message: 'duplicate key value violates unique constraint "financial_entries_source_ref_uidx"' } };
+        }
         const linha = { id: `eeeeeeee-0000-4000-8000-${String(linhas.length).padStart(12, "0")}`, ...novo };
         linhas.push(linha);
         tabelas[tabela] = linhas;
@@ -139,6 +147,9 @@ function bancoFalso() {
           return { data: null, error: { code: "23505", message: "duplicate key" } };
         }
         for (const l of alvo) Object.assign(l, patch);
+      }
+      if (modo === "delete") {
+        tabelas[tabela] = linhas.filter((l) => !alvo.includes(l));
       }
       return { data: alvo.slice(0, limite), error: null };
     };
@@ -174,6 +185,10 @@ function bancoFalso() {
       update: (p: Linha) => {
         modo = "update";
         patch = p;
+        return cadeia;
+      },
+      delete: () => {
+        modo = "delete";
         return cadeia;
       },
       maybeSingle: () => {
@@ -238,6 +253,8 @@ describe("registro, catálogo, escopo e papel", () => {
     "financeiro_lancar",
     "financeiro_dar_baixa",
     "financeiro_estornar",
+    "financeiro_editar_pendente",
+    "financeiro_cancelar",
   ];
 
   it.each(nomes)("%s está registrada e no catálogo, manual", (nome) => {
@@ -249,7 +266,7 @@ describe("registro, catálogo, escopo e papel", () => {
     for (const t of [financeiroContasECategorias, financeiroResumo, financeiroListarLancamentos]) {
       expect([t.category, t.requiresScope, t.requiresRole]).toEqual(["read", "mcp:read", "agent"]);
     }
-    for (const t of [financeiroLancar, financeiroDarBaixa, financeiroEstornar]) {
+    for (const t of [financeiroLancar, financeiroDarBaixa, financeiroEstornar, financeiroEditarPendente, financeiroCancelar]) {
       expect([t.category, t.requiresScope, t.requiresRole]).toEqual(["write", "mcp:write", "agent"]);
     }
   });
@@ -283,13 +300,13 @@ describe("registro, catálogo, escopo e papel", () => {
 describe("financeiro_contas_e_categorias", () => {
   it("só da organização do token e só as ativas por padrão", async () => {
     const r = (await financeiroContasECategorias.handler({}, ctx())) as { contas: Linha[]; categorias: Linha[] };
-    expect(r.contas.map((c) => c.name)).toEqual(["Caixa"]);
+    expect(r.contas.map((c) => c.name)).toEqual(["Caixa", "Banco Portugal"]);
     expect(r.categorias.map((c) => c.id)).toEqual([PLANO]);
   });
 
   it("incluir_inativas traz a desativada, nunca a da outra empresa", async () => {
     const r = (await financeiroContasECategorias.handler({ incluir_inativas: true }, ctx())) as { contas: Linha[] };
-    expect(r.contas.map((c) => c.name).sort()).toEqual(["Caixa", "Velha"]);
+    expect(r.contas.map((c) => c.name).sort()).toEqual(["Banco Portugal", "Caixa", "Velha"]);
   });
 });
 
@@ -581,5 +598,121 @@ describe("vínculo com contato e negócio, e prova do pagamento (migration 9850)
       crm_lead_id: NEGOCIO,
     });
     expect(tabelas.financial_entries!.at(-1)!.external_ref).toBeUndefined();
+  });
+});
+
+describe("moeda por lançamento, parcela, origem, edição e cancelamento (migration 9853)", () => {
+  it("conta em EUR: o lançamento nasce em EUR, com parcela e origem", async () => {
+    const r = await financeiroLancar.handler(
+      {
+        account_id: CONTA_EUR,
+        direction: "in",
+        amount_cents: 2083,
+        description: "Porte",
+        installment_number: 20,
+        installment_count: 24,
+        source_ref: "xfin:339",
+      },
+      ctx(),
+    );
+    expect(r).toMatchObject({ lancado: true, lancamento: { currency: "EUR", installment_number: 20, source_ref: "xfin:339" } });
+    expect(tabelas.financial_entries!.at(-1)).toMatchObject({ currency: "EUR", account_id: CONTA_EUR });
+  });
+
+  it("moeda diferente da conta é recusada e nada é lançado", async () => {
+    const antes = tabelas.financial_entries!.length;
+    const r = await financeiroLancar.handler(
+      { account_id: CONTA, direction: "in", amount_cents: 100, description: "x", currency: "EUR" },
+      ctx(),
+    );
+    expect(r).toMatchObject({ permitido: false, motivo: "dados_invalidos" });
+    expect(tabelas.financial_entries!.length).toBe(antes);
+  });
+
+  it("a mesma referência de origem não entra duas vezes: 'ja_lancado' nomeia o lançamento", async () => {
+    const corpo = { account_id: CONTA, direction: "in" as const, amount_cents: 100, description: "x", source_ref: "xfin:1" };
+    const primeiro = (await financeiroLancar.handler(corpo, ctx())) as { lancamento: { id: string } };
+    const r = await financeiroLancar.handler(corpo, ctx());
+    expect(r).toMatchObject({ permitido: false, motivo: "ja_lancado", lancamento_id: primeiro.lancamento.id });
+  });
+
+  it("lançar já pago com data passada e a prova do link", async () => {
+    const r = await financeiroLancar.handler(
+      {
+        account_id: CONTA_EUR,
+        direction: "in",
+        amount_cents: 2083,
+        description: "Porte pago por link",
+        status: "paid",
+        paid_on: "2026-12-20",
+        external_provider: "reduniq",
+        external_ref: "link-9",
+      },
+      ctx(),
+    );
+    expect(r).toMatchObject({ lancado: true });
+    expect(tabelas.financial_entries!.at(-1)).toMatchObject({
+      status: "paid",
+      paid_at: "2026-12-20T12:00:00.000Z",
+      external_provider: "reduniq",
+      currency: "EUR",
+    });
+  });
+
+  it("baixa com data passada grava aquele dia; futura é recusada", async () => {
+    expect(await financeiroDarBaixa.handler({ entry_id: VENCIDO, paid_on: "2027-01-01" }, ctx())).toMatchObject({ motivo: "dados_invalidos" });
+    expect(await financeiroDarBaixa.handler({ entry_id: VENCIDO, paid_on: "2026-12-15" }, ctx())).toMatchObject({ baixado: true });
+    expect(tabelas.financial_entries!.find((x) => x.id === VENCIDO)).toMatchObject({ status: "paid", paid_at: "2026-12-15T12:00:00.000Z" });
+  });
+
+  it("a listagem filtra por moeda e os totais ficam por moeda", async () => {
+    await financeiroLancar.handler({ account_id: CONTA_EUR, direction: "in", amount_cents: 500, description: "eur" }, ctx());
+    const r = (await financeiroListarLancamentos.handler({ moeda: "eur" }, ctx())) as {
+      lancamentos: Array<{ currency: string }>;
+      total_por_moeda: Array<{ currency: string }>;
+    };
+    expect(r.lancamentos.map((l) => l.currency)).toEqual(["EUR"]);
+    expect(r.total_por_moeda.map((t) => t.currency)).toEqual(["EUR"]);
+    expect(await financeiroListarLancamentos.handler({ moeda: "EURO" }, ctx())).toMatchObject({ motivo: "filtro_invalido" });
+  });
+
+  it("o estorno de um lançamento em EUR sai em EUR", async () => {
+    await financeiroLancar.handler(
+      { account_id: CONTA_EUR, direction: "in", amount_cents: 700, description: "eur pago", status: "paid" },
+      ctx(),
+    );
+    const original = tabelas.financial_entries!.at(-1)!;
+    const r = await financeiroEstornar.handler({ entry_id: original.id as string, motivo: "erro" }, ctx());
+    expect(r).toMatchObject({ estornado: true, estorno: { currency: "EUR" } });
+  });
+
+  it("edita o vencimento do pendente e audita; pago recusa 'ja_pago'; de outra empresa não existe", async () => {
+    const r = await financeiroEditarPendente.handler({ entry_id: PENDENTE, entry_date: "2027-01-15" }, ctx());
+    expect(r).toMatchObject({ editado: true, lancamento: { entry_date: "2027-01-15" } });
+    expect(tabelas.financial_entries!.find((x) => x.id === PENDENTE)!.entry_date).toBe("2027-01-15");
+    expect(h.audit).toHaveBeenCalledWith(expect.objectContaining({ action: "financeiro.lancamento_editado", resourceId: PENDENTE }));
+
+    expect(await financeiroEditarPendente.handler({ entry_id: PAGO, entry_date: "2027-01-15" }, ctx())).toMatchObject({ motivo: "ja_pago" });
+    expect(tabelas.financial_entries!.find((x) => x.id === PAGO)!.entry_date).toBe("2026-12-10");
+    expect(await financeiroEditarPendente.handler({ entry_id: DA_OUTRA, entry_date: "2027-01-15" }, ctx())).toMatchObject({ motivo: "lancamento_nao_encontrado" });
+    expect(await financeiroEditarPendente.handler({ entry_id: PENDENTE }, ctx())).toMatchObject({ motivo: "dados_invalidos" });
+  });
+
+  it("cancela o pendente (sai e é auditado); pago recusa 'ja_pago'; de outra empresa não existe", async () => {
+    expect(await financeiroCancelar.handler({ entry_id: PENDENTE, motivo: "lançado em dobro" }, ctx())).toMatchObject({ cancelado: true });
+    expect(tabelas.financial_entries!.find((x) => x.id === PENDENTE)).toBeUndefined();
+    expect(h.audit).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "financeiro.lancamento_removido", resourceId: PENDENTE }),
+    );
+
+    expect(await financeiroCancelar.handler({ entry_id: PAGO, motivo: "x" }, ctx())).toMatchObject({ motivo: "ja_pago" });
+    expect(await financeiroCancelar.handler({ entry_id: DA_OUTRA, motivo: "x" }, ctx())).toMatchObject({ motivo: "lancamento_nao_encontrado" });
+    expect(tabelas.financial_entries!.find((x) => x.id === DA_OUTRA)).toBeTruthy();
+  });
+
+  it("no turno de atendimento editar e cancelar recusam", async () => {
+    const turno = ctx({ contatoDoTurno: CONTATO, tokenScopes: undefined });
+    expect(await financeiroEditarPendente.handler({ entry_id: PENDENTE, entry_date: "2027-01-15" }, turno)).toMatchObject({ motivo: "financeiro_fora_do_atendimento" });
+    expect(await financeiroCancelar.handler({ entry_id: PENDENTE, motivo: "x" }, turno)).toMatchObject({ motivo: "financeiro_fora_do_atendimento" });
   });
 });

@@ -17,18 +17,20 @@
  * do PostgREST ANOTA o que a rota mandou e a asserção é sobre essa linha — uma
  * rota que volte a omitir `currency` deixa a asserção vermelha em vez de passar.
  *
- * ─── Por que a moeda vem do banco e nunca do corpo ──────────────────────────
+ * ─── A moeda vem do banco; o corpo só a NOMEIA (migration 9853) ─────────────
  *
- * A moeda é unidade, não dado de quem chama: o corpo não decide unidade pela
- * mesma razão que não decide escopo (`organization_id`). Os schemas nem
- * declaram `currency`, então o Zod a descarta antes de qualquer escrita — e é
- * isso que o caso "moeda do corpo é ignorada" mede.
+ * A moeda é unidade, e a unidade de um lançamento é a da sua CONTA (a conta
+ * nasce na moeda escolhida no cadastro; sem escolha, a da organização). O corpo
+ * do lançamento pode nomear a moeda, mas não inventá-la: moeda diferente da
+ * conta é 422 e nada é gravado. A recorrência não declara `currency` e herda a
+ * da conta. Decisão do dono do produto em 25/12/2026 (euro e real na mesma
+ * empresa); antes dela, nenhum corpo declarava a moeda (#3379).
  */
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { requireRole } from "@/lib/auth/require-role";
-import { COLUNAS_POR_ENTIDADE, contaSchema, recorrenciaSchema } from "@/lib/financeiro/catalogo";
+import { COLUNAS_POR_ENTIDADE, contaSchema, lerAlteracao, recorrenciaSchema } from "@/lib/financeiro/catalogo";
 import { createClient } from "@/lib/supabase/server";
 
 
@@ -63,7 +65,7 @@ let insercoes: Record<string, Array<Record<string, unknown>>> = {};
  * `moedaDaOrganizacao` (o único leitor da moeda, `lib/catalogo/moeda-da-org.ts`)
  * resolve a unidade no servidor. As demais tabelas devolvem `null`.
  */
-function montarMundo(moedaDaOrganizacao: string) {
+function montarMundo(moedaDaOrganizacao: string, moedaDaConta?: string) {
   insercoes = {};
 
   vi.mocked(requireRole).mockImplementation(
@@ -102,7 +104,9 @@ function montarMundo(moedaDaOrganizacao: string) {
       // contas são da empresa ativa antes de gravar. Este arquivo mede a MOEDA,
       // não o recorte (que tem teste próprio com dublê que aplica filtros), e o
       // corpo já manda as duas linhas desta organização: o dublê responde.
-      if (tabela === "financial_accounts") return { data: { id: CONTA }, error: null };
+      if (tabela === "financial_accounts") {
+        return { data: { id: CONTA, ...(moedaDaConta ? { currency: moedaDaConta } : {}) }, error: null };
+      }
       if (tabela === "account_plans") return { data: { id: PLANO }, error: null };
       return { data: null, error: null };
     };
@@ -165,14 +169,48 @@ describe("POST /api/v1/financeiro/lancamentos — o lançamento manual", () => {
     expect(gravada("financial_entries").currency).toBe("BRL");
   });
 
-  it("a moeda e a organização do corpo são ignoradas", async () => {
+  it("a organização do corpo é ignorada", async () => {
     montarMundo("USD");
-    const res = await lancar({ ...CORPO, currency: "EUR", organization_id: ORG_DE_FORA });
+    const res = await lancar({ ...CORPO, organization_id: ORG_DE_FORA });
 
     expect(res.status).toBe(200);
     const linha = gravada("financial_entries");
     expect(linha.currency).toBe("USD");
     expect(linha.organization_id).toBe(ORG);
+  });
+
+  it("conta em EUR numa organização em BRL: o lançamento nasce em EUR (9853)", async () => {
+    montarMundo("BRL", "EUR");
+    const res = await lancar(CORPO);
+
+    expect(res.status).toBe(200);
+    expect(gravada("financial_entries").currency).toBe("EUR");
+  });
+
+  it("o corpo pode nomear a moeda da conta, em minúsculas inclusive", async () => {
+    montarMundo("BRL", "EUR");
+    const res = await lancar({ ...CORPO, currency: "eur" });
+
+    expect(res.status).toBe(200);
+    expect(gravada("financial_entries").currency).toBe("EUR");
+  });
+
+  it("moeda diferente da conta: 422 e nada gravado — o saldo da conta não mistura moedas", async () => {
+    montarMundo("USD");
+    const res = await lancar({ ...CORPO, currency: "EUR" });
+
+    expect(res.status).toBe(422);
+    expect((await res.json()).error.message).toContain("EUR");
+    expect(insercoes.financial_entries ?? []).toEqual([]);
+  });
+
+  it("moeda que não é ISO-4217 com centavos: 422", async () => {
+    montarMundo("BRL");
+    for (const currency of ["EURO", "R$", "JPY", "XYZ"]) {
+      const res = await lancar({ ...CORPO, currency });
+      expect(res.status, currency).toBe(422);
+    }
+    expect(insercoes.financial_entries ?? []).toEqual([]);
   });
 });
 
@@ -201,12 +239,20 @@ describe("POST /api/v1/financeiro/catalogo/contas — a conta do catálogo", () 
     expect(gravada("financial_accounts").currency).toBe("BRL");
   });
 
-  it("a moeda do corpo é ignorada — quem escolhe a unidade é a organização", async () => {
+  it("a conta pode nascer em outra moeda (9853): euro numa empresa em dólar", async () => {
     montarMundo("USD");
-    const res = await criarConta({ name: "Caixa", kind: "cash", currency: "EUR" });
+    const res = await criarConta({ name: "Banco em Portugal", kind: "bank", currency: "EUR" });
 
     expect(res.status).toBe(201);
-    expect(gravada("financial_accounts").currency).toBe("USD");
+    expect(gravada("financial_accounts").currency).toBe("EUR");
+  });
+
+  it("moeda inválida na conta: 422 e nada gravado", async () => {
+    montarMundo("USD");
+    const res = await criarConta({ name: "Caixa", kind: "cash", currency: "EURO" });
+
+    expect(res.status).toBe(422);
+    expect(insercoes.financial_accounts ?? []).toEqual([]);
   });
 });
 
@@ -249,6 +295,14 @@ describe("POST /api/v1/financeiro/catalogo/recorrencias — o molde que se repet
 
     expect(res.status).toBe(201);
     expect(gravada("recurring_entries").currency).toBe("USD");
+  });
+
+  it("nasce na moeda da CONTA (9853): conta em EUR, recorrência em EUR", async () => {
+    montarMundo("BRL", "EUR");
+    const res = await criarRecorrencia(CORPO);
+
+    expect(res.status).toBe(201);
+    expect(gravada("recurring_entries").currency).toBe("EUR");
   });
 });
 
@@ -293,12 +347,22 @@ describe("POST /api/v1/honorarios/contratos/[id]/parcelas — a parcela de honor
   });
 });
 
-describe("os schemas do catálogo não aceitam moeda de quem chama", () => {
-  it("a conta nasce SEM moeda no corpo — o servidor injeta a da organização", () => {
-    const lido = contaSchema.parse({ name: "Caixa", kind: "cash", currency: "EUR" });
+describe("os schemas do catálogo e a moeda de quem chama", () => {
+  it("a conta sem moeda no corpo continua SEM moeda — o servidor injeta a da organização", () => {
+    const lido = contaSchema.parse({ name: "Caixa", kind: "cash" });
 
-    // O Zod descarta o campo em vez de propagá-lo: corpo não decide unidade.
+    // Sem default no Zod (o defeito do #3379 era um default BRL aqui).
     expect(lido).not.toHaveProperty("currency");
+  });
+
+  it("a conta aceita a moeda escolhida na criação, normalizada (9853)", () => {
+    expect(contaSchema.parse({ name: "Banco", kind: "bank", currency: "eur" }).currency).toBe("EUR");
+  });
+
+  it("a EDIÇÃO da conta não troca a moeda — o dinheiro já lançado está naquela unidade", () => {
+    const lido = lerAlteracao("contas", { name: "Banco", currency: "EUR" });
+    expect(lido.ok).toBe(true);
+    if (lido.ok) expect(lido.campos).not.toHaveProperty("currency");
   });
 
   it("a recorrência nasce SEM moeda no corpo", () => {

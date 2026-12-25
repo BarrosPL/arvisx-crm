@@ -966,6 +966,9 @@ export const AUDIT_ACTIONS = [
   "financeiro.lancamento_criado",
   "financeiro.lancamento_pago",
   "financeiro.lancamento_removido",
+  // Vencimento ou descrição de um lançamento PENDENTE mudou (migration 9853; tela, REST e
+  // ferramenta `financeiro_editar_pendente`). Pago é imutável e não passa por aqui.
+  "financeiro.lancamento_editado",
   // Contra-lançamento de um lançamento manual pago (ferramenta `financeiro_estornar`).
   "financeiro.lancamento_estornado",
   // Módulo opcional de honorários (advocacia, ADR-0002) — contrato criado e parcela marcada
