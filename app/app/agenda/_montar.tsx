@@ -2,6 +2,7 @@ import { tituloDaAgenda } from "@/lib/agenda/apresentacao";
 import { diasDeAtendimentoDasJornadas } from "@/lib/agenda/dias-de-atendimento";
 import { degrausDoLembrete } from "@/lib/agenda/resumo-do-lembrete";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { addDays } from "date-fns";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { agendaAuthority } from "@/lib/amigo/agenda";
@@ -21,6 +22,7 @@ import { PROVEDOR_GOOGLE, PROVEDOR_MICROSOFT } from "@/lib/agenda/tipos";
 import { microsoftEstaConfigurada } from "@/lib/agenda/microsoft/config";
 import { requireAuth, resolveActiveOrg, metadadosDaSessao } from "@/lib/auth/server";
 import { diaDeHojeNoFuso, semanaSemente } from "@/lib/agenda/semana-semente";
+import { DIAS_DO_HISTORICO_DEPOIS } from "@/lib/agenda/recorte-da-grade";
 import { fusoUtilizavel } from "@/lib/tempo/fusos";
 import { nomeDoContato, type ContatoNomeavel } from "@/lib/contacts/rotulo-do-contato";
 import { logger } from "@/lib/logger";
@@ -140,6 +142,9 @@ export async function montarAgenda(modo: "agenda" | "historico") {
   const { de: inicio, ate: fim } = semanaSemente(new Date(), fusoDaAgenda);
   /** A data de hoje NO FUSO DA ORGANIZAÇÃO, para o cliente ancorar na mesma. */
   const hojeNaOrganizacao = diaDeHojeNoFuso(new Date(), fusoDaAgenda);
+  // A página do Histórico lista desta semana até meses à frente (ela não tem
+  // navegação de semana); o cliente busca o mesmo com `recorteDoHistorico`.
+  const fimDoHistorico = addDays(fim, DIAS_DO_HISTORICO_DEPOIS);
 
   // `.eq("organization_id", activeOrg.orgId)` em TODA consulta desta página, e
   // não só a RLS. A `fn_user_org_ids()` que as policies usam devolve TODAS as
@@ -166,7 +171,7 @@ export async function montarAgenda(modo: "agenda" | "historico") {
       )
       .eq("organization_id", activeOrg.orgId)
       .gte("starts_at", inicio.toISOString())
-      .lt("starts_at", fim.toISOString())
+      .lt("starts_at", (modo === "historico" ? fimDoHistorico : fim).toISOString())
       .order("starts_at"),
     supabase.from("organizations").select("settings").eq("id", activeOrg.orgId).maybeSingle(),
     // ─── OS FUNIS, para a camada "Datas dos negócios" (#3221) ────────────────

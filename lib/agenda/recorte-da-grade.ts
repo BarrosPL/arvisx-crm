@@ -50,3 +50,25 @@ export function diasDoRecorte(visao: VisaoDaAgenda, ancora: Date): { de: string;
   const { de, ate } = recorteDaGrade(visao, ancora);
   return { de: format(de, "yyyy-MM-dd"), ate: format(subDays(ate, 1), "yyyy-MM-dd") };
 }
+
+/** Quantos dias para a frente a página do Histórico busca ("Próximos" e "Aguardando"). */
+export const DIAS_DO_HISTORICO_DEPOIS = 120;
+
+/**
+ * O PERÍODO QUE A PÁGINA DO HISTÓRICO BUSCA — `[de, ate)` em hora local.
+ *
+ * A página própria do Histórico (protótipo #/agenda/historico) não desenha
+ * grade e não tem navegação de semana. Ela usava `recorteDaGrade("semana", hoje)`
+ * e por isso só listava a semana corrente: o compromisso da semana seguinte
+ * nunca chegava a "Próximos", e Remarcar/Cancelar pela lista não alcançava nada
+ * depois de sábado. Achado pelo e2e `agenda-remarcar-e-cancelar` (25/12/2026).
+ *
+ * O começo continua o domingo desta semana, como antes: a rota ordena por
+ * início crescente com teto de 200 linhas (`GET /api/v1/agenda/agendamentos`),
+ * e recuar o começo faria os passados empurrarem os próximos para fora do teto.
+ * Estender só o fim faz o teto, se um dia chegar, cortar o mais distante.
+ */
+export function recorteDoHistorico(hoje: Date): { de: Date; ate: Date } {
+  const de = startOfWeek(hoje, { weekStartsOn: 0 });
+  return { de, ate: addDays(startOfDay(hoje), DIAS_DO_HISTORICO_DEPOIS) };
+}

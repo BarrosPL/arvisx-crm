@@ -46,7 +46,11 @@ import { janelaDoMesVisivel } from "@/lib/agenda/janela-do-mes-visivel";
 import type { EscolhaDaCamada } from "@/lib/agenda/preferencia-da-camada";
 import { definirCamadaDatasDosNegocios } from "@/app/actions/settings/definirCamadaDatasDosNegocios";
 import { quadroDisponivel } from "@/lib/agenda/quadro-por-profissional";
-import { diasDoRecorte, recorteDaGrade as recorteDaGradeDe } from "@/lib/agenda/recorte-da-grade";
+import {
+  diasDoRecorte,
+  recorteDaGrade as recorteDaGradeDe,
+  recorteDoHistorico,
+} from "@/lib/agenda/recorte-da-grade";
 import { resolverResponsavelDoPainel } from "@/lib/agenda/responsavel-do-painel";
 import { useVinculoDaMarcacao } from "@/lib/agenda/vinculo-da-marcacao";
 import { Button } from "@/components/ui/button";
@@ -632,10 +636,17 @@ export function AgendaClient({
   // A conta mora em `lib/agenda/recorte-da-grade.ts`, junto com a do desenho:
   // a visão Mês desenha seis semanas, e buscar só o mês deixava vazios os dias
   // do mês vizinho que ela mostra.
+  //
+  // Na página do Histórico não há grade nem navegação de semana: a busca é a
+  // do `recorteDoHistorico` (desta semana até meses à frente), senão a lista só
+  // enxergava a semana corrente e Remarcar/Cancelar não alcançavam o resto.
   const recorteDaGrade = React.useMemo(() => {
-    const { de, ate } = recorteDaGradeDe(visao, ancora);
+    const { de, ate } =
+      modo === "historico"
+        ? recorteDoHistorico(ancoraLocalDoDia(hojeNaOrganizacao))
+        : recorteDaGradeDe(visao, ancora);
     return { de: de.toISOString(), ate: ate.toISOString() };
-  }, [visao, ancora]);
+  }, [modo, hojeNaOrganizacao, visao, ancora]);
 
   // A JANELA DA CAMADA "Datas dos negócios" (#3221): os dias que a grade
   // desenha, na mesma leitura das colunas dela. A âncora já é o dia da

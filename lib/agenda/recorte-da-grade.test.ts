@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { diasDoRecorte, recorteDaGrade } from "./recorte-da-grade";
+import { diasDoRecorte, recorteDaGrade, recorteDoHistorico } from "./recorte-da-grade";
 
 /**
  * As datas do vermelho de 2026-09-24. Montadas em hora LOCAL (como a
@@ -39,5 +39,24 @@ describe("diasDoRecorte", () => {
     expect(diasDoRecorte("dia", ancora)).toEqual({ de: "2026-10-01", ate: "2026-10-01" });
     expect(diasDoRecorte("semana", ancora)).toEqual({ de: "2026-09-27", ate: "2026-10-03" });
     expect(diasDoRecorte("mes", ancora)).toEqual({ de: "2026-09-27", ate: "2026-11-07" });
+  });
+});
+
+describe("recorteDoHistorico", () => {
+  // O defeito (CI de 25/12/2026, agenda-remarcar-e-cancelar): a página própria
+  // do Histórico buscava a SEMANA de hoje, e não tem navegação de semana. O
+  // compromisso da semana seguinte nunca aparecia em "Próximos" — e não havia
+  // como cancelar nem remarcar pela lista o que não é desta semana.
+  it("alcança a semana seguinte e os próximos meses, e começa onde a semana começa", () => {
+    const hoje = dia(2026, 12, 24, 12); // quinta
+    const { de, ate } = recorteDoHistorico(hoje);
+    for (const quando of [dia(2026, 12, 29, 10), dia(2027, 2, 20, 10), dia(2026, 12, 21, 10)]) {
+      expect(quando >= de && quando < ate).toBe(true);
+    }
+    const semana = recorteDaGrade("semana", hoje);
+    // O começo é o mesmo da semana: recuar faria os passados ocuparem o teto
+    // de linhas da rota antes dos próximos.
+    expect(de).toEqual(semana.de);
+    expect(ate > semana.ate).toBe(true);
   });
 });
