@@ -223,9 +223,11 @@ export function BasesDoAgente({
               ? t(
                   "A lista dos materiais (nome e resumo) entra no contexto de toda mensagem, sem depender da decisão do modelo; ele abre o material inteiro quando precisa. Não usa serviço de busca por vetores — só a mesma chave do modelo da conversa. Sem material marcado, ele volta sozinho à busca por assunto.",
                 )
-              : t(
+              : `${t(
                   "O agente recebe a ferramenta de busca e escolhe, a cada mensagem, se usa. Ele pode responder sem consultar — as instruções do agente são o lugar de cobrar a consulta.",
-                )}
+                )} ${t(
+                  "A busca só acha o material depois de preparado, e preparar pede uma chave de embedding (OpenAI, OpenRouter ou Google), além da chave da conversa. Sem essa chave, use a leitura direta.",
+                )}`}
           </p>
           {/* #4358, saída 3: a chave que OBRIGA a consulta. Só no modo `busca`:
               no `leitura_direta` o índice já entra em todo turno e a busca nem é
@@ -245,7 +247,10 @@ export function BasesDoAgente({
                 {t("Consultar a base sempre antes de responder")}
               </Label>
             </div>
-            <p data-testid="consulta-obrigatoria-explicacao" className="text-xs text-muted-foreground">
+            <p
+              data-testid="consulta-obrigatoria-explicacao"
+              className="text-xs text-muted-foreground"
+            >
               {modo === "leitura_direta"
                 ? t(
                     "No modo leitura direta a lista dos materiais já entra em toda mensagem — não há busca a forçar.",

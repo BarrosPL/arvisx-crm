@@ -9,6 +9,7 @@ import { capacidadesPadraoDoOnboarding } from "@/lib/ai/agents/capacidades-padra
 import { TOOL_CATALOG } from "@/lib/mcp/tools/catalog";
 import { NUNCA_FAZ, itensDaColuna } from "@/lib/ai/guardrails/lista-de-conferencia";
 import { estadoEfetivoDasCamadas } from "@/lib/agent-engine/guardrails/camadas-da-org";
+import { carregarComportamentoDaInstalacao } from "@/lib/instalacao/comportamento-servidor";
 import { lerConfigDoJev } from "@/lib/ai/decisao/config";
 import { estadoEfetivoDaTarefa, TAREFA_DA_AFIRMACAO_DE_FATO } from "@/lib/ai/decisao/tarefas";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -63,6 +64,8 @@ export default async function SetupAiPage() {
     Falha de leitura devolve `[]`/`null` e cai no padrão do ambiente — é o que o
     motor faz de verdade num clone que atualizou o código antes do schema.
   */
+  // A escolha da instalação vem antes do `.env` no worker (promessa semântica).
+  await carregarComportamentoDaInstalacao();
   const [{ data: linhasDasCamadas }, { data: orgRow }] = await Promise.all([
     supabase.from("org_guardrail_layers").select("layer, enabled").eq("organization_id", activeOrg.orgId),
     supabase.from("organizations").select("settings").eq("id", activeOrg.orgId).maybeSingle(),

@@ -325,6 +325,30 @@ describe("a primeira instalação", () => {
   });
 });
 
+describe("a base sem chave de embedding", () => {
+  it("⭐ com os agentes em Leitura direta, a base não preparada não trava o Ativar", async () => {
+    const { org, ctx } = await novaOrganizacao();
+    await instalarEquipePronta(pool, portas(zero()), ctx);
+    const semChave: PortasDoEstado = { ...portasDoEstado, temChaveDeEmbedding: async () => false };
+
+    // Sem worker no teste, a base nunca é preparada: é o caso da empresa sem chave.
+    const antes = await lerEstadoDaEquipe(pool, semChave, org);
+    const baseAntes = antes.checklist.find((i) => i.id === "base_indexada");
+    expect(baseAntes?.ok).toBe(false);
+    expect(baseAntes?.texto).toContain("Leitura direta");
+
+    await pool.query(
+      `update ai_agents set config = config || '{"knowledge_mode":"leitura_direta"}'::jsonb
+        where organization_id=$1 and config ? 'equipe_pronta'`,
+      [org],
+    );
+    const depois = await lerEstadoDaEquipe(pool, semChave, org);
+    const baseDepois = depois.checklist.find((i) => i.id === "base_indexada");
+    expect(baseDepois?.ok).toBe(true);
+    expect(baseDepois?.texto).toContain("Não precisa de chave de embedding");
+  });
+});
+
 describe("atualização de papel", () => {
   it("versão nova do papel no código aparece como atualização disponível, com a nota — e nada é aplicado sozinho", async () => {
     const { org, ctx } = await novaOrganizacao();
