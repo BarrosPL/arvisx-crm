@@ -50,3 +50,38 @@ export function diasDoRecorte(visao: VisaoDaAgenda, ancora: Date): { de: string;
   const { de, ate } = recorteDaGrade(visao, ancora);
   return { de: format(de, "yyyy-MM-dd"), ate: format(subDays(ate, 1), "yyyy-MM-dd") };
 }
+
+/**
+ * Quantos dias para a frente a página do Histórico busca ("Próximos" e "Aguardando").
+ *
+ * ⚠️ O TETO É DA ROTA, não gosto: `GET /api/v1/agenda/agendamentos` recusa com
+ * 422 `agenda_listagem_janela_invalida` qualquer período acima de
+ * `MAXIMO_DE_DIAS` (62, em `lib/agenda/consulta.ts`). A primeira versão usava
+ * 120: a rota recusava, o `useAgendamentos` ficava sem dado e a lista congelava
+ * na semente do servidor — cancelar e remarcar gravavam no banco e a tela nunca
+ * repintava (CI de 25/12/2026, `agenda-remarcar-e-cancelar`).
+ *
+ * A conta: o começo recua até 6 dias (o domingo desta semana) e uma virada de
+ * horário de verão pode somar 1 hora. 6 + 55 = 61 dias + 1 h, abaixo de 62. O
+ * teste de unidade trava a soma contra `MAXIMO_DE_DIAS`.
+ */
+export const DIAS_DO_HISTORICO_DEPOIS = 55;
+
+/**
+ * O PERÍODO QUE A PÁGINA DO HISTÓRICO BUSCA — `[de, ate)` em hora local.
+ *
+ * A página própria do Histórico (protótipo #/agenda/historico) não desenha
+ * grade e não tem navegação de semana. Ela usava `recorteDaGrade("semana", hoje)`
+ * e por isso só listava a semana corrente: o compromisso da semana seguinte
+ * nunca chegava a "Próximos", e Remarcar/Cancelar pela lista não alcançava nada
+ * depois de sábado. Achado pelo e2e `agenda-remarcar-e-cancelar` (25/12/2026).
+ *
+ * O começo continua o domingo desta semana, como antes: a rota ordena por
+ * início crescente com teto de 200 linhas (`GET /api/v1/agenda/agendamentos`),
+ * e recuar o começo faria os passados empurrarem os próximos para fora do teto.
+ * Estender só o fim faz o teto, se um dia chegar, cortar o mais distante.
+ */
+export function recorteDoHistorico(hoje: Date): { de: Date; ate: Date } {
+  const de = startOfWeek(hoje, { weekStartsOn: 0 });
+  return { de, ate: addDays(startOfDay(hoje), DIAS_DO_HISTORICO_DEPOIS) };
+}

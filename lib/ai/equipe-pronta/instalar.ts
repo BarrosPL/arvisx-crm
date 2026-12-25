@@ -281,12 +281,59 @@ async function resolverCanal(
   return ids[0] ?? null;
 }
 
+/**
+ * A CONVERSA DO CANAL DA EQUIPE NASCE NO FUNIL DA EQUIPE.
+ *
+ * O negócio de uma conversa nova não é criado pela IA: nasce na ingestão
+ * (`garantirLeadDaConversa`), no funil de entrada do canal
+ * (`channel_sessions.entry_pipeline_id`) e, sem ele, no funil PADRÃO. Com dois
+ * funis e a equipe instalada no que não é o padrão, o negócio nascia fora do
+ * escopo dos agentes (`pipeline_ids` = só o funil da equipe): a agenda recusava
+ * marcar ("funil fora do escopo") e o SDR abria um segundo negócio, o que deixa
+ * o contato ambíguo para a agenda.
+ *
+ * A instalação ajusta o canal só quando ele ainda segue o padrão (entrada
+ * nula) e o funil da equipe não é o padrão. Entrada escolhida em Conexões é
+ * decisão da empresa e não é trocada.
+ */
+export function canalPrecisaDaEntradaDaEquipe(c: {
+  entradaAtual: string | null;
+  funilDaEquipe: { id: string; padrao: boolean } | null;
+}): boolean {
+  if (c.funilDaEquipe === null) return false;
+  if (c.entradaAtual !== null) return false;
+  return !c.funilDaEquipe.padrao;
+}
+
+async function passoDaEntradaDoCanal(
+  db: pg.PoolClient,
+  orgId: string,
+  canalId: string | null,
+  funil: { id: string; padrao: boolean } | null,
+  etapaNovo: string | null,
+  criados: string[],
+): Promise<void> {
+  if (canalId === null || funil === null) return;
+  const { rows } = await db.query(
+    "select entry_pipeline_id from channel_sessions where organization_id=$1 and id=$2",
+    [orgId, canalId],
+  );
+  if (!rows[0]) return;
+  const entradaAtual = rows[0].entry_pipeline_id === null ? null : String(rows[0].entry_pipeline_id);
+  if (!canalPrecisaDaEntradaDaEquipe({ entradaAtual, funilDaEquipe: funil })) return;
+  await db.query(
+    "update channel_sessions set entry_pipeline_id=$3, entry_stage_id=$4 where organization_id=$1 and id=$2",
+    [orgId, canalId, funil.id, etapaNovo],
+  );
+  criados.push("entrada_do_canal");
+}
+
 /** O funil: o escolhido, o único, ou o padrão. Mais de um sem padrão = recusa. */
 async function resolverFunil(
   db: pg.PoolClient,
   orgId: string,
   escolhido: string | undefined,
-): Promise<{ id: string; nome: string } | null> {
+): Promise<{ id: string; nome: string; padrao: boolean } | null> {
   const { rows } = await db.query(
     "select id, name, is_default from crm_pipelines where organization_id=$1 and not is_archived order by position, created_at",
     [orgId],
@@ -1578,6 +1625,14 @@ export async function instalarEquipePronta(
       criados,
     );
     const funil = doFunil.funil;
+    await passoDaEntradaDoCanal(
+      db,
+      ctx.orgId,
+      canalId,
+      funilEscolhido,
+      doFunil.etapas.novo ?? null,
+      criados,
+    );
     await db.query("commit");
     emTransacao = false;
 

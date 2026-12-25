@@ -282,4 +282,49 @@ describe("#5181 — o ganho pelo menu do card pergunta o motivo", () => {
     await user.click(screen.getByRole("button", { name: "Confirmar ganho" }));
     await waitFor(() => expect(ganhosEnviados()).toEqual([{ won_reason: "Expansão de contrato" }, { won_reason: "Outro" }]));
   });
+  it("B6 — o quadro em mãos não sabia da obrigatoriedade: a recusa do servidor abre a caixa do motivo, sem toast", async () => {
+    const user = userEvent.setup();
+    // O cache do quadro diz "não pergunta" (lido antes de ligarem a chave, ou
+    // card fora do quadro); o servidor, que manda, exige o motivo.
+    montar({});
+    post.mockRejectedValueOnce(
+      new ApiError(
+        422,
+        "required_fields_missing",
+        { faltando: [{ chave: "won_reason", rotulo: "Motivo do ganho" }] },
+        "req-1",
+        "Preencha os campos obrigatórios antes de continuar: Motivo do ganho.",
+      ),
+    );
+
+    await abrirOGanho(user);
+
+    // O primeiro clique foi sem motivo; a recusa vira a caixa, não um aviso solto.
+    const campo = await screen.findByRole("textbox", { name: "Motivo do ganho" });
+    expect(toastDeErro).not.toHaveBeenCalled();
+    expect((screen.getByRole("button", { name: "Confirmar ganho" }) as HTMLButtonElement).disabled).toBe(true);
+
+    await user.type(campo, "Fechou o pacote anual");
+    await user.click(screen.getByRole("button", { name: "Confirmar ganho" }));
+
+    await waitFor(() => expect(ganhosEnviados()).toEqual([{}, { won_reason: "Fechou o pacote anual" }]));
+  });
+
+  it("outro campo obrigatório que não o motivo continua no aviso de sempre", async () => {
+    const user = userEvent.setup();
+    montar({});
+    const recusa = new ApiError(
+      422,
+      "required_fields_missing",
+      { faltando: [{ chave: "cpf", rotulo: "CPF" }] },
+      "req-1",
+      "Preencha os campos obrigatórios antes de continuar: CPF.",
+    );
+    post.mockRejectedValueOnce(recusa);
+
+    await abrirOGanho(user);
+
+    await waitFor(() => expect(toastDeErro).toHaveBeenCalledWith(recusa));
+    expect(screen.queryByRole("textbox", { name: "Motivo do ganho" })).toBeNull();
+  });
 });

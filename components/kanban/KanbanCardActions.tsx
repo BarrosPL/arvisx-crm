@@ -120,7 +120,15 @@ export function KanbanCardActions({
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [vendaOpen, setVendaOpen] = useState(false);
-  const winMutation = useWinLead(pipelineId);
+  // B6 (teste da conta modelo): o servidor exigiu o motivo que a tela não
+  // sabia que era exigido — a caixa abre, já exigindo, em vez do aviso sem saída.
+  const [motivoExigidoPeloServidor, setMotivoExigidoPeloServidor] = useState(false);
+  const winMutation = useWinLead(pipelineId, {
+    onMotivoFaltando: () => {
+      setMotivoExigidoPeloServidor(true);
+      setWinOpen(true);
+    },
+  });
   // #5181: o funil manda no "pede o motivo?". Com lista cadastrada, a caixa
   // oferece a lista; com `won_reason_required`, ela não deixa fechar vazia;
   // sem um nem outro, o item fecha em um clique, como sempre fechou.
@@ -795,7 +803,7 @@ export function KanbanCardActions({
           pipelineId={pipelineId}
           leadLabel={lead.title}
           motivos={regraDoGanho.motivos}
-          exigido={regraDoGanho.exigido}
+          exigido={regraDoGanho.exigido || motivoExigidoPeloServidor}
         />
       )}
       {moveOpen && (
