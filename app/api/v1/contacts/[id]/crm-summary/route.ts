@@ -49,6 +49,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { nomesDosAtendentes } from "@/lib/users/nome-do-atendente";
 import { isServiceRoleConfigured } from "@/lib/audit";
 import { logger } from "@/lib/logger";
+import { compararEtapasDoFunil } from "@/lib/kanban/ordem-das-etapas";
 import {
   SELECT_DO_TOKEN_DA_ATIVIDADE,
   tokenDaAtividade,
@@ -480,7 +481,10 @@ function etapasDoEmbed(embed: unknown): Array<{ id: string; name: string; is_won
   if (!Array.isArray(etapas)) return [];
   return (etapas as Array<{ id: string; name: string; position: number | string; is_won: boolean; is_lost: boolean; is_archived: boolean }>)
     .filter((e) => !e.is_archived)
-    .sort((a, b) => Number(a.position) - Number(b.position))
+    // A régua do quadro (ganho e perda no fim): o "Mover para" e a barra
+    // "etapa N de M" do Inbox na MESMA ordem das colunas.
+    .map((e) => ({ ...e, position: Number(e.position) }))
+    .sort(compararEtapasDoFunil)
     .map((e) => ({ id: e.id, name: e.name, is_won: e.is_won, is_lost: e.is_lost }));
 }
 

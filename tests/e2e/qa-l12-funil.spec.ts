@@ -227,8 +227,13 @@ test.describe("Lote 12 — quadro do funil", () => {
     await card.focus();
     await page.keyboard.press("Space");
     await page.waitForTimeout(500);
-    await page.keyboard.press("ArrowRight");
-    await page.waitForTimeout(500);
+    // TRÊS colunas à direita: o quadro põe a perda no FIM do funil
+    // (`compararEtapasDoFunil`), mesmo com `position` 2000 no meio das abertas.
+    // A ordem desenhada é Entrada → Conversa → Proposta → Perdido.
+    for (let i = 0; i < 3; i += 1) {
+      await page.keyboard.press("ArrowRight");
+      await page.waitForTimeout(500);
+    }
     await page.keyboard.press("Space");
 
     // Antes, o move saía sem motivo e voltava 422 com um aviso; agora a janela
