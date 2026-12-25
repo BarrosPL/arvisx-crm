@@ -142,7 +142,7 @@ export async function montarAgenda(modo: "agenda" | "historico") {
   const { de: inicio, ate: fim } = semanaSemente(new Date(), fusoDaAgenda);
   /** A data de hoje NO FUSO DA ORGANIZAÇÃO, para o cliente ancorar na mesma. */
   const hojeNaOrganizacao = diaDeHojeNoFuso(new Date(), fusoDaAgenda);
-  // A página do Histórico lista desta semana até meses à frente (ela não tem
+  // A página do Histórico lista desta semana até oito semanas à frente (ela não tem
   // navegação de semana); o cliente busca o mesmo com `recorteDoHistorico`.
   const fimDoHistorico = addDays(fim, DIAS_DO_HISTORICO_DEPOIS);
 

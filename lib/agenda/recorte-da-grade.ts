@@ -51,8 +51,21 @@ export function diasDoRecorte(visao: VisaoDaAgenda, ancora: Date): { de: string;
   return { de: format(de, "yyyy-MM-dd"), ate: format(subDays(ate, 1), "yyyy-MM-dd") };
 }
 
-/** Quantos dias para a frente a página do Histórico busca ("Próximos" e "Aguardando"). */
-export const DIAS_DO_HISTORICO_DEPOIS = 120;
+/**
+ * Quantos dias para a frente a página do Histórico busca ("Próximos" e "Aguardando").
+ *
+ * ⚠️ O TETO É DA ROTA, não gosto: `GET /api/v1/agenda/agendamentos` recusa com
+ * 422 `agenda_listagem_janela_invalida` qualquer período acima de
+ * `MAXIMO_DE_DIAS` (62, em `lib/agenda/consulta.ts`). A primeira versão usava
+ * 120: a rota recusava, o `useAgendamentos` ficava sem dado e a lista congelava
+ * na semente do servidor — cancelar e remarcar gravavam no banco e a tela nunca
+ * repintava (CI de 25/12/2026, `agenda-remarcar-e-cancelar`).
+ *
+ * A conta: o começo recua até 6 dias (o domingo desta semana) e uma virada de
+ * horário de verão pode somar 1 hora. 6 + 55 = 61 dias + 1 h, abaixo de 62. O
+ * teste de unidade trava a soma contra `MAXIMO_DE_DIAS`.
+ */
+export const DIAS_DO_HISTORICO_DEPOIS = 55;
 
 /**
  * O PERÍODO QUE A PÁGINA DO HISTÓRICO BUSCA — `[de, ate)` em hora local.

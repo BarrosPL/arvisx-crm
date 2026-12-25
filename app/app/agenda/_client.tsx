@@ -638,7 +638,7 @@ export function AgendaClient({
   // do mês vizinho que ela mostra.
   //
   // Na página do Histórico não há grade nem navegação de semana: a busca é a
-  // do `recorteDoHistorico` (desta semana até meses à frente), senão a lista só
+  // do `recorteDoHistorico` (desta semana até oito semanas à frente), senão a lista só
   // enxergava a semana corrente e Remarcar/Cancelar não alcançavam o resto.
   const recorteDaGrade = React.useMemo(() => {
     const { de, ate } =
