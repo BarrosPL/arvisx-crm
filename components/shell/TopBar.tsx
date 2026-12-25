@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { abrirOVix, useVixPresente } from "@/components/assistente/presenca";
 import { useT } from "@/hooks/i18n/useT";
 import { HREF_DO_MAIS, ehTelaDeTopoDoMais } from "@/lib/navigation/tela-de-topo-do-mais";
 import { tituloDaTela } from "@/lib/navigation/titulo-da-tela";
 import { useTelaLarga } from "@/lib/ui/tela-larga";
+import { medirAjuste, type AjusteDoTitulo } from "@/lib/ui/titulo-que-cabe";
 import { cn } from "@/lib/utils";
 
 import { ALVO_DAS_ACOES_DO_TOPO, CLASSE_DO_BOTAO_DO_TOPO, OrbeDoVix } from "./AcoesDoTopo";
@@ -87,6 +88,46 @@ function useRolou(ativo: boolean): boolean {
 }
 
 /**
+ * O título cabe INTEIRO ao lado dos botões (`lib/ui/titulo-que-cabe.ts`): desce
+ * do tamanho do desenho até 20px e, se ainda não couber, vai para duas linhas.
+ * Remede quando a caixa muda de largura (os botões da tela entram por portal,
+ * depois do primeiro desenho), quando o texto muda, quando a tela rola e quando
+ * a fonte termina de carregar.
+ */
+function useAjusteDoTitulo(
+  ativo: boolean,
+  caixa: RefObject<HTMLDivElement | null>,
+  texto: string,
+  maior: number,
+): AjusteDoTitulo {
+  const [ajuste, setAjuste] = useState<AjusteDoTitulo>({ px: maior, duasLinhas: false });
+  useEffect(() => {
+    const el = caixa.current;
+    if (!ativo || !el) return;
+    let vivo = true;
+    let quadro = 0;
+    const medir = () => {
+      quadro = 0;
+      if (!vivo) return;
+      const novo = medirAjuste(el, texto, maior);
+      setAjuste((velho) => (velho.px === novo.px && velho.duasLinhas === novo.duasLinhas ? velho : novo));
+    };
+    medir();
+    const obs = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => {
+      if (!quadro) quadro = requestAnimationFrame(medir);
+    });
+    obs?.observe(el);
+    void document.fonts?.ready.then(() => vivo && medir());
+    return () => {
+      vivo = false;
+      obs?.disconnect();
+      if (quadro) cancelAnimationFrame(quadro);
+    };
+  }, [ativo, caixa, texto, maior]);
+  return ativo ? ajuste : { px: maior, duasLinhas: false };
+}
+
+/**
  * O CABEÇALHO DO CELULAR, igual ao `.top` do protótipo `mobile-novo`
  * (`assets/m.css`, `m-refino.css`): o título da tela à esquerda (Familjen 650,
  * 30px, que encolhe para 20px quando a tela rola), os botões da própria tela e
@@ -113,6 +154,9 @@ export function TopBar() {
   // para o Mais à esquerda do título, como no protótipo (`MX.page({ back: '#/mais' })`).
   // Os botões da tela e a busca continuam no lugar: nenhuma função sai do topo.
   const voltarAoMais = ehTelaDeTopoDoMais(usePathname());
+  const textoDoTitulo = titulo.doH1 ?? (titulo.daSecao ? t(titulo.daSecao.label) : "");
+  const caixaDoTitulo = useRef<HTMLDivElement>(null);
+  const ajuste = useAjusteDoTitulo(comControles, caixaDoTitulo, textoDoTitulo, rolou ? 20 : 30);
   return (
     <header
       className="folha-topo sticky top-[var(--faixas-de-cima,0px)] z-20 flex h-14 items-center gap-0 pt-1.5 pr-2 pl-4 transition-shadow duration-[220ms] data-rolou:shadow-[0_1px_0_var(--color-border)] lg:hidden"
@@ -133,14 +177,20 @@ export function TopBar() {
         </Link>
       ) : null}
       <div
+        ref={caixaDoTitulo}
         className={cn(
-          "min-w-0 flex-1 truncate font-display leading-[1.05] font-[650] tracking-[-0.025em] text-text transition-[font-size] duration-[220ms] ease-[cubic-bezier(.2,.8,.2,1)]",
+          "min-w-0 flex-1 font-display leading-[1.05] font-[650] tracking-[-0.025em] text-text transition-[font-size] duration-[220ms] ease-[cubic-bezier(.2,.8,.2,1)]",
+          // Duas linhas só quando nem no piso (20px) o nome cabe numa: o
+          // cabeçalho tem 56px e duas linhas de 20px × 1,05 ocupam 42px.
+          ajuste.duasLinhas ? "line-clamp-2 break-words" : "truncate",
           rolou ? "text-[20px]" : "text-[30px]",
         )}
+        style={comControles ? { fontSize: `${ajuste.px}px` } : undefined}
         data-testid="titulo-do-topo"
+        data-duas-linhas={ajuste.duasLinhas ? "" : undefined}
         aria-hidden
       >
-        {titulo.doH1 ?? (titulo.daSecao ? t(titulo.daSecao.label) : null)}
+        {textoDoTitulo || null}
       </div>
       <div className="flex shrink-0 items-center" data-testid="topo-busca">
         <div
