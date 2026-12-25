@@ -134,6 +134,9 @@ export function Faturamento({
   const [ate, setAte] = useState(hoje);
   const [situacao, setSituacao] = useState<Situacao>(filtroInicial.vencidos ? "vencidos" : "todos");
   const [vinculo, setVinculo] = useState(filtroInicial.vinculo);
+  // Migration 9853: a lista pode mostrar uma moeda só. "" = todas (cada linha
+  // continua escrita na sua moeda, e os totais nunca somam moedas).
+  const [moedaDaLista, setMoedaDaLista] = useState("");
 
   // A URL acompanha o filtro (o link continua valendo ao recarregar ou colar),
   // sem navegação: `replaceState` não refaz a página nem as consultas.
@@ -209,6 +212,7 @@ export function Faturamento({
     vinculo ? parametrosDoVinculo(vinculo) : null,
     situacao === "vencidos" ? "status=overdue" : null,
     !vinculo && situacao !== "vencidos" ? `de=${de}&ate=${ate}` : null,
+    moedaDaLista ? `currency=${moedaDaLista}` : null,
   ]
     .filter(Boolean)
     .join("&");
@@ -247,6 +251,17 @@ export function Faturamento({
     queryFn: async () =>
       (await apiClient.get<{ data: Conta[] }>("/api/v1/financeiro/catalogo/contas")).data,
   });
+
+  // As moedas que esta empresa usa: as das contas e as do período. O filtro de
+  // moeda só aparece quando há mais de uma — numa empresa só em reais a tela
+  // fica como era.
+  const moedasConhecidas = [
+    ...new Set([
+      ...(contas.data ?? []).map((c) => c.currency).filter((m): m is string => Boolean(m)),
+      ...blocos.map(([m]) => m),
+      ...linhasDaLista.map((l) => l.currency),
+    ]),
+  ].sort((a, b) => (a === moedaDaOrg ? -1 : b === moedaDaOrg ? 1 : a.localeCompare(b)));
 
   // O RELATÓRIO ENTRA NA INVALIDAÇÃO junto com a lista, e não só ela: lançar uma
   // saída muda o saldo do período, e deixar o cartão com o número velho seria a
@@ -348,6 +363,24 @@ export function Faturamento({
               ]}
             />
           </div>
+          {moedasConhecidas.length > 1 || moedaDaLista ? (
+            <label className={rotuloDeData}>
+              {t("Moeda")}
+              <select
+                value={moedaDaLista}
+                data-testid="filtro-moeda"
+                onChange={(e) => setMoedaDaLista(e.target.value)}
+                className={campoDeData}
+              >
+                <option value="">{t("Todas")}</option>
+                {moedasConhecidas.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           {podeLancar ? (
             <div className="col-span-2 flex gap-2 lg:ml-auto max-lg:[&>*]:flex-1">
               {botaoLancar(false, "abrir-lancamento")}

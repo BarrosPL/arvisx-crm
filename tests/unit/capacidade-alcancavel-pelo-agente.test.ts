@@ -203,6 +203,9 @@ const ESCRITA_QUE_E_TRABALHO_DE_ATENDENTE: ReadonlyArray<string> = [
   "financeiro_lancar",
   "financeiro_dar_baixa",
   "financeiro_estornar",
+  // 25/12/2026 (migration 9853) — o PATCH de edição e o DELETE exigem `agent`.
+  "financeiro_editar_pendente",
+  "financeiro_cancelar",
   // ⚠️ A rota da tela (`POST /api/v1/proposals/[id]/send`) exige `manager`, e
   // esta NÃO é paridade de papel: é decisão do dono do produto. O agente não
   // tem papel humano; quem autoriza o envio é o modo da empresa

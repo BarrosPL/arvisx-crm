@@ -16,8 +16,9 @@
  *
  * A REGRA mora em `lib/financeiro/lancamentos.ts` (a mesma que o MCP usa): o
  * schema, a conferência de conta/plano/contato/negócio da organização, a moeda
- * e o filtro (`contact_id`, `crm_lead_id`, `status=pending|paid|overdue`, este
- * no fuso da organização). A rota resolve quem chama, audita e responde.
+ * e o filtro (`contact_id`, `crm_lead_id`, `currency`, `status=pending|paid|overdue`,
+ * este no fuso da organização). A moeda do lançamento é a da CONTA; o corpo pode
+ * nomeá-la (`currency`), e moeda diferente da conta é 422 (migration 9853). A rota resolve quem chama, audita e responde.
  *
  * ⚠️ COM TOKEN só a LEITURA (`mcp:read`, Spec 33 R2, doc 376): o GET usa a
  * service role e filtra `organization_id` da linha do token. O POST segue só de
@@ -125,7 +126,11 @@ export async function POST(req: NextRequest): Promise<Response> {
     metadata: {
       direction: data.direction,
       amount_cents: data.amount_cents,
+      currency: data.currency,
       status: data.status,
+      installment_number: data.installment_number,
+      installment_count: data.installment_count,
+      source_ref: data.source_ref,
       contact_id: data.contact_id,
       crm_lead_id: data.crm_lead_id,
     },

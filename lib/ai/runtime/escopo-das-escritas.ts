@@ -114,6 +114,9 @@ export const ESCOPO_DAS_ESCRITAS: Readonly<Record<string, Readonly<Record<string
   financeiro_lancar: { account_id: "configuracao", account_plan_id: "configuracao", contact_id: "contato", crm_lead_id: "negocio_do_contato" },
   financeiro_dar_baixa: { entry_id: "lancamento_financeiro" },
   financeiro_estornar: { entry_id: "lancamento_financeiro" },
+  // 25/12/2026 (migration 9853): editar o vencimento e cancelar um pendente.
+  financeiro_editar_pendente: { entry_id: "lancamento_financeiro" },
+  financeiro_cancelar: { entry_id: "lancamento_financeiro" },
   // Diagnóstico da empresa na ficha (decisão D7): grava direto, então a cerca
   // é a mesma da proposta — só a ficha do contato desta conversa.
   crm_save_lead_diagnosis: { contact_id: "contato" },
