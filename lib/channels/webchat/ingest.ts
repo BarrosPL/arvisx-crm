@@ -35,13 +35,15 @@ import { logger } from "@/lib/logger";
 import { marcarConversaComMensagem } from "../marcar-conversa";
 import { aplicarEfeitosPosEntrada } from "../pos-entrada";
 
+import { NOME_DO_VISITANTE } from "@/lib/contacts/nome-provisorio";
+
 import type { ModoDeColeta } from "./config";
 
 /** `conversations.channel` e `contacts.source` deste canal. */
 export const CANAL_WEBCHAT = "webchat";
 
 /** Nome provisório do contato até o visitante informar o dele. */
-export const NOME_DO_VISITANTE = "Visitante do site";
+export { NOME_DO_VISITANTE };
 
 /** Os campos que o visitante pode informar no primeiro contato. */
 export type CampoDeColeta = "nome" | "telefone" | "email";

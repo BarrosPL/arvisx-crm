@@ -156,7 +156,8 @@ describe("comandas — o preço do item é lido na moeda da comanda aberta (#336
 describe("faturamento — o lançamento avulso é lido na moeda da organização (#3367)", () => {
   const montar = (moeda: string) => {
     const onCriar = vi.fn();
-    renderRTL(
+    // Com provedor: o diálogo agora busca o cliente e os negócios dele (B4).
+    renderTela(
       <NovoLancamento
         aberto
         onAbertoChange={vi.fn()}

@@ -4,7 +4,8 @@ import type { QueryResult, QueryResultRow } from 'pg';
 import type { JobKind, JobRow } from '@/lib/agent-engine/queue/queue';
 import type { ServiceBoundary } from '@/lib/atendimento/fronteira';
 import type { NomeDoTurnoIds } from './nome-informado';
-import { nomeCorrespondeAMensagem, origemConfiavelDoNome, registrarNomeInformado } from './nome-informado';
+import { fichaSemNome, nomeCorrespondeAMensagem, origemConfiavelDoNome, registrarNomeInformado } from './nome-informado';
+import { NOME_DO_VISITANTE } from './nome-provisorio';
 
 const boundary: ServiceBoundary = { organization_id: 'org-a', contact_id: 'contato-a', conversation_id: 'conversa-a',
   service_revision: 3, demanda_id: null, demanda_revision: null };
@@ -89,7 +90,7 @@ function banco({ nome = null, mensagem = 'Meu nome é Maria Silva', elegivel = t
       if (sql.startsWith('with aplicado')) {
         if (antesDoUpdate === 'humano') atual = 'Nome digitado pela equipe';
         if (antesDoUpdate === 'mensagem') corpo = 'Texto editado';
-        if (atual?.trim() || args[6] !== corpo) return resultado<R>([]);
+        if ((atual?.trim() && atual.trim() !== args[7]) || args[6] !== corpo) return resultado<R>([]);
         atual = args[5] as string; auditorias++;
         return resultado<R>([{ id: ids.contactId, name: atual }]);
       }
@@ -103,6 +104,27 @@ test('seleção válida preenche nome vazio uma vez; replay cai na proposta/igua
   assert.deepEqual(await registrarNomeInformado(db, ids, 'Maria Silva', guard), { aplicado: true, nome: 'Maria Silva' });
   assert.equal((await registrarNomeInformado(db, ids, 'Maria Silva', guard)).aplicado, false);
   assert.equal(db.auditorias, 1);
+});
+
+test('o nome provisório do chat no site conta como ficha sem nome: o nome dito o substitui', async () => {
+  // Teste da conta modelo (24/12/2026): "Visitante do site" contava como nome
+  // existente e a ficha nunca mudava.
+  const db = banco({ nome: NOME_DO_VISITANTE });
+  assert.deepEqual(await registrarNomeInformado(db, ids, 'Maria Silva', guard), { aplicado: true, nome: 'Maria Silva' });
+  assert.equal(db.nome, 'Maria Silva');
+  const gravar = db.consultas.find((c) => c.sql.startsWith('with aplicado'));
+  assert.equal(gravar?.args[7], NOME_DO_VISITANTE);
+  // Depois de trocado, é nome de gente: não se sobrescreve mais.
+  assert.equal((await registrarNomeInformado(db, ids, 'Outra Pessoa', guard)).aplicado, false);
+});
+
+test('só o provisório exato: nome parecido continua sendo nome', () => {
+  assert.equal(fichaSemNome(NOME_DO_VISITANTE), true);
+  assert.equal(fichaSemNome(`  ${NOME_DO_VISITANTE} `), true);
+  assert.equal(fichaSemNome(null), true);
+  assert.equal(fichaSemNome(''), true);
+  assert.equal(fichaSemNome('Visitante do site Maria'), false);
+  assert.equal(fichaSemNome('Maria Silva'), false);
 });
 
 test('nome conflitante preservado oferece texto real à proposta existente', async () => {

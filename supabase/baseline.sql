@@ -95887,6 +95887,121 @@ create trigger trg_financial_entries_vinculo
   before insert or update of contact_id, crm_lead_id on public.financial_entries
   for each row execute function public.fn_lancamento_vinculo_da_organizacao();
 
+-- ---- o lançamento da comanda herda o cliente e o negócio (migration 9852) ----
+-- Espelho idempotente de supabase/migrations/20261224180000_9852_lancamento_da_comanda_herda_cliente_e_negocio.sql
+-- (o porquê inteiro está no cabeçalho da migration). Recria fn_lancamento_vinculo_da_organizacao
+-- (a ÚLTIMA definição: a da 9850 mais a herança da comanda), então entra ANTES da VARREDURA anon.
+-- O trigger trg_financial_entries_vinculo da 9850, logo acima, já aponta para ela.
+
+create or replace function public.fn_lancamento_vinculo_da_organizacao()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_contato uuid;
+begin
+  -- A recorrência herda o negócio do molde (só na criação, e só quando quem
+  -- gravou não disse outro).
+  if tg_op = 'INSERT' and new.recurring_entry_id is not null and new.crm_lead_id is null then
+    select r.crm_lead_id into new.crm_lead_id
+      from public.recurring_entries r
+     where r.id = new.recurring_entry_id
+       and r.organization_id = new.organization_id;
+  end if;
+
+  -- 9852: o lançamento da COMANDA herda o cliente da comanda e o negócio que a
+  -- abriu no ganho (só na criação, e só o que quem gravou não disse).
+  if tg_op = 'INSERT' and new.sale_id is not null then
+    if new.contact_id is null then
+      select s.contact_id into new.contact_id
+        from public.sales s
+       where s.id = new.sale_id
+         and s.organization_id = new.organization_id;
+    end if;
+    if new.crm_lead_id is null then
+      select l.lead_id into new.crm_lead_id
+        from public.crm_lead_links l
+       where l.organization_id = new.organization_id
+         and l.target_kind = 'order'
+         and l.link_kind = 'comanda_no_ganho'
+         and l.target_id = new.sale_id
+       order by l.created_at, l.id
+       limit 1;
+    end if;
+  end if;
+
+  if new.crm_lead_id is not null
+     and (tg_op = 'INSERT' or new.crm_lead_id is distinct from old.crm_lead_id) then
+    select l.contact_id into v_contato
+      from public.crm_leads l
+     where l.id = new.crm_lead_id
+       and l.organization_id = new.organization_id;
+    if not found then
+      raise exception 'negocio_de_outra_organizacao'
+        using errcode = '23503',
+              hint = 'O negócio informado não existe nesta organização.';
+    end if;
+    -- O contato do negócio, quando quem gravou não disse qual.
+    if tg_op = 'INSERT' and new.contact_id is null then
+      new.contact_id := v_contato;
+    end if;
+  end if;
+
+  if new.contact_id is not null
+     and (tg_op = 'INSERT' or new.contact_id is distinct from old.contact_id) then
+    perform 1
+       from public.contacts c
+      where c.id = new.contact_id
+        and c.organization_id = new.organization_id;
+    if not found then
+      raise exception 'contato_de_outra_organizacao'
+        using errcode = '23503',
+              hint = 'O contato informado não existe nesta organização.';
+    end if;
+  end if;
+
+  return new;
+end $$;
+
+revoke execute on function public.fn_lancamento_vinculo_da_organizacao() from public, anon, authenticated;
+
+comment on function public.fn_lancamento_vinculo_da_organizacao() is
+  'Trigger BEFORE INSERT/UPDATE OF contact_id, crm_lead_id em financial_entries: herda crm_lead_id do molde recorrente; no lançamento de comanda, contact_id da comanda e crm_lead_id do negócio que a abriu no ganho (9852); contact_id do negócio; recusa (23503) contato ou negócio de outra organização. SECURITY INVOKER. Migrations 9850 e 9852.';
+
+-- O que já existe: lançamentos de comanda sem o vínculo ganham o que a comanda
+-- sabe. Só preenche nulo; contato/negócio que não é da organização fica de fora.
+-- `sales` é tabela de MÓDULO (ADR-0002): sem o financeiro instalado ela não
+-- existe, e não há lançamento de comanda a preencher. O `if` vem antes da
+-- leitura: plpgsql só resolve a tabela ao executar o comando.
+do $$
+begin
+  if to_regclass('public.sales') is null then
+    return;
+  end if;
+  update public.financial_entries f
+     set contact_id = coalesce(f.contact_id, s.contact_id),
+         crm_lead_id = coalesce(
+           f.crm_lead_id,
+           (select l.lead_id
+              from public.crm_lead_links l
+              join public.crm_leads cl on cl.id = l.lead_id and cl.organization_id = l.organization_id
+             where l.organization_id = f.organization_id
+               and l.target_kind = 'order'
+               and l.link_kind = 'comanda_no_ganho'
+               and l.target_id = f.sale_id
+             order by l.created_at, l.id
+             limit 1)
+         )
+    from public.sales s
+   where s.id = f.sale_id
+     and s.organization_id = f.organization_id
+     and (f.contact_id is null or f.crm_lead_id is null)
+     and (s.contact_id is null or exists (
+           select 1 from public.contacts c
+            where c.id = s.contact_id and c.organization_id = f.organization_id));
+end $$;
+
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
 -- ⚠️ DE PROPÓSITO, NENHUMA FUNÇÃO É CRIADA DEPOIS DESTE BLOCO. Apêndice que cria
