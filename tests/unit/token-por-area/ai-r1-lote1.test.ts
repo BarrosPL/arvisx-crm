@@ -73,6 +73,12 @@ vi.mock("@/lib/mcp/auth", async (importOriginal) => ({
 }));
 vi.mock("@/lib/ai/dispatcher/rate-limit", () => ({ checkRateLimit: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn() }));
+// O GET de guardrail-layers lê o comportamento da INSTALAÇÃO (`platform_settings`, id=1,
+// sem organização) para dizer o padrão da promessa semântica como o worker o vê. É
+// leitura da instalação, não de tenant: fica fora da conta de vazamento deste arquivo.
+vi.mock("@/lib/instalacao/comportamento-servidor", () => ({
+  carregarComportamentoDaInstalacao: vi.fn(async () => undefined),
+}));
 vi.mock("@/lib/ai/skills/db", () => ({ getSkillsPool: vi.fn() }));
 vi.mock("@/lib/agent-engine/agent/skills", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/agent-engine/agent/skills")>()),

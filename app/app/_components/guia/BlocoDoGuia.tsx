@@ -10,6 +10,7 @@ import { InteligenciaDele } from "@/app/onboarding/setup-ai/_inteligencia";
 import { capacidadesPadraoDoOnboarding } from "@/lib/ai/agents/capacidades-padrao";
 import { NUNCA_FAZ, itensDaColuna } from "@/lib/ai/guardrails/lista-de-conferencia";
 import { estadoEfetivoDasCamadas } from "@/lib/agent-engine/guardrails/camadas-da-org";
+import { carregarComportamentoDaInstalacao } from "@/lib/instalacao/comportamento-servidor";
 import { lerConfigDoJev } from "@/lib/ai/decisao/config";
 import { estadoEfetivoDaTarefa, TAREFA_DA_AFIRMACAO_DE_FATO } from "@/lib/ai/decisao/tarefas";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -112,6 +113,8 @@ export async function BlocoDoGuia({ segmento }: { segmento: SegmentoComBloco }) 
       .map((r) => traduzir(r, idioma));
     // O estado REAL de cada conferência (#1041), lido como o motor lê — a
     // mesma leitura de `app/onboarding/setup-ai/page.tsx`.
+    // A escolha da instalação vem antes do `.env` no worker (promessa semântica).
+    await carregarComportamentoDaInstalacao();
     const [{ data: linhasDasCamadas }, { data: orgRow }] = await Promise.all([
       supabase.from("org_guardrail_layers").select("layer, enabled").eq("organization_id", activeOrg.orgId),
       supabase.from("organizations").select("settings").eq("id", activeOrg.orgId).maybeSingle(),

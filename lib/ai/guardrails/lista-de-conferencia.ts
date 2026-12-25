@@ -370,8 +370,8 @@ export const NUNCA_FAZ: Readonly<Record<string, string>> = {
  *
  *   - `clinical_claim` e `commercial_restriction` DESLIGADAS
  *     (`padraoDasCamadasNoAmbiente`, `camadas-da-org.ts`);
- *   - `semantic_promise` desligada, porque só liga com
- *     `PROMISE_SEMANTIC_ENABLED=true` e o `.env.example` traz a variável vazia;
+ *   - `semantic_promise` LIGADA: vazio no `.env` é `true` no worker. (Até 24/12/2026
+ *     esta linha dizia "desligada", e a tela também; o motor sempre a rodou.)
  *   - `factual_claim` desligada, porque quem decide é a tarefa do Jev e ela não
  *     nasce com aceite (`estadoEfetivoDaTarefa`).
  *

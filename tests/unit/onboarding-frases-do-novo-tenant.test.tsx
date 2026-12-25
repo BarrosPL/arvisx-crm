@@ -24,11 +24,13 @@
  *   4. O ESTADO É O DO MOTOR (#1041) — a coluna não promete mais proteção que a
  *      instalação nova não tem: cada item que depende de interruptor carrega o
  *      estado REAL daquela organização e o caminho para ligar. Numa organização
- *      recém-criada as quatro camadas configuráveis vêm desligadas
- *      (`padraoDasCamadasNoAmbiente` com `PROMISE_SEMANTIC_ENABLED` vazio,
- *      `afirmacao_clinica` e `restricao_comercial` sem padrão de ambiente, e a
- *      tarefa do Jev que decide a conferência de fato sem aceite) — e é isso que
- *      o teste monta, pelas funções de verdade, não por fixture.
+ *      recém-criada três delas vêm desligadas (`afirmacao_clinica` e
+ *      `restricao_comercial` sem padrão de ambiente, e a tarefa do Jev que decide
+ *      a conferência de fato sem aceite) e a promessa semântica vem LIGADA — com
+ *      `PROMISE_SEMANTIC_ENABLED` vazio o worker a roda (vazio = ausente = `true`).
+ *      Este teste dizia "as quatro desligadas — e o motor também", e o motor não
+ *      estava: era o defeito medido na conta modelo em 24/12/2026. O teste monta
+ *      pelas funções de verdade, não por fixture.
  *
  * As frases vêm de `NUNCA_FAZ`, e não do `rotulo` da conferência: o painel do
  * agente usa o rótulo como TÍTULO da proteção ("Respeitar quem pediu para
@@ -61,7 +63,7 @@ const TITULO_DIREITA = "O que ele nunca faz";
 
 /**
  * O ambiente de uma instalação nova: `.env.example` traz
- * `PROMISE_SEMANTIC_ENABLED=` vazio, e vazio não é "true".
+ * `PROMISE_SEMANTIC_ENABLED=` vazio, e no worker vazio é `true` (`loadEnv`).
  */
 const PADRAO_DE_INSTALACAO_NOVA = padraoDasCamadasNoAmbiente({ PROMISE_SEMANTIC_ENABLED: "" });
 
@@ -72,6 +74,9 @@ const DEPENDEM_DE_INTERRUPTOR = [
   "clinical_claim",
   "commercial_restriction",
 ] as const;
+
+/** As que nascem DESLIGADAS numa organização nova. A promessa semântica nasce ligada. */
+const DESLIGADAS_NA_ORG_NOVA = ["factual_claim", "clinical_claim", "commercial_restriction"] as const;
 
 /** O estado que o motor tem numa organização recém-criada — medido pelas funções reais. */
 function estadoDaOrgNova(): EstadoDasCamadas {
@@ -155,7 +160,7 @@ describe("onboarding de novo tenant: a coluna diz o estado REAL de cada camada (
     // O conserto é de TELA. Ligar guarda por padrão para cumprir a promessa
     // seria trocar um texto bonito por comportamento novo sem pedido.
     expect(PADRAO_DE_INSTALACAO_NOVA).toEqual({
-      promessa_semantica: false,
+      promessa_semantica: true,
       jailbreak: true,
       afirmacao_clinica: false,
       restricao_comercial: false,
@@ -164,11 +169,12 @@ describe("onboarding de novo tenant: a coluna diz o estado REAL de cada camada (
     expect(estadoDaOrgNova().afirmacaoDeFato).toBe("desligada");
   });
 
-  it("organização nova: as quatro que dependem de interruptor vêm desligadas — e o motor também", () => {
+  it("organização nova: três das que dependem de interruptor vêm desligadas, a promessa semântica ligada — como no motor", () => {
     const porNome = new Map(itensDaOrgNova().map((i) => [i.nome, i]));
-    for (const nome of DEPENDEM_DE_INTERRUPTOR) {
+    for (const nome of DESLIGADAS_NA_ORG_NOVA) {
       expect(porNome.get(nome)?.estado, `${nome} aparece ativo numa organização nova`).toBe("desligada");
     }
+    expect(porNome.get("semantic_promise")?.estado).toBe("ligada");
     // As outras não são escolha de ninguém: rodam sempre, sem selo.
     const sempreLigadas = CONFERENCIAS_DE_SAIDA.map((c) => c.nome).filter(
       (nome) => !(DEPENDEM_DE_INTERRUPTOR as readonly string[]).includes(nome),
@@ -190,7 +196,7 @@ describe("onboarding de novo tenant: a coluna diz o estado REAL de cada camada (
     }
 
     const desligados = itens.filter((li) => li.getAttribute("data-estado") === "desligada");
-    expect(desligados, "a organização nova tem quatro camadas desligadas").toHaveLength(4);
+    expect(desligados, "a organização nova tem três camadas desligadas").toHaveLength(3);
     for (const li of desligados) {
       const texto = li.textContent ?? "";
       expect(texto).toMatch(/desligada nesta organização/i);
@@ -201,7 +207,9 @@ describe("onboarding de novo tenant: a coluna diz o estado REAL de cada camada (
     }
 
     // O caminho certo por camada: as três do painel contra a do cartão do Jev.
-    expect(itemDaColuna(NUNCA_FAZ.semantic_promise).textContent).toMatch(/Confere antes de enviar/);
+    // A promessa semântica nasce ligada e diz isso.
+    expect(itemDaColuna(NUNCA_FAZ.semantic_promise).getAttribute("data-estado")).toBe("ligada");
+    expect(itemDaColuna(NUNCA_FAZ.semantic_promise).textContent).toMatch(/\bligada nesta organização/);
     expect(itemDaColuna(NUNCA_FAZ.clinical_claim).textContent).toMatch(/Confere antes de enviar/);
     expect(itemDaColuna(NUNCA_FAZ.commercial_restriction).textContent).toMatch(/Confere antes de enviar/);
     expect(itemDaColuna(NUNCA_FAZ.factual_claim).textContent).toMatch(/cartão do Jev/);
@@ -228,8 +236,8 @@ describe("onboarding de novo tenant: a coluna diz o estado REAL de cada camada (
     expect(li.textContent ?? "").toMatch(/\bligada nesta organização/);
     expect(li.textContent ?? "").not.toMatch(/desligada nesta organização/i);
 
-    // Ligar uma não liga as outras três: o estado é por camada, não da coluna.
-    expect(itens.filter((i) => i.estado === "desligada")).toHaveLength(3);
+    // Ligar uma não liga as outras: o estado é por camada, não da coluna.
+    expect(itens.filter((i) => i.estado === "desligada")).toHaveLength(2);
     expect(itemDaColuna(NUNCA_FAZ.commercial_restriction).getAttribute("data-estado")).toBe("desligada");
   });
 
