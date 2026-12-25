@@ -15,6 +15,7 @@ import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { autorizaCron } from "@/lib/auth/cron-auth";
 import { rodadaDaCobranca } from "@/lib/cobranca/rodada";
+import { iniciarTestesAgendados } from "@/lib/cobranca/teste-agendado";
 import { moduloLigado } from "@/lib/instalacao/modulos";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -27,6 +28,19 @@ async function handle(req: NextRequest) {
   const admin = createAdminClient();
   if (!(await moduloLigado(admin, "cobranca"))) return ok({ pulado: "modulo_desligado" }, { requestId });
 
+  // Antes da régua: o teste agendado que começa agora já entra nesta rodada (migration 9855).
+  for (const t of await iniciarTestesAgendados(admin)) {
+    await audit({
+      action: "cobranca.teste_iniciado",
+      actorUserId: null,
+      bypassedRls: true,
+      organizationId: t.organization_id,
+      resourceType: "cobranca_assinatura",
+      resourceId: t.organization_id,
+      requestId,
+      metadata: { plano_id: t.plano_id, trial_ate: t.trial_ate, desfecho: t.desfecho },
+    });
+  }
   const resumo = await rodadaDaCobranca(admin);
   const efeito = resumo.relidas + resumo.avisos + resumo.suspensas + resumo.reativadas + resumo.canceladas + resumo.avisosDeIa;
   if (efeito > 0) {

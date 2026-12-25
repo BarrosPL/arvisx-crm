@@ -1,11 +1,12 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ autorizado: true, ligada: true, rodada: vi.fn(), audit: vi.fn() }));
+const h = vi.hoisted(() => ({ autorizado: true, ligada: true, rodada: vi.fn(), audit: vi.fn(), testes: vi.fn() }));
 vi.mock("@/lib/auth/cron-auth", () => ({ autorizaCron: () => h.autorizado }));
 vi.mock("@/lib/instalacao/modulos", () => ({ moduloLigado: async () => h.ligada }));
 vi.mock("@/lib/cobranca/rodada", () => ({ rodadaDaCobranca: h.rodada }));
 vi.mock("@/lib/audit", () => ({ audit: h.audit }));
+vi.mock("@/lib/cobranca/teste-agendado", () => ({ iniciarTestesAgendados: h.testes }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 
 import { GET } from "./route";
@@ -18,6 +19,7 @@ beforeEach(() => {
   h.autorizado = true;
   h.ligada = true;
   h.rodada.mockResolvedValue(VAZIA);
+  h.testes.mockResolvedValue([]);
 });
 
 describe("cron da cobrança", () => {
@@ -47,5 +49,16 @@ describe("cron da cobrança", () => {
     h.rodada.mockResolvedValue({ ...VAZIA, falhas: 2 });
     await chamar();
     expect(h.audit).not.toHaveBeenCalled();
+  });
+
+  it("teste agendado que começou: uma linha cobranca.teste_iniciado por empresa, antes da régua", async () => {
+    const org = "11111111-1111-4111-8111-111111111111";
+    h.testes.mockResolvedValue([{ organization_id: org, plano_id: "p", trial_ate: "2027-01-08T00:00:00.000Z", desfecho: "iniciado" }]);
+    await chamar();
+    expect(h.testes.mock.invocationCallOrder[0]).toBeLessThan(h.rodada.mock.invocationCallOrder[0]!);
+    expect(h.audit).toHaveBeenCalledOnce();
+    expect(h.audit).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "cobranca.teste_iniciado", organizationId: org, metadata: expect.objectContaining({ desfecho: "iniciado" }) }),
+    );
   });
 });
