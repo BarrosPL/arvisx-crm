@@ -160,11 +160,18 @@ describe("modo de conhecimento na tela do agente (#4358)", () => {
     expect(screen.getByTestId("modo-de-conhecimento-explicacao").textContent).toContain(
       "recebe a ferramenta de busca",
     );
+    // O que cada modo PRECISA: a busca pede chave de embedding; a leitura direta, não.
+    expect(screen.getByTestId("modo-de-conhecimento-explicacao").textContent).toContain(
+      "chave de embedding (OpenAI, OpenRouter ou Google)",
+    );
 
     fireEvent.change(seletor(), { target: { value: "leitura_direta" } });
 
     expect(screen.getByTestId("modo-de-conhecimento-explicacao").textContent).toContain(
       "lista dos materiais",
+    );
+    expect(screen.getByTestId("modo-de-conhecimento-explicacao").textContent).toContain(
+      "Não usa serviço de busca por vetores",
     );
   });
 

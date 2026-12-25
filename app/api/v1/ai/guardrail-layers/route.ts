@@ -41,6 +41,7 @@ import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { roleAtLeast } from "@/lib/auth/types";
 import { CAMADAS_CONFIGURAVEIS, padraoDasCamadasNoAmbiente } from "@/lib/agent-engine/guardrails/camadas-da-org";
+import { carregarComportamentoDaInstalacao } from "@/lib/instalacao/comportamento-servidor";
 import { extractBearer } from "@/lib/mcp/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -91,6 +92,10 @@ export async function GET(req: NextRequest): Promise<Response> {
   const escolhido = new Map((data ?? []).map((r) => [r.layer as string, r.enabled as boolean]));
   // O padrão como o WORKER o monta — ver `padraoDasCamadasNoAmbiente`. A tela usa
   // isto só para dizer de onde a decisão vem quando a organização não escolheu.
+  // A escolha da INSTALAÇÃO (/admin/sistema) vem antes do `.env` no worker; sem
+  // carregá-la aqui, a tela dizia o `.env` enquanto o worker fazia outra coisa.
+  // Nunca lança: falha de leitura degrada para o último valor conhecido ou o `.env`.
+  await carregarComportamentoDaInstalacao();
   const padrao = padraoDasCamadasNoAmbiente();
 
   return ok({
