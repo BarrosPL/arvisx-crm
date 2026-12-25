@@ -14,6 +14,13 @@ const PAGO = "cccccccc-0000-4000-8000-000000000001";
 
 type Linha = Record<string, unknown>;
 let tabelas: Record<string, Linha[]>;
+/**
+ * A corrida: o que OUTRA requisição grava entre a leitura de "já estornado" e o
+ * insert desta. Nulo = ninguém concorre.
+ */
+let concorrente: Linha | null;
+/** Força o erro do insert (para medir que outro 23505 não vira "já estornado"). */
+let erroDoInsert: { code: string; message: string } | null;
 
 function banco() {
   return {
@@ -31,10 +38,28 @@ function banco() {
         },
         insert: (l: Linha) => {
           novo = l;
+          if (concorrente) {
+            linhas().push(concorrente);
+            concorrente = null;
+          }
           return c;
         },
         maybeSingle: async () => ({ data: ler()[0] ?? null, error: null }),
         single: async () => {
+          if (erroDoInsert) return { data: null, error: erroDoInsert };
+          // O índice único da migration 9853, como o Postgres o aplica.
+          const alvo = novo?.reverses_entry_id;
+          if (alvo && linhas().some((l) => l.reverses_entry_id === alvo)) {
+            return {
+              data: null,
+              error: {
+                code: "23505",
+                message:
+                  'duplicate key value violates unique constraint "financial_entries_um_estorno_por_lancamento_uidx"',
+                details: `Key (reverses_entry_id)=(${String(alvo)}) already exists.`,
+              },
+            };
+          }
           const linha = { id: `eeeeeeee-0000-4000-8000-00000000000${linhas().length}`, ...novo };
           linhas().push(linha);
           return { data: linha, error: null };
@@ -74,6 +99,8 @@ beforeEach(() => {
     organizations: [{ id: ORG, timezone: "America/Sao_Paulo" }],
     financial_entries: [linha({})],
   };
+  concorrente = null;
+  erroDoInsert = null;
 });
 afterEach(() => vi.useRealTimers());
 
@@ -126,6 +153,31 @@ describe("estornarLancamento", () => {
     const r = await estornarLancamento(banco() as never, { orgId: ORG, userId: null, id: PAGO, motivo: "x" });
     expect(r).toMatchObject({ ok: false, status: 409, motivo: "ja_estornado", estorno_id: id });
     expect(tabelas.financial_entries).toHaveLength(2);
+  });
+
+  it("corrida: o outro estorno entra entre a leitura e o insert — o índice recusa e vira 'já estornado' com o id de quem ganhou", async () => {
+    const GANHOU = "eeeeeeee-0000-4000-8000-0000000000aa";
+    concorrente = linha({ id: GANHOU, origin: "reversal", direction: "out", reverses_entry_id: PAGO });
+    const r = await estornarLancamento(banco() as never, { orgId: ORG, userId: null, id: PAGO, motivo: "x" });
+    expect(r).toMatchObject({
+      ok: false,
+      status: 409,
+      code: "conflict",
+      motivo: "ja_estornado",
+      estorno_id: GANHOU,
+      message: "Este lançamento já foi estornado.",
+    });
+    // Só o estorno de quem ganhou: nenhum segundo contra-lançamento.
+    expect(tabelas.financial_entries!.filter((l) => l.reverses_entry_id === PAGO)).toHaveLength(1);
+  });
+
+  it("outro 23505 (não o do índice de estorno) segue como erro interno", async () => {
+    erroDoInsert = {
+      code: "23505",
+      message: 'duplicate key value violates unique constraint "financial_entries_ref_externa_uidx"',
+    };
+    const r = await estornarLancamento(banco() as never, { orgId: ORG, userId: null, id: PAGO, motivo: "x" });
+    expect(r).toMatchObject({ ok: false, status: 500, code: "internal_error" });
   });
 
   it("lançamento de outra organização é 404, como o inexistente", async () => {

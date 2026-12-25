@@ -104144,6 +104144,37 @@ grant select on public.pacote_itens to authenticated;
 grant all on public.pacote_instalacoes to service_role;
 grant all on public.pacote_itens to service_role;
 
+-- ---- um lançamento só se estorna uma vez (migration 9853) ----
+-- Espelho idempotente de supabase/migrations/20261225120000_9853_um_estorno_por_lancamento.sql
+-- (o porquê inteiro está no cabeçalho da migration). Não cria função: fica no fim, fora da
+-- VARREDURA anon. Deduplica ANTES do índice: fica ligado o estorno mais antigo; os repetidos
+-- perdem o vínculo e ganham a marca na descrição (nenhum é apagado). Em banco novo, no-op.
+with repetidos as (
+  select id,
+         row_number() over (
+           partition by reverses_entry_id
+           order by created_at, id
+         ) as n
+    from public.financial_entries
+   where reverses_entry_id is not null
+)
+update public.financial_entries f
+   set reverses_entry_id = null,
+       description = left(
+         '[estorno repetido, desvinculado pela migration 9853] ' || coalesce(f.description, ''),
+         300
+       )
+  from repetidos r
+ where f.id = r.id
+   and r.n > 1;
+
+create unique index if not exists financial_entries_um_estorno_por_lancamento_uidx
+  on public.financial_entries (reverses_entry_id)
+  where reverses_entry_id is not null;
+
+comment on index public.financial_entries_um_estorno_por_lancamento_uidx is
+  'Um lançamento tem no máximo um contra-lançamento. Fecha a corrida de dois estornos simultâneos (a leitura de "já estornado" não fecha). Migration 9853.';
+
 -- ---- posse dos objetos de public converge de novo, no fim do arquivo (migration 9651) ----
 --
 -- A chamada de cima alinhou o que o apêndice já tinha criado até os módulos serem reaplicados.

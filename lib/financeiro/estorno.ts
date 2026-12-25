@@ -20,10 +20,11 @@
  * ⚠️ AUDITORIA É DE QUEM CHAMA, como em `lancamentos.ts`. A ORGANIZAÇÃO NUNCA
  * VEM DO CORPO: `orgId` resolvido de fonte confiável e filtrado em toda consulta.
  *
- * Limite conhecido: dois estornos simultâneos do mesmo lançamento passariam os
- * dois pela conferência de "já estornado" (não há índice único em
- * `reverses_entry_id`). A porta do MCP usa a chave de idempotência do pedido, que
- * fecha a repetição do mesmo agente; o índice é uma migration à parte.
+ * A corrida de dois estornos simultâneos do mesmo lançamento (os dois passam
+ * pela leitura de "já estornado") é fechada pelo banco: o índice único
+ * `financial_entries_um_estorno_por_lancamento_uidx` (migration 9853) recusa o
+ * segundo com 23505, e aqui ele vira a MESMA recusa 409 `ja_estornado`, com o id
+ * do estorno que ganhou a corrida — quem perdeu não vê erro interno.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -129,16 +130,7 @@ export async function estornarLancamento(
     .limit(1)
     .maybeSingle();
   if (anteriorErr) return { ok: false, status: 500, code: "internal_error", message: anteriorErr.message };
-  if (anterior) {
-    return {
-      ok: false,
-      status: 409,
-      code: "conflict",
-      message: "Este lançamento já foi estornado.",
-      motivo: "ja_estornado",
-      estorno_id: (anterior as { id: string }).id,
-    };
-  }
+  if (anterior) return jaEstornado((anterior as { id: string }).id);
 
   const prefixo = linha.description ? `${linha.description} — ` : "";
   const { data, error } = await supabase
@@ -165,6 +157,49 @@ export async function estornarLancamento(
       "id, direction, amount_cents, currency, status, entry_date, paid_at, reverses_entry_id, contact_id, crm_lead_id",
     )
     .single();
-  if (error) return { ok: false, status: 500, code: "internal_error", message: error.message };
+  if (error) {
+    if (ehEstornoRepetido(error)) return await recusaJaEstornado(supabase, orgId, linha.id);
+    return { ok: false, status: 500, code: "internal_error", message: error.message };
+  }
   return { ok: true, data: data as EstornoFeito };
+}
+
+/** O índice da migration 9853 — um contra-lançamento por lançamento. */
+export const INDICE_UM_ESTORNO_POR_LANCAMENTO = "financial_entries_um_estorno_por_lancamento_uidx";
+
+/**
+ * O 23505 é do índice de UM estorno por lançamento? Outro 23505 (a referência
+ * externa, por exemplo) não é "já estornado" e segue como erro interno.
+ */
+function ehEstornoRepetido(error: { code?: string; message?: string; details?: string | null }): boolean {
+  if (error.code !== "23505") return false;
+  const texto = `${error.message ?? ""} ${error.details ?? ""}`;
+  return texto.includes(INDICE_UM_ESTORNO_POR_LANCAMENTO);
+}
+
+function jaEstornado(estornoId: string | undefined): DesfechoDoEstorno {
+  return {
+    ok: false,
+    status: 409,
+    code: "conflict",
+    message: "Este lançamento já foi estornado.",
+    motivo: "ja_estornado",
+    ...(estornoId ? { estorno_id: estornoId } : {}),
+  };
+}
+
+/** Perdeu a corrida: relê quem ganhou, para devolver o id dele junto com a recusa. */
+async function recusaJaEstornado(
+  supabase: SupabaseClient,
+  orgId: string,
+  originalId: string,
+): Promise<DesfechoDoEstorno> {
+  const { data } = await supabase
+    .from("financial_entries")
+    .select("id")
+    .eq("organization_id", orgId)
+    .eq("reverses_entry_id", originalId)
+    .limit(1)
+    .maybeSingle();
+  return jaEstornado((data as { id: string } | null)?.id);
 }
