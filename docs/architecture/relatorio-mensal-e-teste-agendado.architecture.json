@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "diagram_type": "fluxo",
+  "meta": {
+    "titulo": "Relatório mensal ao cliente e teste grátis agendado",
+    "pergunta": "Como o resultado do mês chega ao cliente, e como o teste grátis começa no dia em que o agente entra no ar?",
+    "resumo": "Cron mensal mede com as réguas dos painéis, grava uma linha por mês e só quem gravou envia; o teste agendado mantém a empresa isenta até o cron da cobrança criar a assinatura."
+  },
+  "lanes": [
+    { "id": "pessoa", "label": "Pessoa" },
+    { "id": "servidor", "label": "Servidor" },
+    { "id": "banco", "label": "Banco" },
+    { "id": "saida", "label": "Saída" }
+  ],
+  "mainPath": ["cron", "numeros", "gravar", "email", "pagina"],
+  "nodes": [
+    { "id": "config", "lane": "pessoa", "col": 1, "type": "frontend", "label": "/app/settings/relatorio-mensal", "sublabel": "Ligar, e-mails extras, WhatsApp (admin)" },
+    { "id": "cron", "lane": "servidor", "col": 1, "type": "backend", "label": "cron relatorio-mensal", "sublabel": "1º dia útil, 8h no fuso da empresa" },
+    { "id": "numeros", "lane": "banco", "col": 2, "type": "backend", "label": "fn_relatorio_mensal_numeros + painel de vendas", "sublabel": "IA, 1ª resposta, fora do horário, agenda, vendas; nulo = sem dado" },
+    { "id": "gravar", "lane": "banco", "col": 3, "type": "backend", "label": "relatorios_mensais", "sublabel": "Único por empresa e mês; só números" },
+    { "id": "email", "lane": "saida", "col": 4, "type": "external", "label": "E-mail (marcaDaSaida) + WhatsApp", "sublabel": "Só quem gravou envia; falha vira envio_erro" },
+    { "id": "pagina", "lane": "pessoa", "col": 5, "type": "frontend", "label": "/app/relatorio-mensal", "sublabel": "Todos os meses; Gerar e enviar agora" },
+    { "id": "card", "lane": "pessoa", "col": 1, "type": "frontend", "label": "Card Cobrança (admin)", "sublabel": "Agendar teste, mudar fim do teste" },
+    { "id": "agendado", "lane": "banco", "col": 2, "type": "backend", "label": "cobranca_testes_agendados", "sublabel": "Empresa segue isenta até o início" },
+    { "id": "cronCobranca", "lane": "servidor", "col": 3, "type": "backend", "label": "cron cobranca", "sublabel": "fn_cobranca_iniciar_testes_agendados antes da régua" },
+    { "id": "regua", "lane": "servidor", "col": 4, "type": "backend", "label": "régua (lib/cobranca/regua.ts)", "sublabel": "Aviso de fim de teste e dívida pelo trial_ate escolhido" }
+  ],
+  "edges": [
+    { "from": "config", "to": "cron", "label": "config_relatorio_mensal" },
+    { "from": "cron", "to": "numeros", "label": "mês e mês anterior" },
+    { "from": "numeros", "to": "gravar", "label": "on conflict do nothing" },
+    { "from": "gravar", "to": "email", "label": "gravou → envia" },
+    { "from": "email", "to": "pagina", "label": "botão do e-mail" },
+    { "from": "pagina", "to": "gravar", "label": "Gerar agora (regrava)" },
+    { "from": "card", "to": "agendado", "label": "POST assinatura/teste" },
+    { "from": "agendado", "to": "cronCobranca", "label": "início chegou" },
+    { "from": "cronCobranca", "to": "regua", "label": "assinatura trial com o fim escolhido" },
+    { "from": "card", "to": "regua", "label": "PATCH fim do teste (zera o aviso)" }
+  ]
+}

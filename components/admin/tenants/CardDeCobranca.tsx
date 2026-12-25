@@ -38,6 +38,18 @@ export interface AssinaturaDoCard {
   pagamento_manual_em: string | null;
 }
 
+/** O teste grátis agendado de uma empresa isenta (migration 9853). */
+export interface TesteAgendadoDoCard {
+  plano_id: string;
+  inicia_em: string;
+  termina_em: string;
+}
+
+/** `YYYY-MM-DD` do campo de data → início daquele dia no fuso de quem clicou, em ISO UTC. */
+export function inicioDoDia(dia: string): string {
+  return new Date(`${dia}T00:00:00`).toISOString();
+}
+
 /** `YYYY-MM-DD` do campo de data → fim daquele dia no fuso de quem clicou, em ISO UTC. */
 export function fimDoDia(dia: string): string {
   return new Date(`${dia}T23:59:59`).toISOString();
@@ -80,6 +92,7 @@ export function CardDeCobranca({
   rotuloAntigo,
   pedeDocumento = false,
   documentoDoCadastro = null,
+  testeAgendado = null,
 }: {
   orgId: string;
   planos: readonly PlanoDoCard[];
@@ -90,6 +103,8 @@ export function CardDeCobranca({
   pedeDocumento?: boolean;
   /** CNPJ do cadastro, já conferido e sem máscara: pré-preenche o documento. */
   documentoDoCadastro?: string | null;
+  /** Teste grátis com início marcado: a empresa segue isenta até lá. */
+  testeAgendado?: TesteAgendadoDoCard | null;
 }) {
   const t = useT();
   const idioma = useIdioma();
@@ -98,6 +113,9 @@ export function CardDeCobranca({
   const ativos = planos.filter((p) => p.arquivado_em === null);
   const [escolhido, setEscolhido] = useState(ativos[0]?.id ?? "");
   const [prazo, setPrazo] = useState("");
+  const [inicioDoTeste, setInicioDoTeste] = useState("");
+  const [fimDoTeste, setFimDoTeste] = useState("");
+  const [novoFimDoTeste, setNovoFimDoTeste] = useState("");
   const [valor, setValor] = useState("");
   const [diaPago, setDiaPago] = useState("");
   const [referencia, setReferencia] = useState("");
@@ -281,6 +299,78 @@ export function CardDeCobranca({
               <li key={recurso}>{t(FRASE_DO_EXCEDENTE[recurso]).replace("{n}", String(n))}</li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {!assinatura && testeAgendado && (
+        <div className="space-y-2 rounded-md border p-3" aria-label={t("Teste agendado")}>
+          <p className="text-sm">
+            {t("Teste grátis agendado: plano {plano}, de {inicio} a {fim}. Até o início a empresa continua isenta.")
+              .replace("{plano}", nomeDoPlano(testeAgendado.plano_id))
+              .replace("{inicio}", data.format(new Date(testeAgendado.inicia_em)))
+              .replace("{fim}", data.format(new Date(testeAgendado.termina_em)))}
+          </p>
+          <Button
+            variant="outline"
+            disabled={ocupado}
+            onClick={() => agir(() => apiClient.delete(`${base}/teste`), t("Agendamento cancelado. A empresa continua isenta."))}
+          >
+            {t("Cancelar agendamento")}
+          </Button>
+        </div>
+      )}
+
+      {!assinatura && ativos.length > 0 && (
+        <div className="space-y-2 rounded-md border p-3">
+          <p className="text-xs text-muted-foreground">
+            {t("Teste grátis com datas: escolha quando começa (por exemplo, o dia em que o agente entra no ar). Até lá a empresa continua isenta. Sem data de fim, vale a duração do plano.")}
+          </p>
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="space-y-1">
+              <Label htmlFor="inicio-do-teste">{t("Início do teste")}</Label>
+              <Input id="inicio-do-teste" type="date" value={inicioDoTeste} onChange={(e) => setInicioDoTeste(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="fim-do-teste">{t("Fim do teste (opcional)")}</Label>
+              <Input id="fim-do-teste" type="date" value={fimDoTeste} onChange={(e) => setFimDoTeste(e.target.value)} />
+            </div>
+            <Button
+              variant="outline"
+              disabled={ocupado || !escolhido || !inicioDoTeste}
+              onClick={() =>
+                agir(
+                  () =>
+                    apiClient.post(`${base}/teste`, {
+                      plano_id: escolhido,
+                      inicio: inicioDoDia(inicioDoTeste),
+                      ...(fimDoTeste ? { fim: fimDoDia(fimDoTeste) } : {}),
+                    }),
+                  (r) =>
+                    (r as { data?: { agendado?: boolean } } | null)?.data?.agendado
+                      ? t("Teste agendado.")
+                      : t("Teste grátis iniciado."),
+                )
+              }
+            >
+              {t("Agendar teste")}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {assinatura && assinatura.estado === "trial" && assinatura.provedor === null && (
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="space-y-1">
+            <Label htmlFor="novo-fim-do-teste">{t("Mudar fim do teste para")}</Label>
+            <Input id="novo-fim-do-teste" type="date" value={novoFimDoTeste} onChange={(e) => setNovoFimDoTeste(e.target.value)} />
+          </div>
+          <Button
+            variant="outline"
+            disabled={ocupado || !novoFimDoTeste}
+            onClick={() => agir(() => apiClient.patch(`${base}/teste`, { fim: fimDoDia(novoFimDoTeste) }), t("Fim do teste alterado."))}
+          >
+            {t("Mudar fim do teste")}
+          </Button>
         </div>
       )}
 

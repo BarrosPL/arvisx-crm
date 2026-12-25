@@ -1969,6 +1969,16 @@ export const AUDIT_ACTIONS = [
   // instalou um modelo pronto, ou pulou (montar do zero / outro tipo de negócio).
   "onboarding.modelo_instalado",
   "onboarding.modelo_pulado",
+  // As datas do teste grátis (migration 9853): agendar o início, cancelar o
+  // agendamento, mudar o fim e o cron materializar o teste no dia marcado.
+  "cobranca.teste_agendado",
+  "cobranca.teste_agendado_cancelado",
+  "cobranca.teste_ajustado",
+  "cobranca.teste_iniciado",
+  // Relatório mensal ao cliente (migration 9854): o relatório foi gerado (pelo
+  // cron ou pelo botão "Gerar agora") ou a configuração mudou.
+  "relatorio_mensal.gerado",
+  "relatorio_mensal.configurado",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */
