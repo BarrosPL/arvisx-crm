@@ -103,6 +103,11 @@ interface SidebarContentProps {
    * celular não, porque lá eles moram no cabeçalho.
    */
   comControles?: boolean;
+  /**
+   * O dono da instalação vê recados (`recadosNoCabecalho`, no servidor): no
+   * computador o ícone mora no alto desta coluna, ao lado do sino.
+   */
+  recados?: boolean;
 }
 
 /**
@@ -118,6 +123,7 @@ export function SidebarContent({
   showCollapseControl = true,
   onNavigate,
   comControles = false,
+  recados = false,
 }: SidebarContentProps) {
   // A barra lateral aparece em TODA tela — traduzi-la aqui é o que faz a
   // escolha de idioma virar algo visível no primeiro clique.
@@ -391,6 +397,7 @@ export function SidebarContent({
         <ControlesDoAltoDoMenu
           collapsed={collapsed}
           reservado={controlesReservados}
+          recados={recados}
           botaoDeRecolher={
             showCollapseControl && !collapsed ? (
               <BotaoDeRecolher
@@ -651,7 +658,7 @@ function BotaoDeRecolher({
   );
 }
 
-export function Sidebar({ collapsed }: { collapsed: boolean }) {
+export function Sidebar({ collapsed, recados = false }: { collapsed: boolean; recados?: boolean }) {
   return (
     // O painel do módulo acompanha o botão que o abre, que no computador mora
     // nesta coluna (etapa 1b). O painel é `fixed`, e fica FORA do `<aside>`
@@ -711,7 +718,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
         não muda. Sem template, é uma coluna flex que só repassa os filhos.
       */}
       <div data-casca="menu-painel" className="flex h-full min-h-0 flex-col gap-1 px-3 py-4">
-        <SidebarContent collapsed={collapsed} comControles />
+        <SidebarContent collapsed={collapsed} comControles recados={recados} />
       </div>
     </aside>
     </PainelDoModuloProvider>

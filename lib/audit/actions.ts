@@ -65,6 +65,7 @@ export const AUDIT_ACTIONS = [
   "auth.mfa_device_trusted",
   "auth.mfa_trusted_devices_forgotten",
   "auth.recovery_code_used",
+  "auth.recovery_code_failed",
   "nuvemshop.connected",
   "nuvemshop.disconnected",
   "nuvemshop.oauth_failed",
@@ -734,6 +735,20 @@ export const AUDIT_ACTIONS = [
   "system.update_scheduled",
   "system.update_schedule_cancelled",
   "system.update_schedule_dismissed",
+  // Canal de recados (`lib/recados/busca.ts`): efeito do sistema, sem
+  // `organization_id`. `recebidos` só quando o arquivo aceito é mais novo que o
+  // anterior (o mesmo arquivo rebuscado a cada 6 h não audita); `recusados` só na
+  // TRANSIÇÃO para recusado — repetir a cada busca seria ruído.
+  "recados.recebidos",
+  "recados.recusados",
+  // As escritas do dono do servidor pelas rotas `app/api/v1/system/recados/*`,
+  // só quando houve efeito: `estreia` na primeira gravação do evento,
+  // `preferencias_alteradas` quando o estado efetivo mudou (`{ de, para, origem }`),
+  // `faixa` e `marcado` quando alguma linha mudou.
+  "recados.estreia",
+  "recados.preferencias_alteradas",
+  "recados.faixa",
+  "recados.marcado",
   // IA 360 · wave 2 — o retorno agendado deixou de ser exclusividade do motor e
   // virou capacidade configurável. `followup_enrollment.*` é o motor de FLUXOS;
   // estas duas são a PROMESSA avulsa (cron_jobs), que é outra coisa e precisava
@@ -1823,6 +1838,9 @@ export const AUDIT_ACTIONS = [
   // O admin mudou o limite em tokens acima do qual a tela Memória da IA avisa
   // que a memória pesa (`settings.memoria_da_ia`); metadata com o anterior e o novo.
   "ai.org_memory_weight_limit_updated",
+  // O admin escolheu se a anotação do agente espera aprovação antes de valer
+  // (`settings.memoria_da_ia`); metadata com o anterior e o novo.
+  "ai.org_memory_note_approval_updated",
   // Telefones extras da ficha (Spec 31, B2). Código próprio, e não
   // `contact.phone_added`, que é o evento de "a ficha vazia ganhou o principal"
   // e tem consumidores próprios. O metadata leva ids, tipo e WhatsApp, nunca o
@@ -2086,6 +2104,18 @@ export const AUDIT_ACTIONS = [
   // organização que perdeu a loja, só com ids (`resource_id` é a integração;
   // metadata `store_id`). A trava do `store/redact` lê esta linha.
   "nuvemshop.store_released_to_other_org",
+  // #6464, saída 2 — o revendedor marcou a comissão de uma indicadora num mês
+  // e moeda como paga. Metadata: indicadora, competência (AAAA-MM), valor em
+  // centavos, moeda e dia do pagamento; o `resource_id` é o id da linha em
+  // `indicacao_repasses`. Só o caminho que CRIA a linha audita — repetir o
+  // mesmo mês devolve a existente sem duplicar.
+  "cobranca.indicacao_paga",
+  // #6464, saída 2 — o revendedor estornou um repasse lançado errado. A linha
+  // original NÃO é apagada: ganha `estornado_em`/`estornado_por`. Metadata: a
+  // indicadora, competência, valor, moeda e dia do pagamento originais; o
+  // `resource_id` é o id da linha estornada. Repetir o estorno não audita de
+  // novo.
+  "cobranca.indicacao_estornada",
   // Uma pessoa (admin) recusou um pedido LGPD que nada tinha executado (#6680).
   // `resource_id` é o pedido; metadata `refused_reason` (texto de quem recusou),
   // `request_type` e `status_anterior`.

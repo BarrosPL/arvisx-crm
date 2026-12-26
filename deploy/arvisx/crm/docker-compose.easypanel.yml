@@ -42,6 +42,9 @@ services:
       EVENT_LOG_WORKER_DRAINS: "true"
       # Onboarding guiado dentro do CRM (lib/onboarding/guia.ts). `off` no .env volta ao wizard.
       ONBOARDING_GUIADO: ${ONBOARDING_GUIADO:-on}
+      # Canal de recados do upstream (avisos do Deskcomm e oportunidades de parceiros dele).
+      # Desligado no ArvisX; `ligado` no .env devolve a decisão à tela (Configurações › Recados).
+      RECADOS_GERAL: ${RECADOS_GERAL:-desligado}
     depends_on:
       init: {condition: service_completed_successfully}
       srh: {condition: service_started}

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { CartaoDeRecados } from "@/components/recados/CartaoDeRecados";
 import { HubDasConfiguracoes } from "@/components/settings/HubDasConfiguracoes";
 import { secoesDasConfiguracoes } from "@/components/settings/secoes-das-configuracoes";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { modulosLigados } from "@/lib/instalacao/modulos";
 import { capacidadesDaOrganizacao } from "@/lib/organizacao/capacidades";
+import { podeVerRecados } from "@/lib/recados/quem-ve";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { atualizacaoPelaTelaLigada } from "@/lib/system/atualizacao-pela-tela";
 
@@ -56,5 +58,18 @@ export default async function SettingsHubPage() {
     agencia,
     Boolean(user.is_platform_admin && !user.support && atualizacaoPelaTelaLigada()),
   );
-  return <HubDasConfiguracoes secoes={secoes} nomeDaEmpresa={activeOrg?.name ?? null} />;
+  // Recados (upstream): fora do catálogo — quem vê é o dono da instalação, não um
+  // papel na organização (`podeVerRecados`). Sem a chave pública do canal, ninguém vê.
+  const recados = podeVerRecados(user);
+  if (!recados) {
+    return <HubDasConfiguracoes secoes={secoes} nomeDaEmpresa={activeOrg?.name ?? null} />;
+  }
+  return (
+    <div className="grid content-start gap-4 lg:gap-6">
+      <HubDasConfiguracoes secoes={secoes} nomeDaEmpresa={activeOrg?.name ?? null} />
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid="recados-no-hub">
+        <CartaoDeRecados idioma={user.idioma} />
+      </div>
+    </div>
+  );
 }

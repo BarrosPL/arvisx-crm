@@ -53,6 +53,8 @@ export const crmListLeadEvents: McpToolDefinition<typeof eventosInputShape> = {
     "vir menor que o limite, até vazia). Troca de responsável sai com autor `nao_registrado`, que " +
     "`author` nunca casa.",
   inputSchema: eventosInputShape,
+  // Upstream 1.17x: uuid de aterro nesses filtros é recusado com mensagem, não descartado.
+  camposDeFiltro: ["lead_id", "pipeline_id"],
   category: "read",
   requiresRole: "agent",
   requiresScope: "mcp:read",

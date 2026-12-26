@@ -29,6 +29,7 @@ import { type NextRequest } from "next/server";
 
 import { checkRateLimit } from "@/lib/ai/dispatcher/rate-limit";
 import type { Actor } from "@/lib/api/handlers/types";
+import { recusaDeRecursoPessoal } from "@/lib/api/recurso-pessoal";
 import { fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { registrarAtribuicaoDoModulo } from "@/lib/audit/atribuicao-do-modulo";
@@ -155,6 +156,11 @@ export type AuthDual =
        * no ator ela mesma (`close`, `reactivate-bot` — regra do #3436).
        */
       papelDaSessao?: Role;
+      /**
+       * Só token: o papel efetivo do Bearer nesta requisição, o mesmo que a
+       * rota cobrou. Serve à rota que entrega um campo conforme o papel do token.
+       */
+      papelDoToken?: Role;
     }
   | { ok: false; response: Response };
 
@@ -178,6 +184,13 @@ export interface AuthDualOptions {
    * modelo é deduzido do caminho real (`modeloDoCaminho`). Só o token de módulo lê este campo.
    */
   portaModelo?: string;
+  /**
+   * Só token, em rota de ESCRITA que recebe no corpo o id de contato, negócio ou tarefa: as leituras de
+   * `supabase` não trazem contato pessoal, e o id de um responde como inexistente. Leitura (GET/HEAD)
+   * já é assim sempre. Não é o padrão na escrita porque importação e "criar ou achar contato" precisam
+   * enxergar a ficha pessoal para não criar outra igual.
+   */
+  leituraSemPessoal?: boolean;
 }
 
 /**
@@ -186,14 +199,14 @@ export interface AuthDualOptions {
  */
 export async function resolveAuthDual(
   req: NextRequest,
-  { requestId, resource, role, scope, tokenRole, portaModelo }: AuthDualOptions,
+  { requestId, resource, role, scope, tokenRole, portaModelo, leituraSemPessoal }: AuthDualOptions,
 ): Promise<AuthDual> {
   const authHeader = req.headers.get("authorization");
 
   if (extractBearer(authHeader)) {
     let auth;
     try {
-      auth = await validateBearerToken(authHeader);
+      auth = await validateBearerToken(authHeader, { requestId });
     } catch (err) {
       if (err instanceof McpAuthError) {
         return {
@@ -301,6 +314,15 @@ export async function resolveAuthDual(
     // `proxy.ts` grava o `x-pathname` antes de decidir que o caminho é público.
     const foraDoPlano = await recusaForaDoPlano(auth.organizationId, { requestId });
     if (foraDoPlano) return { ok: false, response: foraDoPlano };
+
+    // Contato pessoal é lido só pela pessoa que o marcou, e token não é pessoa.
+    const recusaDoPessoal = await recusaDeRecursoPessoal(createAdminClient(), {
+      caminho: req.nextUrl.pathname,
+      organizationId: auth.organizationId,
+      requestId,
+    });
+    if (recusaDoPessoal) return { ok: false, response: recusaDoPessoal };
+
     // CERCA (#5306): a escrita de módulo — a única identidade que atravessa dezenas de rotas —
     // deixa aqui a atribuição (token, módulo e pessoa do JWT) para o audit da MESMA requisição.
     // Assim a rota que não espalha `metadataDoModulo` também grava quem agiu, e a cerca em
@@ -318,9 +340,12 @@ export async function resolveAuthDual(
       ok: true,
       organizationId: auth.organizationId,
       actor: ator,
-      supabase: createAdminClient(),
+      supabase: createAdminClient({
+        semPessoal: METODOS_SEGUROS.has(req.method.toUpperCase()) || leituraSemPessoal === true,
+      }),
       via: "token",
       scopes: auth.scopes,
+      papelDoToken: papelDoBearer,
       apiTokenId: auth.apiTokenId,
       ...(pessoaDoModulo ? { pessoaDoModulo } : {}),
       ...(contatoVisivel !== undefined ? { contatoVisivel } : {}),

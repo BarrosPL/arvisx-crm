@@ -89,6 +89,9 @@ export const REFERENCIAS_DE_AVISO = {
   // (PR 6 da spec do agente de comentários). Leva à sub-tela "Com a equipe", onde
   // o comentário aparece com o motivo. `manager`: a régua da tela de Comentários.
   social_comment: { tabela: "social_comments", papel: "manager", rotulo: "Abrir comentários", href: () => "/app/inbox/comentarios/equipe" },
+  // A anotação do agente que espera aprovação (`lib/ai/aviso-de-anotacao-pendente.ts`).
+  // `manager`: a régua da tela Memória da IA e do PATCH que aprova.
+  org_memory_entry: { tabela: "org_memory_entries", papel: "manager", rotulo: "Revisar anotações", href: () => "/app/ai/memory" },
 } satisfies Record<string, Alvo>;
 
 export type InboxRefKind = keyof typeof REFERENCIAS_DE_AVISO | "organization" | "ai_budget" | "plano" | "job_queue" | "cron_jobs";
@@ -272,7 +275,7 @@ export const POLITICAS_DE_AVISO = {
   // `message_send_stuck` cala o aviso de automação aberto na mesma janela. A porta
   // passa pela MESMA conferência dos outros kinds: RLS de `conversations` no
   // client da request, papel `agent` da entrada `conversation`.
-  other: { refs: ["agenda_reminder_sender", "lead", "conversation", "channel_session", "number_health", "appointment", "ai_agent", "ai_provider_credential", "agent_case", "automation_rule_run", "social_comment"], orientacao: "Confira a situação descrita neste aviso com a pessoa responsável." },
+  other: { refs: ["agenda_reminder_sender", "lead", "conversation", "channel_session", "number_health", "appointment", "ai_agent", "ai_provider_credential", "agent_case", "automation_rule_run", "social_comment", "org_memory_entry"], orientacao: "Confira a situação descrita neste aviso com a pessoa responsável." },
 } satisfies Record<InboxKind, Politica>;
 
 /**
@@ -548,8 +551,9 @@ export const PAPEL_MINIMO_DA_CENTRAL: Role = "agent";
  * `.or()` do PostgREST que a lista, o contador do sino, o "Marcar todos
  * resolvidos" e o resolver de um aviso aplicam — os quatro com o mesmo texto,
  * para que o que a pessoa vê seja exatamente o que ela resolve. `userId` vem do
- * JWT validado (`requireRole` → `getUser`), nunca do corpo.
+ * JWT validado (`requireRole` → `getUser`), nunca do corpo. `null` é a leitura sem
+ * pessoa (relatório da organização, token): só os da empresa inteira.
  */
-export function avisoVisivelPara(userId: string): string {
-  return `para_user_id.is.null,para_user_id.eq.${userId}`;
+export function avisoVisivelPara(userId: string | null): string {
+  return userId === null ? "para_user_id.is.null" : `para_user_id.is.null,para_user_id.eq.${userId}`;
 }

@@ -39,7 +39,7 @@ import { buscarPadroesDaOrganizacao } from "@/lib/propostas/padroes-da-organizac
 import { montarPdfDaProposta } from "@/lib/propostas/pdf-da-proposta";
 import { canalSoEnviaTexto } from "@/lib/channels/capabilities";
 import { linkDoPdfParaOCliente, salvarPdfDaProposta, validadeDoLinkDoClienteS } from "@/lib/propostas/storage";
-import { gravarValorDaPropostaNoNegocio } from "@/lib/propostas/valor-do-negocio";
+import { gravarValorDaPropostaNoNegocio, negocioEmOutraMoeda } from "@/lib/propostas/valor-do-negocio";
 import { decidirVersao } from "@/lib/propostas/versao";
 
 /** Quem está enviando — a pessoa da tela, ou um agente. */
@@ -113,6 +113,7 @@ function motivoDaRecusa(codigo: string): string {
   if (codigo === "negocio_nao_encontrado") return "o negócio não foi encontrado";
   if (codigo === "negocio_sem_contato") return "o negócio está sem contato vinculado";
   if (codigo === "cliente_nao_encontrado") return "o contato não foi encontrado";
+  if (codigo === "contato_bloqueado") return "o contato bloqueou o atendimento";
   return codigo;
 }
 
@@ -148,6 +149,13 @@ export async function enviarProposta(
      * função lê no começo (a guarda contra o envio em dobro continua).
      */
     revisaoEsperada?: number;
+    /**
+     * O cliente de QUEM PEDE (a sessão da pessoa, na rota). A proposta é lida
+     * por ele: ela segue a visibilidade do negócio e da conversa, e quem não a
+     * alcança recebe o mesmo 404 da proposta inexistente. Ausente (agente,
+     * gatilho da equipe pronta), a leitura sai pelo `admin` de sempre.
+     */
+    leitor?: SupabaseClient;
   },
 ): Promise<ResultadoDoEnvioDaProposta> {
   const { orgId, propostaId, requestId, quem, t } = entrada;
@@ -159,7 +167,8 @@ export async function enviarProposta(
       t("A proposta mudou ou já está sendo enviada. Recarregue e confira antes de enviar."),
     );
 
-  const { data: proposta } = await admin
+  // Lida com o cliente de quem pede: a proposta segue a visibilidade do negócio e da conversa.
+  const { data: proposta } = await (entrada.leitor ?? admin)
     .from("crm_proposals")
     .select("*")
     .eq("organization_id", orgId)
@@ -302,7 +311,7 @@ export async function enviarProposta(
   const { data: lead } = proposta.lead_id
     ? await admin
         .from("crm_leads")
-        .select("id, contact_id, value_cents")
+        .select("id, contact_id, value_cents, currency, valor_pelas_vendas")
         .eq("organization_id", orgId)
         .eq("id", proposta.lead_id)
         .maybeSingle()
@@ -552,14 +561,21 @@ export async function enviarProposta(
   if (proposta.lead_id) {
     // Com venda registrada o valor é a soma das vendas, e o envio não o troca (#5254).
     // Proposta sem itens (modelo que dispensa a tabela) não troca o valor do negócio.
-    const valorMudou = itens.length > 0 && await gravarValorDaPropostaNoNegocio(admin, {
+    // Em outra moeda também não: o número sairia com o rótulo da moeda do negócio.
+    const moedaDoNegocio = lead?.currency;
+    const emOutraMoeda = negocioEmOutraMoeda(moedaDoNegocio, propostaAlvo.moeda);
+    const valorMudou = itens.length > 0 && !emOutraMoeda && await gravarValorDaPropostaNoNegocio(admin, {
       organizationId: orgId, leadId: proposta.lead_id, totalCents: totalDoLead,
     });
+    // Só quando a moeda é a única razão: com venda, o valor já não mudaria.
+    const avisoDaMoeda = itens.length > 0 && emOutraMoeda && !lead?.valor_pelas_vendas
+      ? `. O valor do negócio não mudou: ele está em ${moedaDoNegocio} e a proposta em ${propostaAlvo.moeda}`
+      : "";
     await emitLeadActivity(admin, {
       organizationId: orgId, leadId: proposta.lead_id, contactId: proposta.contact_id,
       type: "proposal_sent", sourceModule: "proposals", sourceId: propostaAlvo.id,
       actor: quem.actor,
-      reason: `Proposta ${numeroEAno.numero}/${numeroEAno.ano} enviada ao cliente`,
+      reason: `Proposta ${numeroEAno.numero}/${numeroEAno.ano} enviada ao cliente${avisoDaMoeda}`,
     });
     if (valorMudou) {
       await emitLeadActivity(admin, {

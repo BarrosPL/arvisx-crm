@@ -62,10 +62,13 @@ import { channelLabel, useChannelSessions } from "@/hooks/channels/useChannelSes
 import { useContactList } from "@/hooks/contacts/useContactList";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
-import { DotsThree, PaperPlaneTilt, PencilSimple } from "@/lib/ui/icons";
+import { ArrowSquareOut, DotsThree, FileText, ImageIcon, PaperPlaneTilt, PencilSimple, VideoCamera } from "@/lib/ui/icons";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
+import { lerMidiaDaCampanha } from "@/lib/campanhas/midia";
 import { TEXTO_DA_EXCLUSAO } from "@/lib/campanhas/tipos";
 import { oQueSegura } from "@/lib/campanhas/o-que-segura";
+import { tamanhoLegivel } from "@/lib/materiais/materiais";
+import { classificarMidiaDaAbordagem } from "@/lib/prospecting/midia-da-abordagem";
 
 import { AvisoDeModoDeTeste } from "../_components/AvisoDeModoDeTeste";
 import { ModeloDaCampanhaNoDetalhe } from "../_components/ModeloDaCampanhaNoDetalhe";
@@ -440,6 +443,8 @@ export function DetalheDaCampanha({ id }: { id: string }) {
             </dd>
           </div>
         </dl>
+        {/* A mídia anexada à campanha (WhatsApp), com prévia e link para abrir o arquivo. */}
+        {c.message_mode !== "template" && c.message_mode !== "email" && <MidiaDaCampanhaNoDetalhe campanha={c} />}
       </CartaoDaTela>
 
       <CartaoDaTela titulo={t("Quem está na lista")}>
@@ -1099,4 +1104,85 @@ function quandoDoDestinatario(
   const hoje = new Date();
   if (quando.toDateString() === hoje.toDateString()) return `${t("hoje")} ${hora}`;
   return `${quando.toLocaleDateString(idioma, { day: "2-digit", month: "2-digit" })} ${hora}`;
+}
+
+function MidiaDaCampanhaNoDetalhe({ campanha }: { campanha: CampanhaDetalhada }) {
+  const t = useT();
+  // Em envio o detalhe recarrega a cada 10 s, e cada GET assina uma URL nova:
+  // trocar o `src` a cada recarga baixava a imagem de novo. A MINIATURA fica
+  // com a primeira URL enquanto o arquivo (o caminho) for o mesmo. O LINK usa
+  // sempre a mais recente: a URL vale 24 h, e a tela aberta num envio longo
+  // abriria um link vencido. Se a miniatura falhar (URL vencida), ela troca
+  // para a mais recente; se a mais recente também falhar, aparece o aviso.
+  const caminho = campanha.midia_storage_path ?? null;
+  const recebida = campanha.midia_url ?? null;
+  const [fixada, setFixada] = useState<{ caminho: string; url: string } | null>(null);
+  const [quebrada, setQuebrada] = useState<string | null>(null);
+  if (caminho && recebida && fixada?.caminho !== caminho) {
+    setFixada({ caminho, url: recebida });
+  }
+  const midia = lerMidiaDaCampanha(campanha);
+  if (!midia) return null;
+  const info = classificarMidiaDaAbordagem(midia);
+  const tipo = info.ok ? info.tipo : null;
+  const rotuloTipo =
+    tipo === "image"
+      ? t("Imagem")
+      : tipo === "video"
+        ? t("Vídeo")
+        : tipo === "document"
+          ? t("PDF")
+          : t("Arquivo configurado");
+  const miniatura = fixada && fixada.caminho === caminho ? fixada.url : recebida;
+  const link = recebida ?? miniatura;
+  const semPrevia = !miniatura || quebrada === miniatura;
+  function aoFalharMiniatura() {
+    if (caminho && recebida && recebida !== miniatura) setFixada({ caminho, url: recebida });
+    else setQuebrada(miniatura);
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface/50 p-3">
+      {tipo === "image" && miniatura && !semPrevia ? (
+        <img
+          src={miniatura}
+          alt={t("Mídia anexada")}
+          onError={aoFalharMiniatura}
+          className="size-20 shrink-0 rounded-md border border-border object-cover"
+        />
+      ) : (
+        <div className="flex size-12 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+          {tipo === "video" ? (
+            <VideoCamera className="size-6" aria-hidden />
+          ) : tipo === "document" ? (
+            <FileText className="size-6" aria-hidden />
+          ) : (
+            <ImageIcon className="size-6" aria-hidden />
+          )}
+        </div>
+      )}
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <p className="text-sm font-medium">{t("Mídia anexada")}</p>
+        <p className="text-xs text-muted-foreground">
+          {rotuloTipo} · {tamanhoLegivel(midia.media_size_bytes)}
+        </p>
+        {semPrevia && (
+          <p className="text-xs text-muted-foreground">
+            {t("Não foi possível carregar a prévia do arquivo.")}
+          </p>
+        )}
+      </div>
+      {link && (
+        <a
+          href={link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
+        >
+          <ArrowSquareOut className="size-3.5" aria-hidden />
+          {t("Abrir arquivo")}
+        </a>
+      )}
+    </div>
+  );
 }

@@ -96,6 +96,7 @@ export function CompanyDetailClient({ id }: Props) {
     company: Record<string, unknown>;
     people: Array<Record<string, unknown>>;
     contacts: Array<Record<string, unknown>>;
+    direct_contacts?: Array<Record<string, unknown>>;
   } | null>(null);
   const [enriching, setEnriching] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -281,6 +282,8 @@ export function CompanyDetailClient({ id }: Props) {
     texto: string;
     href: string;
     dono: string;
+    /** O texto de baixo quando não é o padrão ("dono · da ficha da pessoa"). */
+    sub?: string;
   }> = [];
   for (const p of data.people) {
     const person = p.people as { id: string; full_name: string; email?: string } | null;
@@ -316,6 +319,34 @@ export function CompanyDetailClient({ id }: Props) {
         texto: person.email,
         href: `/app/people/${person.id}`,
         dono: person.full_name,
+      });
+  }
+  // Contatos ligados direto à empresa, sem pessoa no meio.
+  for (const ct of data.direct_contacts ?? []) {
+    const nome =
+      (ct.display_name as string) ||
+      (ct.name as string) ||
+      (ct.phone_number as string) ||
+      (ct.email as string) ||
+      "—";
+    const sub = `${nome} · ${t("Ligado direto à empresa")}`;
+    if (ct.phone_number)
+      itensDeContato.push({
+        chave: `${ct.id as string}-direto-tel`,
+        icone: "phone",
+        texto: telefoneLegivel(ct.phone_number as string),
+        href: `/app/contacts/${ct.id as string}`,
+        dono: nome,
+        sub,
+      });
+    if (ct.email)
+      itensDeContato.push({
+        chave: `${ct.id as string}-direto-mail`,
+        icone: "mail",
+        texto: ct.email as string,
+        href: `/app/contacts/${ct.id as string}`,
+        dono: nome,
+        sub,
       });
   }
 
@@ -538,7 +569,7 @@ export function CompanyDetailClient({ id }: Props) {
                       {it.texto}
                     </Link>
                   }
-                  sub={`${it.dono} · ${t("da ficha da pessoa")}`}
+                  sub={it.sub ?? `${it.dono} · ${t("da ficha da pessoa")}`}
                 />
               ))}
             </ListaDoKit>

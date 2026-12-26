@@ -94,11 +94,15 @@ const SIGNIFICA_AJUDA =
  * dos outros números do bloco, só que produzido pelo formatador. Exportada por
  * ser o único jeito de alcançar o ramo `< 0,1`: a org de prova não o produz.
  */
-export function taxaDeAjuda(rate: number, t: (texto: string) => string = (texto) => texto): string {
+export function taxaDeAjuda(
+  rate: number,
+  t: (texto: string) => string = (texto) => texto,
+  idioma = "pt-BR",
+): string {
   if (rate <= 0) return "0";
   const porCem = rate * 100;
   if (porCem < 0.1) return t("menos de 0,1 a cada 100");
-  return `${porCem.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ${t("a cada 100")}`;
+  return `${porCem.toLocaleString(idioma, { maximumFractionDigits: 1 })} ${t("a cada 100")}`;
 }
 
 /**
@@ -459,6 +463,7 @@ export function EvolutionClient({ defaultRange }: { defaultRange: { from: string
 }
 
 function Conteudo({ payload }: { payload: NonNullable<ReturnType<typeof useEvolution>["data"]> }) {
+  const tagDoIdioma = useTagDeIdioma();
   const t = useT();
   const f = useFormatosDoPainel();
   const { learned, activity, outcome, gaps } = payload;
@@ -504,7 +509,7 @@ function Conteudo({ payload }: { payload: NonNullable<ReturnType<typeof useEvolu
           />
           <CartaoDeNumero
             rotulo={t("Casos que precisaram de uma pessoa")}
-            valor={ajudaIncompleta ? t("Indisponível agora") : taxaDeAjuda(outcome.handoff_rate, t)}
+            valor={ajudaIncompleta ? t("Indisponível agora") : taxaDeAjuda(outcome.handoff_rate, t, tagDoIdioma)}
             nota={t(SIGNIFICA_AJUDA)}
           />
           <CartaoDeNumero

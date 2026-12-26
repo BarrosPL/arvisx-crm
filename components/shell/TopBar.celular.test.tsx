@@ -7,6 +7,7 @@
  * "Mais". O jsdom não faz layout: o teste prova a REGRA (quem está no topo, o
  * corte `lg:hidden`, o título vindo do `<h1>` da tela e, sem ele, da seção).
  */
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -41,6 +42,13 @@ vi.mock("@/lib/i18n/IdiomaProvider", () => ({
 vi.mock("@/lib/theme", () => ({
   useTheme: () => ({ theme: "light", setTheme: vi.fn() }),
 }));
+// Pedido que nunca responde: o ícone de recados existe (ou não) pelo que o
+// SERVIDOR disse ao layout, antes de qualquer resposta desta rota.
+const pedidos = vi.hoisted(() => ({ get: vi.fn((_rota: string) => new Promise<never>(() => {})) }));
+vi.mock("@/lib/api/client", () => ({ apiClient: { get: pedidos.get, post: vi.fn(), patch: vi.fn() } }));
+// O jsdom 31 responde `matchMedia` de verdade (janela de 1024px, "larga"):
+// este arquivo descreve o CELULAR, então a casca é avisada de que a tela é estreita.
+vi.mock("@/lib/ui/tela-larga", () => ({ useTelaLarga: () => false, useTelaDeCelular: () => true }));
 vi.mock("react-hotkeys-hook", () => ({ useHotkeys: vi.fn() }));
 vi.mock("@/components/shell/CommandPalette", () => ({ CommandPalette: () => null }));
 // O seletor de idioma é vizinho do tema no menu do usuário; o que este arquivo
@@ -139,5 +147,35 @@ describe("o cabeçalho do celular (mhead do protótipo)", () => {
       unmount();
     }
     rota.caminho = "/app/contacts";
+  });
+
+  it("sem recados (quem atende, ou o canal dormente): nenhum ícone, nenhuma gaveta, nenhum pedido", () => {
+    render(<TopBar />);
+    expect(document.getElementById("icone-de-recados")).toBeNull();
+    expect(screen.queryByRole("button", { name: /[Rr]ecados/ })).toBeNull();
+    expect(pedidos.get.mock.calls.filter(([rota]) => String(rota).includes("/recados"))).toEqual([]);
+  });
+
+  /**
+   * COM recados (só o dono da instalação): o ícone entra no topo do celular,
+   * ao lado da busca (sino, tema e conta moram em "Mais"), e some abaixo de 360px.
+   */
+  it("com recados: o ícone fica ao lado da busca e some abaixo de 360px", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TopBar recados />
+      </QueryClientProvider>,
+    );
+    const icone = screen.getByRole("button", { name: "Recados da equipe que mantém este sistema" });
+    expect(icone.id).toBe("icone-de-recados");
+    const c = classes(icone);
+    expect(c).toContain("max-[359px]:hidden");
+    expect(c).not.toContain("hidden");
+    // Mesmo alvo dos botões do topo: 44px no toque, 36px de `lg` para cima.
+    expect(c).toEqual(expect.arrayContaining(["h-11", "w-11", "lg:h-9", "lg:w-9"]));
+    // No grupo da direita, junto da busca.
+    expect(within(screen.getByTestId("topo-busca")).getByRole("button", { name: /Buscar\.\.\./ })).toBeTruthy();
+    expect(screen.getByTestId("topo-busca").contains(icone)).toBe(true);
+    expect(pedidos.get).toHaveBeenCalledWith("/api/v1/system/recados");
   });
 });

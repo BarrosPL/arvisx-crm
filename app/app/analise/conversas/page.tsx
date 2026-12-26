@@ -5,7 +5,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { tagDeIdioma } from "@/lib/i18n/datas";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
-import { consultarConversasAnteriores, consultarConversasEVendas, origens, type LinhaDoPainel } from "@/lib/relatorios/conversas-e-vendas";
+import { consultarConversasAnteriores, consultarConversasEVendas, consultarFunilDasConversas, origens, type LinhaDoPainel } from "@/lib/relatorios/conversas-e-vendas";
 import { periodoDoAtalho } from "@/lib/relatorios/atalhos-de-periodo";
 import { fusoDoRelatorio, janelaDoRelatorio, periodoPassaDoTeto, proximoDia } from "@/lib/relatorios/janela";
 import { logger } from "@/lib/logger";
@@ -43,6 +43,7 @@ const filtros = z.object({
   de: z.iso.date(),
   ate: z.iso.date(),
   origem: z.enum(["todas", ...origens]).default("todas"),
+  funil: z.string().catch(""),
 }).refine(({ de, ate }) => de >= "1900-01-01" && ate <= "9998-12-31" && de <= ate && !periodoPassaDoTeto(de, ate));
 const diaMs = 86_400_000;
 // Painel do protótipo `dashboards/conversas.html`: filtros num `.dcard`
@@ -77,16 +78,17 @@ export default async function ConversasEVendasPage({ searchParams }: {
   const padrao = periodoDoAtalho("mes", new Date(), fuso);
   const parametros = await searchParams;
   const resultado = filtros.safeParse({ ...padrao, ...parametros });
-  const { de, ate, origem } = resultado.success ? resultado.data : { ...padrao, origem: "todas" as const };
+  const { de, ate, origem, funil: funilPedido } = resultado.success ? resultado.data : { ...padrao, origem: "todas" as const, funil: "" };
   const inicio = Date.parse(de);
   const diasNoPeriodo = (Date.parse(ate) - inicio) / diaMs + 1;
   const dataIso = (instante: number) => new Date(instante).toISOString().slice(0, 10);
   const deAnterior = dataIso(inicio - diasNoPeriodo * diaMs);
   const ateAnterior = dataIso(inicio - diaMs);
   const moeda = org.currency?.trim().toUpperCase() || MOEDA_PADRAO;
-  const [atual, anterior] = await Promise.allSettled([
+  const [atual, anterior, funilDoPeriodo] = await Promise.allSettled([
     consultarConversasEVendas(org.orgId, janelaDoRelatorio(de, ate, fuso), origem, moeda),
     consultarConversasAnteriores(org.orgId, janelaDoRelatorio(deAnterior, ateAnterior, fuso)),
+    consultarFunilDasConversas(org.orgId, janelaDoRelatorio(de, ate, fuso), origem, funilPedido),
   ]);
   const resposta = atual.status === "fulfilled" ? atual.value : null;
   if (atual.status === "rejected") {
@@ -102,6 +104,15 @@ export default async function ConversasEVendasPage({ searchParams }: {
     logger.warn("painel_conversas_e_vendas.comparacao_falhou", { erro: erro instanceof Error ? erro.message : String(erro) });
   }
 
+  const funil = funilDoPeriodo.status === "fulfilled" ? funilDoPeriodo.value : null;
+  if (funilDoPeriodo.status === "rejected") {
+    const erro = funilDoPeriodo.reason;
+    logger.warn("painel_conversas_e_vendas.funil_falhou", { erro: erro instanceof Error ? erro.message : String(erro) });
+  }
+  const etapas = funil?.etapas ?? [];
+  const negociosNoFunil = etapas.reduce((total, etapa) => total + etapa.total, 0);
+  const nomeDoFunil = funil?.funis.find(({ id }) => id === funil.selecionado)?.nome;
+
   const dias: string[] = [];
   for (let dia = de; dia <= ate; dia = proximoDia(dia)) dias.push(dia);
   const dados = resposta?.linhas ?? [];
@@ -114,11 +125,6 @@ export default async function ConversasEVendasPage({ searchParams }: {
     t("Data;Origem;Conversas;Contatos;Contatos com lead;Contatos com lead ganho;Vendas;Valor vendido (centavos);Moeda"),
     ...dados.map((l) => [l.dia, rotulos[l.origem], l.conversas, l.contatos, l.em_negociacao, l.convertidos, l.vendas, l.valor_centavos, moeda].join(";")),
   ].join("\r\n");
-  const etapas = [
-    { nome: t("Contatos com conversa nova"), total: contatos },
-    { nome: t("Contatos com lead"), total: somar(dados, "em_negociacao") },
-    { nome: t("Contatos com lead ganho"), total: convertidos },
-  ];
   // Sinal explícito ("+12,4%"), como no protótipo; a seta do cartão diz o sentido.
   const variacaoPercentual = new Intl.NumberFormat(tag, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
   const variacao = conversasAnteriores !== null && conversasAnteriores > 0
@@ -164,6 +170,9 @@ export default async function ConversasEVendasPage({ searchParams }: {
             <option value="todas">{t("Todas as origens")}</option>
             {origens.map((chave) => <option value={chave} key={chave}>{rotulos[chave]}</option>)}
           </select></label>
+          {funil && funil.funis.length > 1 && <label className={`${rotuloDoCampo} col-span-2 lg:w-[180px]`}>{t("Funil")}<select className={`${campo} font-normal`} name="funil" defaultValue={funil.selecionado ?? ""}>
+            {funil.funis.map(({ id, nome }) => <option value={id} key={id}>{nome}</option>)}
+          </select></label>}
           <div className="col-span-2 flex flex-wrap items-center gap-2 lg:ml-auto max-lg:[&>*]:flex-1">
             <button className="h-10 rounded-md border border-cta bg-cta px-4 text-sm font-semibold text-cta-foreground hover:bg-cta-hover max-lg:h-11">{t("Aplicar")}</button>
             {resposta && <a className={botaoSecundario} href={`data:text/csv;charset=utf-8,${encodeURIComponent("﻿" + csv)}`} download={`conversas-e-vendas-${de}-${ate}.csv`}><DownloadSimple size={16} aria-hidden />{t("Baixar CSV")}</a>}
@@ -225,12 +234,19 @@ export default async function ConversasEVendasPage({ searchParams }: {
           </CartaoDoPainel>
           <GradeDoPainel>
             <CelulaDoPainel colunas={6}>
-              <CartaoDoPainel titulo={t("Funil da jornada de compra")} className="h-full">
+              <CartaoDoPainel
+                titulo={t("Funil da jornada de compra")}
+                subtitulo={nomeDoFunil ? `${nomeDoFunil} · ${numero.format(negociosNoFunil)} ${t("lead(s)")}` : undefined}
+                className="h-full"
+              >
+                {/* As etapas do funil da organização (o escolhido no filtro): onde estão
+                    hoje os leads dos contatos com conversa nova no período. */}
                 <BarrasDeRanking
                   variante="funil"
                   rotulo={t("Funil da jornada de compra")}
-                  maximo={contatos || 1}
-                  linhas={etapas.map(({ nome, total }) => ({ chave: nome, rotulo: nome, valor: total, exibicao: numero.format(total), depois: taxa(total, contatos) }))}
+                  maximo={negociosNoFunil || 1}
+                  linhas={etapas.map(({ id, nome, total }) => ({ chave: id, rotulo: nome, valor: total, exibicao: numero.format(total), depois: taxa(total, negociosNoFunil) }))}
+                  textoVazio={funil ? t("Nenhuma etapa configurada em Funis.") : t("Não foi possível carregar o funil. Tente aplicar os filtros novamente.")}
                 />
               </CartaoDoPainel>
             </CelulaDoPainel>
@@ -258,7 +274,7 @@ export default async function ConversasEVendasPage({ searchParams }: {
           </GradeDoPainel>
         </>
       )}
-      <p className="text-xs leading-[1.5] text-text-subtle">{t("Fuso:")} {fuso}. {t("O funil conta contatos com conversa nova até o lead ganho. O cartão soma as vendas registradas desses contatos e os ganhos sem venda registrada. Não representa receita recebida.")}</p>
+      <p className="text-xs leading-[1.5] text-text-subtle">{t("Fuso:")} {fuso}. {t("O funil mostra em que etapa estão hoje os leads dos contatos com conversa nova no período. O cartão de vendas soma as vendas registradas desses contatos e os ganhos sem venda registrada. Não representa receita recebida.")}</p>
     </div>
   );
 }
