@@ -96114,6 +96114,472 @@ drop trigger if exists trg_financial_entries_imutavel on public.financial_entrie
 create trigger trg_financial_entries_imutavel
   before update on public.financial_entries
   for each row execute function public.fn_lancamento_pago_e_imutavel();
+-- ---- o teste grátis com datas escolhidas pelo dono (migration 9855) ----
+-- Espelho idempotente de supabase/migrations/20261225090000_9855_cobranca_teste_agendado.sql. Cria função: fica ANTES da VARREDURA anon.
+
+-- ═══ O TESTE GRÁTIS AGENDADO ═══
+--
+-- A empresa isenta (sem linha em cobranca_assinaturas) pode ter UM teste
+-- agendado: plano, início e fim. Antes do início nada muda para ela — isenta é
+-- isenta, sem limite nem régua. No início, o cron da cobrança materializa a
+-- assinatura `trial` com o fim escolhido, e daí em diante vale a régua de
+-- sempre (aviso de fim de teste, dívida do teste, suspensão).
+
+create table if not exists public.cobranca_testes_agendados (
+  organization_id uuid primary key references public.organizations(id) on delete cascade,
+  plano_id uuid not null references public.cobranca_planos(id) on delete restrict,
+  inicia_em timestamptz not null,
+  termina_em timestamptz not null,
+  agendado_por uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+do $$
+begin
+  alter table public.cobranca_testes_agendados
+    drop constraint if exists cobranca_testes_agendados_fim_depois_do_inicio;
+  alter table public.cobranca_testes_agendados
+    add constraint cobranca_testes_agendados_fim_depois_do_inicio check (termina_em > inicia_em);
+end $$;
+
+comment on table public.cobranca_testes_agendados is
+  'Teste grátis agendado pelo dono da instalação (migration 9855): uma linha por empresa ISENTA. Enquanto existe, a empresa segue isenta; no inicia_em o cron cobranca cria a assinatura trial com trial_ate = termina_em e apaga a linha (fn_cobranca_iniciar_testes_agendados). Leitura: admin da própria org; escrita: só service_role.';
+
+create index if not exists cobranca_testes_agendados_inicia_em
+  on public.cobranca_testes_agendados (inicia_em);
+
+alter table public.cobranca_testes_agendados enable row level security;
+drop policy if exists tenant_isolation_cobranca_testes_agendados_select on public.cobranca_testes_agendados;
+create policy tenant_isolation_cobranca_testes_agendados_select on public.cobranca_testes_agendados
+  for select to authenticated using (public.fn_role_at_least(organization_id, 'admin'));
+revoke all on public.cobranca_testes_agendados from anon, authenticated;
+grant select on public.cobranca_testes_agendados to authenticated;
+grant select, insert, update, delete on public.cobranca_testes_agendados to service_role;
+
+drop trigger if exists trg_cobranca_testes_agendados_touch on public.cobranca_testes_agendados;
+create trigger trg_cobranca_testes_agendados_touch
+  before update on public.cobranca_testes_agendados
+  for each row execute function public.fn_touch_updated_at();
+
+-- Materializa os testes cujo início chegou. Uma instrução por agendamento: o
+-- `delete ... returning` trava a linha, então duas rodadas simultâneas não
+-- criam a assinatura duas vezes (a segunda não acha a linha). Quem já tem
+-- assinatura (o dono atribuiu um plano à mão nesse meio tempo) fica com a dele.
+create or replace function public.fn_cobranca_iniciar_testes_agendados(p_agora timestamptz default now())
+returns table (organization_id uuid, plano_id uuid, trial_ate timestamptz, desfecho text)
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v record;
+  v_inseridas integer;
+begin
+  for v in
+    delete from public.cobranca_testes_agendados t
+     where t.inicia_em <= coalesce(p_agora, now())
+    returning t.organization_id, t.plano_id, t.termina_em
+  loop
+    organization_id := v.organization_id;
+    plano_id := v.plano_id;
+    trial_ate := v.termina_em;
+    if exists (
+      select 1 from public.cobranca_planos p where p.id = v.plano_id and p.arquivado_em is not null
+    ) then
+      desfecho := 'plano_arquivado';
+    else
+      insert into public.cobranca_assinaturas (organization_id, plano_id, estado, trial_ate)
+      values (v.organization_id, v.plano_id, 'trial', v.termina_em)
+      on conflict on constraint cobranca_assinaturas_pkey do nothing;
+      get diagnostics v_inseridas = row_count;
+      desfecho := case when v_inseridas > 0 then 'iniciado' else 'ja_tinha_assinatura' end;
+    end if;
+    return next;
+  end loop;
+end $$;
+
+revoke execute on function public.fn_cobranca_iniciar_testes_agendados(timestamptz) from public, anon, authenticated;
+grant execute on function public.fn_cobranca_iniciar_testes_agendados(timestamptz) to service_role;
+
+comment on function public.fn_cobranca_iniciar_testes_agendados(timestamptz) is
+  'Cron cobranca (migration 9855): cria a assinatura trial (trial_ate = termina_em) de cada teste agendado cujo inicia_em chegou e apaga o agendamento. Desfecho: iniciado | ja_tinha_assinatura | plano_arquivado. security invoker; só service_role.';
+
+-- ---- o relatório mensal ao cliente (migration 9856) ----
+-- Espelho idempotente de supabase/migrations/20261225100000_9856_relatorio_mensal.sql. Cria função: fica ANTES da VARREDURA anon.
+
+-- ═══ O RELATÓRIO MENSAL ═══
+--
+-- Uma linha por organização e mês (o 1º dia do mês, na parede da organização).
+-- O cron insere com `on conflict do nothing`: repetir, atrasar ou rodar em duas
+-- réplicas nunca duplica nem manda o e-mail duas vezes (só quem inseriu envia).
+-- `conteudo` é o formato `RelatorioDoMes` (lib/relatorio-mensal/tipos.ts): só
+-- NÚMEROS agregados. A anonimização da LGPD não alcança um jsonb guardado,
+-- então ele não pode ter o que ela precisaria apagar.
+
+create table if not exists public.relatorios_mensais (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  mes date not null,
+  fuso text not null,
+  gerado_em timestamptz not null default now(),
+  gerado_por text not null,
+  conteudo jsonb not null,
+  email_enviado_em timestamptz,
+  email_destinatarios integer not null default 0,
+  whatsapp_enviado_em timestamptz,
+  envio_erro text
+);
+
+do $$
+begin
+  alter table public.relatorios_mensais drop constraint if exists relatorios_mensais_gerado_por_check;
+  alter table public.relatorios_mensais add constraint relatorios_mensais_gerado_por_check check (gerado_por in ('cron', 'usuario'));
+  alter table public.relatorios_mensais drop constraint if exists relatorios_mensais_mes_no_dia_1;
+  alter table public.relatorios_mensais add constraint relatorios_mensais_mes_no_dia_1 check (extract(day from mes) = 1);
+end $$;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+     where conname = 'relatorios_mensais_org_mes_key'
+       and conrelid = 'public.relatorios_mensais'::regclass
+  ) then
+    delete from public.relatorios_mensais a
+     using public.relatorios_mensais b
+     where a.organization_id = b.organization_id and a.mes = b.mes and a.gerado_em < b.gerado_em;
+    alter table public.relatorios_mensais add constraint relatorios_mensais_org_mes_key unique (organization_id, mes);
+  end if;
+end $$;
+
+comment on table public.relatorios_mensais is
+  'Relatório mensal da organização (migration 9856): uma linha por mês, com SÓ números agregados em conteudo (mês e mês anterior). Gerado pelo cron relatorio-mensal no 1º dia útil e enviado por e-mail (e resumo por WhatsApp, se ligado). A sessão de manager ou acima só lê; quem escreve é o servidor.';
+
+alter table public.relatorios_mensais enable row level security;
+revoke all on public.relatorios_mensais from anon;
+revoke all on public.relatorios_mensais from authenticated;
+grant select on public.relatorios_mensais to authenticated;
+grant select, insert, update, delete on public.relatorios_mensais to service_role;
+
+drop policy if exists tenant_isolation_relatorios_mensais_all on public.relatorios_mensais;
+create policy tenant_isolation_relatorios_mensais_all on public.relatorios_mensais
+  for all to authenticated
+  using (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'manager')
+  )
+  with check (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'manager')
+  );
+
+-- ═══ A CONFIGURAÇÃO (Configurações › Relatório mensal) ═══
+
+create table if not exists public.config_relatorio_mensal (
+  organization_id uuid primary key references public.organizations(id) on delete cascade,
+  ligado boolean not null default true,
+  emails_extras text[] not null default '{}',
+  whatsapp_ligado boolean not null default false,
+  atualizado_por uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+do $$
+begin
+  update public.config_relatorio_mensal set emails_extras = emails_extras[1:10] where cardinality(emails_extras) > 10;
+  alter table public.config_relatorio_mensal drop constraint if exists config_relatorio_mensal_emails_teto;
+  alter table public.config_relatorio_mensal add constraint config_relatorio_mensal_emails_teto check (cardinality(emails_extras) <= 10);
+end $$;
+
+comment on table public.config_relatorio_mensal is
+  'Configuração do relatório mensal (migration 9856). Sem linha = ligado, só e-mail aos administradores. emails_extras: até 10 endereços de fora do CRM (ex.: contador). whatsapp_ligado: resumo curto no número do Aviso no WhatsApp (config_aviso_de_caso). A sessão de manager ou acima lê; quem grava é a rota de Configurações (admin).';
+
+alter table public.config_relatorio_mensal enable row level security;
+revoke all on public.config_relatorio_mensal from anon;
+revoke all on public.config_relatorio_mensal from authenticated;
+grant select on public.config_relatorio_mensal to authenticated;
+grant select, insert, update, delete on public.config_relatorio_mensal to service_role;
+
+drop policy if exists tenant_isolation_config_relatorio_mensal_all on public.config_relatorio_mensal;
+create policy tenant_isolation_config_relatorio_mensal_all on public.config_relatorio_mensal
+  for all to authenticated
+  using (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'manager')
+  )
+  with check (
+    organization_id in (select public.fn_user_org_ids())
+    and public.fn_role_at_least(organization_id, 'admin')
+  );
+
+drop trigger if exists trg_config_relatorio_mensal_touch on public.config_relatorio_mensal;
+create trigger trg_config_relatorio_mensal_touch
+  before update on public.config_relatorio_mensal
+  for each row execute function public.fn_touch_updated_at();
+
+-- ═══ OS NÚMEROS DO PERÍODO ═══
+--
+-- Janela semiaberta [p_from, p_to). Grupo fica de fora. Cada número que não
+-- pode ser medido volta NULL (sem dado), nunca 0.
+create or replace function public.fn_relatorio_mensal_numeros(
+  p_org uuid,
+  p_from timestamptz,
+  p_to timestamptz,
+  p_fuso text default 'UTC',
+  p_janelas jsonb default null
+)
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  with conversas as (
+    select c.id, c.contact_id
+      from public.conversations c
+     where c.organization_id = p_org
+       and not c.is_group
+  ),
+  da_ia as (
+    select m.conversation_id, m.sent_at
+      from public.messages m
+      join conversas c on c.id = m.conversation_id
+     where m.organization_id = p_org
+       and m.direction = 'outbound'
+       and m.sent_via = 'ai'
+       and m.sent_at >= p_from
+       and m.sent_at < p_to
+  ),
+  janelas as (
+    select j.dow, j.start::time as inicio, j."end"::time as fim
+      from jsonb_to_recordset(
+        case when jsonb_typeof(p_janelas) = 'array' then p_janelas else '[]'::jsonb end
+      ) as j(dow integer, start text, "end" text)
+  ),
+  conversas_da_ia as (
+    select d.conversation_id,
+           bool_or(not exists (
+             select 1 from janelas w
+              where w.dow = extract(dow from (d.sent_at at time zone coalesce(p_fuso, 'UTC')))::integer
+                and (d.sent_at at time zone coalesce(p_fuso, 'UTC'))::time >= w.inicio
+                and (d.sent_at at time zone coalesce(p_fuso, 'UTC'))::time < w.fim
+           )) as fora
+      from da_ia d
+     group by d.conversation_id
+  ),
+  entradas as (
+    select m.conversation_id, min(m.sent_at) as t0
+      from public.messages m
+      join conversas c on c.id = m.conversation_id
+     where m.organization_id = p_org
+       and m.direction = 'inbound'
+       and m.sent_at >= p_from
+       and m.sent_at < p_to
+     group by m.conversation_id
+  ),
+  respostas as (
+    select e.conversation_id,
+           extract(epoch from (r.sent_at - e.t0)) as segundos,
+           r.sent_via
+      from entradas e
+      join lateral (
+        select o.sent_at, o.sent_via
+          from public.messages o
+         where o.organization_id = p_org
+           and o.conversation_id = e.conversation_id
+           and o.direction = 'outbound'
+           and o.sent_at >= e.t0
+           and (o.sent_via = 'ai' or o.sent_by_user_id is not null)
+         order by o.sent_at
+         limit 1
+      ) r on true
+  ),
+  agenda as (
+    select a.created_by_kind, a.status
+      from public.calendar_appointments a
+     where a.organization_id = p_org
+       and a.created_at >= p_from
+       and a.created_at < p_to
+       and a.source is distinct from 'google_sync'
+  )
+  select jsonb_build_object(
+    'contatos_novos', (
+      select count(*) from public.contacts k
+       where k.organization_id = p_org and k.is_merged_into is null
+         and k.created_at >= p_from and k.created_at < p_to
+    ),
+    'conversas_com_cliente', (select count(*) from entradas),
+    'conversas_atendidas_pela_ia', (select count(*) from conversas_da_ia),
+    'contatos_atendidos_pela_ia', (
+      select count(distinct c.contact_id) from conversas_da_ia d join conversas c on c.id = d.conversation_id
+    ),
+    'mensagens_da_ia', (select count(*) from da_ia),
+    'conversas_da_ia_fora_do_horario', (
+      case when jsonb_typeof(p_janelas) = 'array' and jsonb_array_length(p_janelas) > 0
+           then (select count(*) from conversas_da_ia where fora)
+           else null end
+    ),
+    'primeira_resposta_mediana_segundos', (
+      select percentile_cont(0.5) within group (order by segundos) from respostas
+    ),
+    'primeira_resposta_ia_mediana_segundos', (
+      select percentile_cont(0.5) within group (order by segundos) from respostas where sent_via = 'ai'
+    ),
+    'conversas_respondidas', (select count(*) from respostas),
+    'conversas_respondidas_primeiro_pela_ia', (select count(*) from respostas where sent_via = 'ai'),
+    'agendamentos', (select count(*) from agenda),
+    'agendamentos_pela_ia', (select count(*) from agenda where created_by_kind = 'ai'),
+    'agendamentos_cancelados', (select count(*) from agenda where status = 'cancelled')
+  );
+$$;
+
+revoke execute on function public.fn_relatorio_mensal_numeros(uuid, timestamptz, timestamptz, text, jsonb) from public, anon, authenticated;
+grant execute on function public.fn_relatorio_mensal_numeros(uuid, timestamptz, timestamptz, text, jsonb) to service_role;
+
+comment on function public.fn_relatorio_mensal_numeros(uuid, timestamptz, timestamptz, text, jsonb) is
+  'Relatório mensal (migration 9856): números agregados do período [p_from, p_to) da organização — contatos novos, conversas e contatos atendidos pela IA, mensagens da IA, conversas da IA fora do horário (p_janelas {dow,start,end} no fuso p_fuso; nulo sem horário), mediana da 1ª resposta (geral e da IA) e agendamentos. Sem grupo. security invoker; só service_role.';
+-- ---- o Vix passa a ser medido: custo, cache, ferramentas e cartões (migration 9860) ----
+-- Espelho idempotente de supabase/migrations/20261225130000_9860_assistente_vix_medicao.sql (o porquê
+-- inteiro está no cabeçalho de lá). Cria FUNÇÃO, então mora ANTES da VARREDURA anon; depois do
+-- bloco da 9830, que cria `assistente_usos` e `assistente_acoes`.
+
+alter table public.assistente_usos
+  add column if not exists tokens_cache_leitura integer not null default 0,
+  add column if not exists tokens_cache_escrita integer not null default 0,
+  add column if not exists custo_usd_cents numeric(12, 4),
+  add column if not exists ferramentas text[] not null default '{}'::text[],
+  add column if not exists cartoes_propostos integer not null default 0;
+
+comment on column public.assistente_usos.custo_usd_cents is
+  'Custo estimado da resposta em centavos de dólar, pela tabela de preços do motor (lib/agent-engine/edge/llm/pricing.ts). NULL = desconhecido. Migration 9860.';
+comment on column public.assistente_usos.ferramentas is
+  'Os nomes das ferramentas que o modelo chamou no turno, com repetição. Nunca o conteúdo lido. Migration 9860.';
+
+create or replace function public.fn_assistente_custo_do_dia(p_org uuid)
+returns numeric
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select coalesce(sum(u.custo_usd_cents), 0)::numeric
+    from public.assistente_usos u
+   where u.organization_id = p_org
+     and u.created_at >= date_trunc('day', now());
+$$;
+
+comment on function public.fn_assistente_custo_do_dia(uuid) is
+  'Custo do Vix no dia corrente (UTC) da organização, em centavos de dólar: a régua do teto diário (VIX_TETO_DIARIO_USD_CENTS). Só o service_role executa. Migration 9860.';
+
+revoke execute on function public.fn_assistente_custo_do_dia(uuid) from public, anon, authenticated;
+grant execute on function public.fn_assistente_custo_do_dia(uuid) to service_role;
+
+create or replace function public.fn_assistente_painel_de_uso(p_desde timestamptz)
+returns table (
+  organization_id uuid,
+  mensagens integer,
+  pessoas integer,
+  conversas integer,
+  falhas integer,
+  tokens_de_entrada bigint,
+  tokens_de_saida bigint,
+  tokens_cache_leitura bigint,
+  tokens_cache_escrita bigint,
+  custo_usd_cents numeric,
+  sem_custo integer,
+  chamadas_de_ferramenta integer,
+  cartoes_propostos integer,
+  modelos text[]
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select u.organization_id,
+         count(*)::integer,
+         count(distinct u.user_id)::integer,
+         count(distinct u.conversa_id)::integer,
+         (count(*) filter (where u.falhou))::integer,
+         coalesce(sum(u.tokens_de_entrada), 0)::bigint,
+         coalesce(sum(u.tokens_de_saida), 0)::bigint,
+         coalesce(sum(u.tokens_cache_leitura), 0)::bigint,
+         coalesce(sum(u.tokens_cache_escrita), 0)::bigint,
+         coalesce(sum(u.custo_usd_cents), 0)::numeric,
+         (count(*) filter (where u.custo_usd_cents is null))::integer,
+         coalesce(sum(cardinality(u.ferramentas)), 0)::integer,
+         coalesce(sum(u.cartoes_propostos), 0)::integer,
+         coalesce(array_agg(distinct u.modelo) filter (where u.modelo is not null), '{}'::text[])
+    from public.assistente_usos u
+   where u.created_at >= p_desde
+   group by u.organization_id;
+$$;
+
+comment on function public.fn_assistente_painel_de_uso(timestamptz) is
+  'Uso do Vix desde a data, por organização: mensagens, pessoas, conversas, falhas, tokens (com cache), custo estimado, chamadas de ferramenta, cartões propostos e modelos. Para a administração da plataforma. Só o service_role executa. Migration 9860.';
+
+revoke execute on function public.fn_assistente_painel_de_uso(timestamptz) from public, anon, authenticated;
+grant execute on function public.fn_assistente_painel_de_uso(timestamptz) to service_role;
+
+create or replace function public.fn_assistente_ferramentas_de_uso(p_desde timestamptz)
+returns table (
+  ferramenta text,
+  chamadas integer,
+  organizacoes integer
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select f.ferramenta,
+         count(*)::integer,
+         count(distinct u.organization_id)::integer
+    from public.assistente_usos u
+    cross join lateral unnest(u.ferramentas) as f(ferramenta)
+   where u.created_at >= p_desde
+   group by f.ferramenta;
+$$;
+
+comment on function public.fn_assistente_ferramentas_de_uso(timestamptz) is
+  'Quantas vezes cada ferramenta do Vix foi chamada desde a data, e por quantas organizações. Só o service_role executa. Migration 9860.';
+
+revoke execute on function public.fn_assistente_ferramentas_de_uso(timestamptz) from public, anon, authenticated;
+grant execute on function public.fn_assistente_ferramentas_de_uso(timestamptz) to service_role;
+
+create or replace function public.fn_assistente_cartoes_de_uso(p_desde timestamptz)
+returns table (
+  capacidade text,
+  propostos integer,
+  executados integer,
+  recusados integer,
+  falharam integer,
+  expirados integer
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select a.capacidade,
+         count(*)::integer,
+         (count(*) filter (where a.estado = 'executada'))::integer,
+         (count(*) filter (where a.estado = 'cancelada'))::integer,
+         (count(*) filter (where a.estado = 'falhou'))::integer,
+         (count(*) filter (where a.estado = 'expirada'
+                            or (a.estado = 'proposta' and a.expira_em < now())))::integer
+    from public.assistente_acoes a
+   where a.created_at >= p_desde
+   group by a.capacidade;
+$$;
+
+comment on function public.fn_assistente_cartoes_de_uso(timestamptz) is
+  'Cartões do Vix desde a data, por capacidade: propostos, executados (aceitos), recusados (cancelados pela pessoa), que falharam e que expiraram sem clique. Só o service_role executa. Migration 9860.';
+
+revoke execute on function public.fn_assistente_cartoes_de_uso(timestamptz) from public, anon, authenticated;
+grant execute on function public.fn_assistente_cartoes_de_uso(timestamptz) to service_role;
 
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --

@@ -385,6 +385,36 @@ export const CATALOGO_DA_INSTALACAO: readonly ChaveDaInstalacao[] = [
     natureza: "segredo",
     controle: "edita",
   },
+  // O modelo, o esforço e o teto de custo do assistente no pagador chave_plataforma
+  // (decisão do dono de 25/12/2026). Quem os lê é `lib/assistente/provedor/chave-da-plataforma.ts`
+  // e `lib/assistente/custo.ts`. Trocar o modelo não pede deploy.
+  {
+    chave: "VIX_MODELO",
+    rotulo: "Assistente: modelo de IA",
+    explicacao:
+      "Qual modelo o assistente usa quando quem paga é a chave de IA do servidor. Valores: claude-sonnet-5-5 (o padrão) ou claude-haiku-5-5 (mais barato). Vazio ou qualquer outro valor vale claude-sonnet-5-5.",
+    grupo: "ia",
+    natureza: "texto",
+    controle: "edita",
+  },
+  {
+    chave: "VIX_ESFORCO",
+    rotulo: "Assistente: esforço de raciocínio",
+    explicacao:
+      "Quanto o modelo do assistente pensa antes de responder: low (o padrão, mais rápido e barato), medium ou high. Vazio ou qualquer outro valor vale low.",
+    grupo: "ia",
+    natureza: "texto",
+    controle: "edita",
+  },
+  {
+    chave: "VIX_TETO_DIARIO_USD_CENTS",
+    rotulo: "Assistente: teto de custo por empresa por dia (centavos de dólar)",
+    explicacao:
+      "Quando o custo do assistente de uma empresa no dia (UTC) chega a este valor, ele para de responder a essa empresa até o dia seguinte. Em centavos de dólar: 500 = US$ 5. De 1 a 999999; vazio ou inválido vale 500. 0 não desliga o teto.",
+    grupo: "ia",
+    natureza: "texto",
+    controle: "edita",
+  },
   // O freio técnico do assistente (não é limite de plano) e o critério do aviso
   // de uso para a administração da plataforma. Quem os lê é
   // `lib/assistente/custo.ts` e `lib/assistente/uso-da-plataforma.ts`.

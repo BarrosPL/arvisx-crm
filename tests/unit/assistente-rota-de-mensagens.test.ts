@@ -415,6 +415,43 @@ describe("não há limite de mensagens por plano", () => {
   });
 });
 
+describe("teto de custo por empresa por dia (Fase 1, decisão do dono de 25/12/2026)", () => {
+  it("abaixo do teto (controle positivo): responde, e a leitura do custo é da organização da SESSÃO", async () => {
+    banco.custoDoDia = 499;
+    const r = await pedir({ turn_id: novoTurno(), texto: "quantos leads?" });
+    expect(r.headers.get("content-type")).toContain("text/event-stream");
+    await r.text();
+    expect(simulado.chamadas()).toBe(1);
+    expect(banco.rpcs.find((x) => x.nome === "fn_assistente_custo_do_dia")!.args).toEqual({ p_org: ORG });
+  });
+
+  it("no teto padrão (500 centavos = US$ 5): recusa com a frase do teto, sem chamar o modelo nem contar a mensagem", async () => {
+    banco.custoDoDia = 500;
+    const r = await pedir({ turn_id: novoTurno(), texto: "quantos leads?" });
+    expect(r.status).toBe(200);
+    const corpo = (await r.json()) as { data: { tipo: string; mensagem: string } };
+    expect(corpo.data.tipo).toBe("teto_do_dia");
+    expect(corpo.data.mensagem).toContain("volta amanhã");
+    expect(simulado.chamadas()).toBe(0);
+    expect(tabela("assistente_usos")).toHaveLength(0);
+  });
+
+  it("o teto vem da configuração da instalação (VIX_TETO_DIARIO_USD_CENTS)", async () => {
+    instalacao.valores.VIX_TETO_DIARIO_USD_CENTS = "1000";
+    banco.custoDoDia = 700;
+    await (await pedir({ turn_id: novoTurno(), texto: "oi" })).text();
+    expect(simulado.chamadas()).toBe(1);
+  });
+
+  it("custo do dia ilegível: falha FECHADA, frase de indisponível e modelo não chamado", async () => {
+    banco.custoDoDia = null;
+    const r = await pedir({ turn_id: novoTurno(), texto: "oi" });
+    const corpo = (await r.json()) as { data: { tipo: string } };
+    expect(corpo.data.tipo).toBe("indisponivel");
+    expect(simulado.chamadas()).toBe(0);
+  });
+});
+
 describe("quem tem o Vix: assinatura ativa ou marca; sem as duas, recusa", () => {
   it("organização sem assinatura ativa e sem marca: 403, modelo não chamado, nada gravado", async () => {
     banco.acesso = null;

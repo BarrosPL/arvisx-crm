@@ -17,6 +17,8 @@ export const FRASES = {
   desligado: "O assistente está desligado.",
   taxa: "Muitas mensagens seguidas. Tente de novo em um minuto.",
   naoConseguiu: "Não consegui concluir a resposta agora. Tente de novo em instantes.",
+  tetoDoDia:
+    "O assistente atingiu o limite de uso de hoje para a sua empresa e volta amanhã. O CRM e os seus agentes de atendimento continuam funcionando normalmente.",
 } as const;
 
 /** O que o usuário lê quando a confirmação de um cartão é recusada. */

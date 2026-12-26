@@ -70,7 +70,7 @@ describe("os blocos de benefício cobrem o seletor", () => {
       automatizar: [13, 0],
       vender: [9, 0],
       prospectar: [6, 0],
-      medir: [15, 0],
+      medir: [17, 0], // +2: Relatório mensal e o Envio dele (Standard, bloco medir)
       integrar: [12, 0],
       ia_avancada: [6, 0],
     });

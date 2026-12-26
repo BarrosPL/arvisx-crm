@@ -80,6 +80,11 @@ export function tetoDeSaida(oferecidas: readonly { saidaMaxima?: number }[]): nu
 const CACHE_DO_PREFIXO = { anthropic: { cacheControl: { type: "ephemeral", ttl: "1h" } } } as const;
 const CACHE_DA_CAUDA = { anthropic: { cacheControl: { type: "ephemeral", ttl: "5m" } } } as const;
 
+/** As opções do pedido: a cauda no cache e, por cima, o que o provedor pede (o esforço). */
+export function opcoesDoPedido(p: Pick<ProvedorPronto, "opcoesDoProvedor">) {
+  return { anthropic: { ...CACHE_DA_CAUDA.anthropic, ...(p.opcoesDoProvedor?.anthropic ?? {}) } };
+}
+
 /** O system como vai ao provedor: a parte fixa com o ponto de cache; a variável depois, sem ponto. */
 export function systemDoTurno(p: PromptDoVix): SystemModelMessage[] {
   const partes: SystemModelMessage[] = [{ role: "system", content: p.fixo, providerOptions: CACHE_DO_PREFIXO }];
@@ -118,8 +123,14 @@ export interface ResultadoDoTurno {
   /** O texto inteiro da resposta, já mascarado. Vazio quando falhou antes de escrever. */
   texto: string;
   cartoes: CartaoDoTurno[];
+  /**
+   * Tokens do turno. Quando o provedor falha no meio, é a soma dos passos que
+   * TERMINARAM (o que o modelo já cobrou), nunca zero inventado.
+   */
   uso: UsoDoTurno;
   chamadasDeFerramenta: number;
+  /** Os nomes das ferramentas chamadas, na ordem, com repetição (para a medição). */
+  ferramentas: string[];
   /** Presente quando o provedor falhou. */
   falha?: MotivoDeIndisponibilidade;
 }
@@ -167,6 +178,7 @@ const RECUSA_POR_LIMITE_DE_FERRAMENTAS =
 export async function rodarTurno(e: EntradaDoTurno): Promise<ResultadoDoTurno> {
   const oferecidas = await capacidadesOferecidas(e.ctx, e.deps, e.modo);
   const cartoes: CartaoDoTurno[] = [];
+  const ferramentasChamadas: string[] = [];
   let chamadas = 0;
 
   const ferramentas: ToolSet = {};
@@ -179,6 +191,7 @@ export async function rodarTurno(e: EntradaDoTurno): Promise<ResultadoDoTurno> {
       inputSchema: cap.entrada.loose(),
       execute: async (args: unknown) => {
         chamadas += 1;
+        ferramentasChamadas.push(cap.nome);
         if (chamadas > e.ferramentasPorTurno) return RECUSA_POR_LIMITE_DE_FERRAMENTAS;
         e.aoAndamento?.(cap.nome);
         if (cap.nivel === "ler") {
@@ -225,6 +238,10 @@ export async function rodarTurno(e: EntradaDoTurno): Promise<ResultadoDoTurno> {
 
   const emissor = criarEmissor(e.aoEscrever);
 
+  // O que os passos JÁ TERMINADOS consumiram: se o provedor cair no passo 3, os
+  // passos 1 e 2 já foram cobrados e entram na medição (não zero).
+  const usoDosPassos: UsoDoTurno = { entrada: 0, saida: 0, cacheLeitura: 0, cacheEscrita: 0 };
+
   const tentar = async (
     model: LanguageModel,
   ): Promise<{ ok: true; uso: UsoDoTurno } | { ok: false; erro: unknown }> => {
@@ -235,11 +252,19 @@ export async function rodarTurno(e: EntradaDoTurno): Promise<ResultadoDoTurno> {
         system: systemDoTurno(e.system),
         messages: e.mensagens,
         tools: ferramentas,
-        maxOutputTokens: tetoDeSaida(oferecidas),
+        // O raciocínio do modelo conta como saída: a margem do provedor entra no teto de cada passo.
+        maxOutputTokens: tetoDeSaida(oferecidas) + (e.provedor.margemDeRaciocinio ?? 0),
         // A cauda da conversa no cache: só vale com mais de um passo (o limite de ferramentas é sempre ≥ 1).
-        providerOptions: CACHE_DA_CAUDA,
+        // As opções do provedor (o esforço) vão junto, no mesmo objeto da Anthropic.
+        providerOptions: opcoesDoPedido(e.provedor),
         // Um passo a mais que o limite: o modelo recebe a recusa e ainda fecha a resposta.
         stopWhen: stepCountIs(e.ferramentasPorTurno + 2),
+        onStepFinish: ({ usage }) => {
+          usoDosPassos.entrada += usage.inputTokens ?? 0;
+          usoDosPassos.saida += usage.outputTokens ?? 0;
+          usoDosPassos.cacheLeitura = (usoDosPassos.cacheLeitura ?? 0) + (usage.inputTokenDetails?.cacheReadTokens ?? 0);
+          usoDosPassos.cacheEscrita = (usoDosPassos.cacheEscrita ?? 0) + (usage.inputTokenDetails?.cacheWriteTokens ?? 0);
+        },
         onError: ({ error }) => {
           erroDoStream = error;
         },
@@ -267,10 +292,17 @@ export async function rodarTurno(e: EntradaDoTurno): Promise<ResultadoDoTurno> {
     return {
       texto: emissor.fechar(),
       cartoes,
-      uso: { entrada: 0, saida: 0 },
+      uso: usoDosPassos,
       chamadasDeFerramenta: chamadas,
+      ferramentas: ferramentasChamadas,
       falha: e.provedor.classificarFalha(tentativa.erro),
     };
   }
-  return { texto: emissor.fechar(), cartoes, uso: tentativa.uso, chamadasDeFerramenta: chamadas };
+  return {
+    texto: emissor.fechar(),
+    cartoes,
+    uso: tentativa.uso,
+    chamadasDeFerramenta: chamadas,
+    ferramentas: ferramentasChamadas,
+  };
 }

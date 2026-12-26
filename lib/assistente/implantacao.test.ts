@@ -82,7 +82,7 @@ describe("lerImplantacao", () => {
     expect(i.feitos).toBe(i.total);
   });
 
-  it("falha ao ler um passo: vira desconhecido, não derruba os outros nem finge que falta", async () => {
+  it("falha ao ler um passo: vira desconhecido, não derruba os outros nem finge que falta, e não declara a implantação terminada", async () => {
     caidas.valor = "erro";
     const i = await lerImplantacao(
       banco({ channel_sessions: 1, ai_agents: "erro", ai_knowledge_sources: 1, contacts: 1, user_organizations: 2, messages: 1 }, 1, null, FUNIL_MONTADO),
@@ -92,7 +92,9 @@ describe("lerImplantacao", () => {
     expect(situ.canal).toBe("desconhecido");
     expect(situ.agente).toBe("desconhecido");
     expect(situ.conhecimento).toBe("feito");
-    expect(i.completa).toBe(true); // nada pendente: só não deu para conferir
+    // Até 25/12/2026 isto era `true` ("nada pendente: só não deu para conferir"), e uma
+    // leitura que falhasse encerrava a implantação. Obrigatório não conferido segura.
+    expect(i.completa).toBe(false);
   });
 });
 
