@@ -199,7 +199,9 @@ describe("os elos que somem sem barulho", () => {
     // o operador concluiria que a opção segue sendo decorativa.
     const fonte = readFileSync("components/shell/Sidebar.tsx", "utf8");
     expect(fonte).toMatch(/const t = useT\(\);/);
-    expect(fonte).toMatch(/\{t\(item\.label\)\}/);
+    // ArvisX: o item do menu vira `<ItemDoMenu label={... t(item.label)} />` (Órbita),
+    // não `{t(item.label)}` solto no JSX; o que importa é o rótulo passar pelo `t`.
+    expect(fonte).toMatch(/[{\s?:]t\(item\.label\)/);
   });
 
   it("o inbox traduz o que se usa o dia inteiro", () => {
