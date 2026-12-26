@@ -193,7 +193,8 @@ describe("refreshing the catalog while a product is being edited", () => {
 
   function openEditor() {
     const { rerender } = tela([original]);
-    fireEvent.click(screen.getByTestId("editar-IP15"));
+    // ArvisX: Editar mora no "⋯" da linha (rodada de fidelidade).
+    editarPeloMenu("IP15");
     return (updated: Produto) => rerender(productList([updated]));
   }
 

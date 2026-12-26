@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { useT } from "@/hooks/i18n/useT";
@@ -30,9 +30,15 @@ function idDaSecao(titulo: string): string {
 export function HubDasConfiguracoes({
   secoes,
   nomeDaEmpresa,
+  avisoSemOrganizacao,
 }: {
   secoes: SecaoDasConfiguracoes[];
   nomeDaEmpresa: string | null;
+  /**
+   * O aviso de quem entrou sem organização (#6449), montado pela página: sem
+   * organização nenhuma seção sobra e o índice ficava só com o título.
+   */
+  avisoSemOrganizacao?: ReactNode;
 }) {
   const t = useT();
   const [busca, setBusca] = useState("");
@@ -65,6 +71,8 @@ export function HubDasConfiguracoes({
             : frase.charAt(0).toUpperCase() + frase.slice(1)}
         </p>
       </header>
+
+      {avisoSemOrganizacao}
 
       <div className="relative w-full max-w-[360px] max-lg:max-w-none">
         <label className="sr-only" htmlFor="busca-das-configuracoes">

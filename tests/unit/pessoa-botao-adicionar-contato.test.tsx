@@ -6,6 +6,9 @@
  * piso de atendente, e o clique abre o diálogo "Novo contato" (telefone e
  * e-mail) já ligado à pessoa. Sem esse piso (visualizador), nenhum dos dois
  * botões aparece.
+ *
+ * ArvisX: na nossa ficha (protótipo `#/pessoas/p1`) o mesmo botão se chama
+ * "Criar contato" e fica abaixo da lista, ao lado de "Vincular contato".
  */
 import { createElement } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -52,7 +55,7 @@ afterEach(() => {
 describe("Ficha da pessoa › Adicionar contato", () => {
   it("o atendente vê o botão e o clique abre o diálogo Novo contato", async () => {
     montar();
-    fireEvent.click(await screen.findByRole("button", { name: "Adicionar contato" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Criar contato" }));
     expect(await screen.findByText("Novo contato")).toBeInTheDocument();
   });
 
@@ -65,12 +68,12 @@ describe("Ficha da pessoa › Adicionar contato", () => {
     auth.role = "viewer";
     montar();
     await screen.findByText("Nenhum contato vinculado.");
-    expect(screen.queryByRole("button", { name: "Adicionar contato" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Criar contato" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Vincular contato" })).toBeNull();
   });
 
   it("em espanhol o botão aparece traduzido", async () => {
     montar("es");
-    expect(await screen.findByRole("button", { name: "Añadir contacto" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Crear contacto" })).toBeInTheDocument();
   });
 });

@@ -68,6 +68,8 @@ const urlsDaLista = () =>
     .mock.calls.map(([url]) => url as string)
     .filter((u) => u.startsWith("/api/v1/financeiro/lancamentos"));
 
+const semPaginacao = (u: string) => u.replace(/&?page=\d+&limit=\d+&order_dir=(asc|desc)$/, "");
+
 function montar(filtroInicial?: Parameters<typeof Faturamento>[0]["filtroInicial"]) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -123,11 +125,12 @@ describe("filtro Vencidos", () => {
     const filtro = filtroDaUrlDoFaturamento({ crm_lead_id: NEGOCIO, situacao: "vencidos" });
     montar(filtro);
     await screen.findByText("Parcela 1");
-    expect(urlsDaLista()[0]).toBe(`/api/v1/financeiro/lancamentos?crm_lead_id=${NEGOCIO}&status=overdue`);
+    // A lista ficou paginada no upstream (page/limit/order_dir no fim); o filtro do vínculo vem antes.
+    expect(semPaginacao(urlsDaLista()[0]!)).toBe(`/api/v1/financeiro/lancamentos?crm_lead_id=${NEGOCIO}&status=overdue`);
     expect(screen.getByText("Lançamentos vencidos do negócio")).toBeTruthy();
 
     fireEvent.click(screen.getByTestId("limpar-filtro-do-vinculo"));
-    await waitFor(() => expect(urlsDaLista().at(-1)).toBe("/api/v1/financeiro/lancamentos?status=overdue"));
+    await waitFor(() => expect(semPaginacao(urlsDaLista().at(-1)!)).toBe("/api/v1/financeiro/lancamentos?status=overdue"));
     expect(screen.queryByTestId("filtro-do-vinculo")).toBeNull();
   });
 

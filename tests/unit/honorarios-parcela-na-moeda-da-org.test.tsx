@@ -94,7 +94,11 @@ it.each(["America/Sao_Paulo", "UTC", "Pacific/Auckland"])(
     try {
       montar([parcela("new-year", "BRL", 50000, "2027-01-01")]);
 
-      expect(await screen.findByTestId("parcela-new-year")).toHaveTextContent("01/01/2027");
+      // ArvisX: a linha segue o protótipo `#/honorarios` e mostra só dia/mês ("01/01"), sem o ano;
+      // a intenção do upstream (o vencimento não escorrega para 31/12 pelo fuso) continua presa aqui.
+      const linha = await screen.findByTestId("parcela-new-year");
+      expect(linha).toHaveTextContent("01/01");
+      expect(linha).not.toHaveTextContent("31/12");
     } finally {
       vi.unstubAllEnvs();
     }

@@ -1324,9 +1324,10 @@ export function ProspectingClient() {
                   placeholder={data.configured ? "••••••••••••••••••" : undefined}
                   required
                   minLength={10}
+                  aria-describedby="prospecting-key-descricao"
                   className="mt-2"
                 />
-                <p className="mt-2 text-[13px] text-muted-foreground">
+                <p id="prospecting-key-descricao" className="mt-2 text-[13px] text-muted-foreground">
                   {t("A chave fica cifrada no servidor. Cada busca tem seu próprio limite de gasto.")}
                 </p>
               </div>

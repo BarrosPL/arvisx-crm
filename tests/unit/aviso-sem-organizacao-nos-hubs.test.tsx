@@ -50,12 +50,15 @@ const HUBS = {
 const PORTA = /Configurar minha organização/i;
 
 describe("hub aberto por conta sem organização mostra a porta para /get-started (#6449)", () => {
+  // ArvisX: os hubs da IA e de Configurações seguem o protótipo com variantes
+  // próprias (`HubDaIa`, que monta o NavHub por dentro, e `HubDasConfiguracoes`),
+  // então a cerca conta também essas. O caminho sai com `/` em qualquer sistema.
   it("a lista de hubs testados é a de páginas que renderizam o NavHub", () => {
     const paginas = readdirSync("app/app", { recursive: true })
       .map(String)
       .filter((f) => f.endsWith("page.tsx"))
-      .map((f) => join("app/app", f))
-      .filter((f) => /<NavHub\b/.test(readFileSync(f, "utf8")));
+      .map((f) => join("app/app", f).replace(/\\/g, "/"))
+      .filter((f) => /<(NavHub|HubDaIa|HubDasConfiguracoes)\b/.test(readFileSync(f, "utf8")));
     expect(paginas.sort()).toEqual(Object.keys(HUBS).sort());
   });
 

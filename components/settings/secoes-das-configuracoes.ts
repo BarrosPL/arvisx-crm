@@ -246,6 +246,14 @@ const DO_PROTOTIPO: ReadonlyArray<{ titulo: string; itens: ReadonlyArray<ItemDas
           icone: "server",
           frase: "Ligar ferramentas de IA de fora",
         },
+        {
+          // Upstream 1.15x: conector da Yampi (módulo opcional `yampi`, desligado
+          // por padrão). Só aparece quando o módulo é ligado na instalação.
+          href: "/app/integrations/yampi",
+          label: "Yampi",
+          icone: "shop",
+          frase: "Pedidos e checkout da Yampi",
+        },
       ],
     },
     {

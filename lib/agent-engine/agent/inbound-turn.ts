@@ -113,7 +113,7 @@ import {
   TITULO_DO_HANDOFF_PELO_PLANO,
 } from '../edge/llm/orcamento';
 import { bindingOuNulo } from '../edge/llm/binding-do-ponto';
-import { abreAvisoDoEspelhoRecusado, mirrorLeadStageToCrm } from '../edge/crm/move-lead-stage';
+import { applyLeadStateUpdateAndMirror } from './lead-state-operation';
 import { espelhoPodeMoverPara } from '@/lib/ai/equipe-pronta/dono-de-etapa';
 import { insertInboxItem } from '../db/repository';
 import { criarConferidorDeAfirmacoes } from '@/lib/ai/decisao/afirmacao-de-fato';
@@ -152,7 +152,6 @@ import { StaleServiceBoundaryError } from '@/lib/atendimento/fronteira';
 import { catalogPresentationSelectionSchema } from '@/lib/catalogo/plano-de-apresentacao';
 import { apresentacaoEncerraTurno, terminalizarApresentacaoNoTurno } from '@/lib/catalogo/terminalidade-de-apresentacao';
 import {
-  applyLeadStateUpdate,
   getLeadState,
   type LeadStage,
   type LeadStateRow,
@@ -6838,36 +6837,21 @@ async function executarTurnoDoAgente(
       ...AGENT_TOOL_DEFS.update_lead_state,
       execute: async (raw) => {
         try {
-          // O executor do upstream (`applyLeadStateUpdateAndMirror`,
-          // `./lead-state-operation.ts`) faz estes mesmos passos; aqui eles ficam
-          // abertos porque o ArvisX passa ao espelho a regra de DONO DE ETAPA
-          // (`podeMoverPara`, Equipe pronta), que aquele executor não recebe.
-          const update = await applyLeadStateUpdate(
+          // O executor compartilhado do upstream grava o estado, espelha no CRM
+          // e, se o espelho recusar, abre o aviso da Central pelo NEGÓCIO que o
+          // espelho resolveu (nunca o `leadId`, que aqui é o contact_id). O
+          // ArvisX só acrescenta a regra de DONO DE ETAPA (`podeMoverPara`,
+          // Equipe pronta), que vale apenas para agente configurado.
+          const update = await applyLeadStateUpdateAndMirror(
             pool,
+            deps.crmCfg,
             { tenantId, leadId, jobId: liveJob().id },
             raw,
-          );
-          if (!update.ok) {
-            return update; // erro de ensino (payload fora da whitelist / transição inválida)
-          }
-          if (update.transition !== null) {
-            // Espelho no CRM. Falha NUNCA reverte o harness (fonte da verdade do
-            // funil) nem falha o job: humano resolve via inbox_items. Os motivos
-            // de MIRROR_WARN_ONLY (tenant sem mapa; humano moveu o card antes) são
-            // só warn — estado legítimo do produto não é incidente. Os outros dois
-            // merecem aviso PRÓPRIO, cada um no seu: `fora_do_escopo` (nada quebrou,
-            // o dono decide se libera o funil) e `perda_sem_motivo` (#917 — o card
-            // não anda porque a perda exige um motivo que só o humano pode dar).
-            const mirror = await mirrorLeadStageToCrm(pool, deps.crmCfg, {
-              tenantId,
-              leadId,
-              toStage: update.transition.to,
-              ...(agentConfig !== null
-                ? { pipelineIds: agentConfig.pipelineIds, operationMode: agentConfig.operationMode }
-                : {}),
-              // Dono de etapa: só tem efeito para agente da Equipe pronta.
+            {
               ...(agentConfig !== null
                 ? {
+                    pipelineIds: agentConfig.pipelineIds,
+                    operationMode: agentConfig.operationMode,
                     podeMoverPara: (alvo: { pipelineId: string; fromStageId: string; toStageId: string }) =>
                       espelhoPodeMoverPara(
                         {
@@ -6879,41 +6863,11 @@ async function executarTurnoDoAgente(
                       ),
                   }
                 : {}),
-              ...(update.transition.reason !== undefined
-                ? { reason: update.transition.reason }
-                : {}),
-            });
-            if (!mirror.ok) {
-              // `to_stage` continua sendo o PASSO INTERNO do agente — o log é
-              // diagnóstico de quem depura, não texto para o dono (#3148).
-              runLog.warn('espelho de stage no CRM falhou — harness mantido', {
-                to_stage: update.transition.to,
-                reason: mirror.reason,
-              });
-              // QUAL aviso cada recusa produz, e como ele deixa de se repetir, é
-              // decisão de `move-lead-stage` — aqui só se passa o motivo, o lead e
-              // o NOME da etapa do funil. Ver `abreAvisoDoEspelhoRecusado`:
-              // escrever o `insertInboxItem` à mão neste ponto é o que deixava o
-              // `dedupe` sem guarda.
-              //
-              // ⚠️ `etapaDoFunil` (o `stageName` que o resolvedor devolve) e NÃO
-              // `update.transition.to`: o aviso da Central nomeia a etapa do quadro
-              // do dono ("Perdido"), não o passo interno do atendimento ("lost",
-              // issue #3148). Quando o nome não foi resolvido (recusa de escopo,
-              // que decide antes de ler as etapas) o aviso usa um texto de reserva
-              // legível — nunca o rótulo interno.
-              await abreAvisoDoEspelhoRecusado(pool, tenantId, {
-                // O NEGÓCIO resolvido pelo espelho, não `leadId` (que aqui é o
-                // contact_id): a Central abre o aviso por `crm_leads.id`.
-                ...(mirror.negocioId !== undefined ? { negocioId: mirror.negocioId } : {}),
-                motivo: mirror.reason,
-                detalhe: mirror.detail,
-                etapaDeDestino: update.transition.to,
-                ...(mirror.stageName !== undefined ? { etapaDoFunil: mirror.stageName } : {}),
-                idioma: idiomaDaOrg,
-              });
-            }
-          }
+              idioma: idiomaDaOrg,
+              log: runLog,
+            },
+          );
+          if (!update.ok) return update; // erro de ensino (payload fora da whitelist / transição inválida)
           // F3-11: o estágio que o modelo confirmou (a máquina F2-10 gravou) — base da
           // comparação com a sugestão do classificador no fechamento do run.
           estadoDoTurno.confirmedStage = update.state.stage;

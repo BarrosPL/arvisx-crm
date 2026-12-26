@@ -4,7 +4,7 @@ import { UsersTableAdmin } from "./UsersTableAdmin";
 import type { AdminUserRow } from "@/hooks/useAdminUsers";
 
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
-vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useLocaleDeData: () => undefined }));
+vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useLocaleDeData: () => undefined, useTagDeIdioma: () => "pt-BR" }));
 
 describe("tabela de usuários da plataforma", () => {
   it("encaminha ordenação e navegação ao servidor", () => {

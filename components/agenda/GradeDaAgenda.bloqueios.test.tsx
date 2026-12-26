@@ -100,9 +100,10 @@ describe("#5852 — o dia com aparelho locado NÃO aparece livre", () => {
   it("mostra a faixa na hora certa, com o nome do aparelho e o motivo", () => {
     grade([APARELHO_LOCADO]);
     const faixa = coluna("2026-11-05").getByTestId("bloqueio-bloqueio-aparelho");
-    // 48px por hora, janela começando às 07h: 10:00 → 3h × 48 = 144px; 2h = 96px.
-    expect(faixa.style.top).toBe("144px");
-    expect(faixa.style.height).toBe("96px");
+    // ArvisX: 56px por hora (régua do protótipo aprovado), janela começando às 07h:
+    // 10:00 → 3h × 56 = 168px; 2h = 112px.
+    expect(faixa.style.top).toBe("168px");
+    expect(faixa.style.height).toBe("112px");
     expect(faixa).toHaveTextContent(
       "Indisponível · Laser CO2 portátil · Locado para outro consultório",
     );
@@ -121,8 +122,8 @@ describe("#5852 — o dia com aparelho locado NÃO aparece livre", () => {
     grade([SERVICO_FORA]);
     const faixa = coluna("2026-11-03").getByTestId("bloqueio-bloqueio-servico");
     expect(faixa.style.top).toBe("0px");
-    // 07h às 22h = 15 horas × 48px.
-    expect(faixa.style.height).toBe("720px");
+    // ArvisX: 07h às 22h = 15 horas × 56px.
+    expect(faixa.style.height).toBe("840px");
     expect(faixa).toHaveTextContent("Indisponível · Laser CO2 · Manutenção");
     expect(faixa.dataset.tipo).toBe("servico");
   });

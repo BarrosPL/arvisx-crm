@@ -21,6 +21,11 @@ export async function applyLeadStateUpdateAndMirror(
   options: {
     pipelineIds?: string[];
     operationMode?: 'automatic' | 'assisted';
+    /**
+     * ArvisX — DONO DE ETAPA (Equipe pronta): a regra que o espelho consulta
+     * antes de mover o card. Só repassada; sem ela o espelho age como antes.
+     */
+    podeMoverPara?: (alvo: { pipelineId: string; fromStageId: string; toStageId: string }) => Promise<boolean>;
     idioma: Idioma;
     log: Pick<Logger, 'warn'>;
   },
@@ -34,6 +39,7 @@ export async function applyLeadStateUpdateAndMirror(
     toStage: update.transition.to,
     ...(options.operationMode !== undefined ? { operationMode: options.operationMode } : {}),
     ...(options.pipelineIds !== undefined ? { pipelineIds: options.pipelineIds } : {}),
+    ...(options.podeMoverPara !== undefined ? { podeMoverPara: options.podeMoverPara } : {}),
     ...(update.transition.reason !== undefined ? { reason: update.transition.reason } : {}),
   });
   if (!mirror.ok) {

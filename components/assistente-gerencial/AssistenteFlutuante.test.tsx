@@ -100,11 +100,14 @@ it("no celular, a barra da conversa oferece a entrada e o pedido sai com a conve
   expect(entrada).toHaveFocus();
 });
 
+// ArvisX: no celular a barra da conversa é o próprio cabeçalho (`.chat__head` do
+// protótipo `mobile-novo`, em `ConversationHeader`), não a barra `md:hidden` do
+// `InboxLayout` do upstream — a vaga mora ali, só no celular.
 it("o Inbox põe a vaga na barra do celular, que existe com a conversa escolhida", () => {
   const fonte = readFileSync("components/inbox/InboxLayout.tsx", "utf8");
-  const barra = fonte.match(
-    /\{selectedId && \(\s*<div className="[^"]*\bmd:hidden\b[^"]*">([\s\S]*?)\n {8}\)\}/,
+  const cabecalho = readFileSync("components/inbox/ConversationHeader.tsx", "utf8");
+  expect(cabecalho).toMatch(
+    /<span className="contents md:hidden">\s*<VagaDoAssistente \/>\s*<\/span>/,
   );
-  expect(barra?.[1]).toContain("<VagaDoAssistente />");
   expect(fonte).toContain("max-md:fixed max-md:inset-x-0 max-md:z-[45]");
 });

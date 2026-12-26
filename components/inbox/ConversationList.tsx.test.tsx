@@ -1,6 +1,5 @@
 /**
- * A BUSCA DA LISTA PRECISA CABER NA COLUNA PADRÃO (#6051) — E O TOPO NÃO PODE
- * COMER A LISTA (auditoria de design, G1/G2).
+ * A BUSCA DA LISTA PRECISA CABER NA COLUNA PADRÃO (#6051).
  *
  * O campo e os chips moram no `InboxFilters`, montado no topo da lista; o
  * arquivo fica ao lado do `ConversationList` e com o nome que casa com o filtro
@@ -10,29 +9,20 @@
  * A 1280 px, a coluna da lista tem 272 px. O campo de busca dividia a linha
  * com os chips «Não lidos» e «Grupos» e sobrava com ~92 px de largura total:
  * ~38 px úteis sem texto e ~18 px com o X de limpar do #6047 — «ana» cortava.
- * O #6051 resolveu com `md:basis-full`: o campo pedia a linha inteira e os
- * chips desciam. O campo voltou a ser largo, mas o topo ganhou uma faixa a mais.
- *
- * A auditoria de design (G1/G2) fecha o problema por outro lado: o campo
- * divide a linha só com o que É da linha (`acaoDaBusca` no computador,
- * «Filtros» no celular) e os chips + os seletores foram para uma fila única
- * que rola por dentro. `md:basis-full` sai; o campo volta a ter ~200 px sem
- * empilhar nada.
  *
  * ─── O que este teste prende ────────────────────────────────────────────────
  * O jsdom não tem motor de layout, então a medida em pixel é feita em browser
- * real (`getBoundingClientRect`) na sonda da issue; aqui fica a ESTRUTURA:
+ * real (`getBoundingClientRect`) na sonda da issue; aqui fica a ESTRUTURA que
+ * produz a linha inteira para a busca no computador:
  *
  *   - a linha da busca aceita quebra (`flex-wrap`);
- *   - o invólucro do campo NÃO pede mais a linha inteira (`md:basis-full`
- *     sumiu) e segue com `flex-1` + `min-w-0`;
- *   - os chips não têm faixa própria: moram na `fila-de-filtros`, escondida
- *     abaixo de `md` (`hidden md:flex`), que não quebra e rola por dentro;
- *   - a busca fica FORA da fila;
- *   - a ação que vem de fora mora ao lado do campo, não dentro dele.
+ *   - o invólucro do campo ocupa a linha inteira a partir de `md`
+ *     (`md:basis-full`), então os chips descem para a linha de baixo;
+ *   - os chips continuam escondidos abaixo de `md`, onde quem fica ao lado do
+ *     campo é o botão «Filtros» — a 390 px o campo segue largo.
  *
- * Sem o conserto (busca de volta a dividir a linha com os chips, ou chips
- * fora da fila) as asserções de `flex-1`, posição e `fila-de-filtros` falham.
+ * Sem o conserto (linha `flex` sem quebra e busca `flex-1` dividindo espaço
+ * com os chips) as asserções de `flex-wrap` e `md:basis-full` falham.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -67,44 +57,37 @@ function classes(el: Element): string[] {
   return el.className.split(/\s+/).filter(Boolean);
 }
 
-describe("busca da lista na coluna padrão (#6051), com o topo compacto", () => {
-  it("no computador a busca divide a linha e os chips moram na fila única", () => {
+describe("busca da lista na coluna padrão (#6051)", () => {
+  // ArvisX: a linha da busca segue o `convList` do protótipo aprovado — campo,
+  // «Não lidos» e o botão de filtros numa linha só, com «Grupos» e os demais
+  // filtros dentro da gaveta. Não há os dois chips do upstream dividindo a
+  // linha, então o `flex-wrap`/`md:basis-full` de #6051 não se aplica. A
+  // intenção (o campo não ser espremido pelos chips) fica presa assim: o campo
+  // é o único item elástico da linha, e ao lado dele só sobra UM chip, de
+  // largura própria, que some abaixo de `lg`.
+  it("no computador a busca é o item que cresce e os chips não a espremem", () => {
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
 
     const campo = screen.getByLabelText("Buscar conversas");
     const involucro = campo.parentElement!;
     const linha = involucro.parentElement!;
-    const chips = screen.getByRole("button", { name: "Não lidos" }).parentElement!;
-    const fila = screen.getByTestId("fila-de-filtros");
+    const naoLidos = screen.getByRole("button", { name: "Não lidos" });
 
-    // A linha precisa poder quebrar: em 272 px nada cabe ao lado de nada.
-    expect(
-      classes(linha),
-      "a linha da busca não quebra: o campo volta a encolher até ~92 px",
-    ).toContain("flex-wrap");
-
-    // `md:basis-full` (a faixa dos chips embaixo, do #6051) saiu: o campo
-    // volta a dividir a linha com a ação de fora e com «Filtros».
-    expect(
-      classes(involucro),
-      "o campo de busca voltou a pedir a linha inteira: os chips ganham faixa de volta",
-    ).not.toContain("md:basis-full");
+    // O campo é quem cresce; os vizinhos não roubam largura dele.
     expect(classes(involucro)).toContain("flex-1");
     expect(classes(involucro)).toContain("min-w-0");
+    expect(naoLidos.parentElement).toBe(linha);
+    expect(classes(naoLidos)).toContain("shrink-0");
+    expect(classes(naoLidos)).toContain("max-lg:hidden");
 
-    // Os chips não ocupam faixa própria: moram na fila única, ao lado dos
-    // seletores, que não quebra e rola por dentro.
-    expect(fila.contains(chips)).toBe(true);
-    expect(classes(fila)).toContain("hidden");
-    expect(classes(fila)).toContain("md:flex");
-    expect(classes(fila)).toContain("flex-nowrap");
-    expect(classes(fila)).toContain("overflow-x-auto");
+    // «Grupos» não divide a linha com o campo: mora na gaveta de filtros.
+    expect(linha.textContent).not.toContain("Grupos");
 
-    // A busca fica FORA da fila — a fila é só de filtro.
-    expect(fila.contains(campo)).toBe(false);
-
-    // No celular quem fica ao lado do campo é o botão «Filtros».
-    expect(classes(screen.getByTestId("abrir-filtros"))).toContain("md:hidden");
+    // Os irmãos do campo na linha são só «Não lidos» e a porta da gaveta.
+    const irmaos = Array.from(linha.children).filter((el) => el !== involucro);
+    expect(irmaos).toHaveLength(2);
+    expect(irmaos).toContain(naoLidos);
+    expect(irmaos).toContain(screen.getByTestId("abrir-filtros"));
   });
 
   it("a ação da linha da busca mora ao lado do campo, e não dentro dele", () => {

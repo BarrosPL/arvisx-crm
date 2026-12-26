@@ -291,23 +291,25 @@ const ASSUMIDA_POR_OUTRA_PESSOA: Cenario = {
     assignee_kind: "user",
     bot_silenced_until: "infinity",
   },
+  // Protótipo "Órbita": à vista só ícones (o vídeo); toda ação de texto mora no ⋯.
+  // ArvisX: "Assumir" continua ao alcance — no ⋯, como nos outros cenários.
   visiveis: [
-    "buscar-na-conversa",
-    "acao-assumir",
-    "devolver-ao-automatico",
-    "acao-transferir",
-    "acao-fechar",
+    "btn-videochamada",
   ],
   noMenu: [
+    "buscar-na-conversa",
     "acao-ver-contato",
-    "acao-chamar",
     "acao-reservar-servico",
-    "btn-videochamada",
-    "convidar-participante",
+    "acao-assumir",
+    "devolver-ao-automatico",
     "ia-com-o-dono",
+    "acao-transferir",
+    "convidar-participante",
     "acao-lembrar",
-    "acao-arquivar",
+    "acao-chamar",
     "marcar-pessoal",
+    "acao-fechar",
+    "acao-arquivar",
   ],
 };
 

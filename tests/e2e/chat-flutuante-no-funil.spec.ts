@@ -80,6 +80,23 @@ async function captura(page: Page, nome: string): Promise<void> {
   await page.screenshot({ path: path.join(EVIDENCIA, `${nome}.png`) });
 }
 
+/**
+ * ArvisX: o cartão Órbita não desenha a prévia da última mensagem (ela mora na
+ * gaveta do lead — docs/arvisx/visual/PLANO.md, "Cartão: ... prévia da última
+ * mensagem"). A porta do chat flutuante no cartão é o "Abrir conversa" do ⋯
+ * (`data-abre="chat-flutuante"`); a intenção do caso — abrir SEM navegar, a
+ * partir do card certo — continua a mesma.
+ */
+async function abrirConversaPeloCard(page: Page): Promise<void> {
+  const cartao = page.getByRole("group", { name: new RegExp(`^Negócio: ${TITULO_DO_CARD}`) });
+  await cartao.getByRole("button", { name: "Ações do negócio" }).click();
+  const item = page.locator('[role="menuitem"][data-abre="chat-flutuante"]', {
+    hasText: "Abrir conversa",
+  });
+  await expect(item).toBeVisible();
+  await item.click();
+}
+
 /** O elemento que rola o quadro para o lado — o maior `scrollWidth` da página. */
 async function rolagemDoQuadro(page: Page): Promise<number> {
   return page.evaluate(() => {
@@ -215,14 +232,10 @@ test.describe("Chat flutuante no funil", () => {
         "o quadro não rolou até a última etapa — a fixture não mede nada",
       ).toBeGreaterThan(0);
 
-      const previa = page
-        .locator('[data-abre="chat-flutuante"]')
-        .filter({ hasText: TEXTO_DO_CLIENTE });
-      await expect(previa).toBeVisible();
       await captura(page, "01-quadro-antes");
 
       // 1. Abre a janela — sem navegar.
-      await previa.click();
+      await abrirConversaPeloCard(page);
       const janela = page.getByRole("dialog", { name: `Conversa com ${NOME_DO_CONTATO}` });
       await expect(janela).toBeVisible();
       expect(new URL(page.url()).pathname).toBe(urlDoFunil);
@@ -268,7 +281,7 @@ test.describe("Chat flutuante no funil", () => {
       await captura(page, "05-quadro-depois");
 
       // 5. A conversa completa continua a um clique.
-      await previa.click();
+      await abrirConversaPeloCard(page);
       await janela.getByTestId("chat-flutuante-abrir-inbox").click();
       await page.waitForURL(new RegExp(`/app/inbox\\?id=${conversa}`), { timeout: 30_000 });
     } finally {

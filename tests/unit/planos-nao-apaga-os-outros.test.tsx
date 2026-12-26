@@ -101,6 +101,23 @@ describe("Tarefas › Planos não grava uma lista que a tela não leu", () => {
   });
 });
 
+// ArvisX: Editar e Excluir moram no menu "…" de cada cartão (desenho "Órbita"), não em botões soltos.
+// Os dois casos do upstream abaixo seguem a mesma intenção, abrindo o menu do cartão.
+async function abrirMenuDoPlano(indice: number) {
+  cleanupMenusAbertos();
+  const gatilho = screen.getAllByRole("button", { name: "Ações do plano" })[indice]!;
+  fireEvent.pointerDown(gatilho, { button: 0, ctrlKey: false, pointerType: "mouse" });
+  return {
+    excluir: await screen.findByRole("menuitem", { name: "Excluir" }),
+    editar: screen.getByRole("menuitem", { name: "Editar" }),
+  };
+}
+
+function cleanupMenusAbertos() {
+  const aberto = screen.queryByRole("menu");
+  if (aberto) fireEvent.keyDown(aberto, { key: "Escape" });
+}
+
 it("prevents a competing replacement while deleting and unlocks after rejection", async () => {
   const plans = [plano("a", "Plano A"), plano("b", "Plano B")];
   vi.mocked(apiClient.get).mockResolvedValue({ data: { planos: plans } } as never);
@@ -112,17 +129,22 @@ it("prevents a competing replacement while deleting and unlocks after rejection"
   );
   montar();
   await screen.findByText("Plano A");
-  const [first, second] = screen.getAllByRole("button", { name: "Excluir" });
-  fireEvent.click(first!);
-  await waitFor(() => expect(second).toBeDisabled());
+  fireEvent.click((await abrirMenuDoPlano(0)).excluir);
+  await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
   expect(screen.getByRole("button", { name: "Novo plano" })).toBeDisabled();
-  expect(screen.getAllByRole("button", { name: "Editar" })[0]).toBeDisabled();
-  fireEvent.click(second!);
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  const doSegundo = await abrirMenuDoPlano(1);
+  expect(doSegundo.excluir).toHaveAttribute("aria-disabled", "true");
+  expect(doSegundo.editar).toHaveAttribute("aria-disabled", "true");
+  fireEvent.click(doSegundo.excluir);
   expect(apiClient.patch).toHaveBeenCalledTimes(1);
+
+  cleanupMenusAbertos();
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
 
   reject(new Error("Save failed"));
   await screen.findByRole("alert");
-  await waitFor(() => expect(second).toBeEnabled());
+  await waitFor(async () => expect((await abrirMenuDoPlano(1)).excluir).not.toHaveAttribute("aria-disabled"));
   expect(screen.getByText("Plano A")).toBeInTheDocument();
 });
 
@@ -136,10 +158,11 @@ it("uses the confirmed list for the next deletion even while the refresh is pend
   vi.mocked(apiClient.patch).mockResolvedValueOnce({ data: { planos: [b, c] } } as never);
   montar();
   await screen.findByText("Plano A");
-  fireEvent.click(screen.getAllByRole("button", { name: "Excluir" })[0]!);
+  fireEvent.click((await abrirMenuDoPlano(0)).excluir);
   await waitFor(() => expect(screen.queryByText("Plano A")).toBeNull());
-  await waitFor(() => expect(screen.getAllByRole("button", { name: "Excluir" })[0]).toBeEnabled());
-  fireEvent.click(screen.getAllByRole("button", { name: "Excluir" })[0]!);
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  await waitFor(async () => expect((await abrirMenuDoPlano(0)).excluir).not.toHaveAttribute("aria-disabled"));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Excluir" }));
   await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(2));
   expect(vi.mocked(apiClient.patch).mock.calls[1]?.[1]).toEqual({ planos: [c] });
 });

@@ -81,8 +81,9 @@ export function WelcomeForm({
           minLength={2}
           maxLength={120}
           required
+          aria-describedby="display_name-descricao"
         />
-        <p className="text-[13px] text-muted-foreground">
+        <p id="display_name-descricao" className="text-[13px] text-muted-foreground">
           {t(
             "É o nome que aparece para o seu time e nos relatórios. Pode ser clínica, loja, escritório — o que for seu.",
           )}
@@ -105,8 +106,9 @@ export function WelcomeForm({
           onChange={(e) => setOQueFaz(e.target.value)}
           maxLength={280}
           placeholder={t("Ex.: clínica odontológica, ou venda de roupa fitness pelo WhatsApp")}
+          aria-describedby="o_que_faz-descricao"
         />
-        <p className="text-[13px] text-muted-foreground">
+        <p id="o_que_faz-descricao" className="text-[13px] text-muted-foreground">
           {t(
             iaNoPlano
               ? "Uma linha basta. É com isso que seu funcionário aprende com quem ele está falando — e que a gente monta o quadro de clientes do seu jeito."
