@@ -1230,6 +1230,18 @@ export const NAV_CATALOG = [
     minRole: "manager",
   },
   {
+    // O relatório mensal ao cliente (migration 9856): o resultado do mês em
+    // linguagem de resultado, o mesmo que vai por e-mail no 1º dia útil.
+    // `manager`, a régua da RLS de `relatorios_mensais`.
+    href: "/app/relatorio-mensal",
+    label: "Relatório mensal",
+    description: "O resultado de cada mês — atendimentos da IA, tempo de resposta, agendamentos e vendas — com a comparação ao mês anterior.",
+    icon: "FileText",
+    group: "analise",
+    section: "O histórico que se consulta",
+    minRole: "manager",
+  },
+  {
     // Observabilidade, não configuração: por isso não fica junto dos agentes.
     href: "/app/ai/evolution",
     label: "Evolução da IA",
@@ -1289,6 +1301,17 @@ export const NAV_CATALOG = [
     icon: "UsersThree",
     group: "organizacao",
     section: "Sua empresa",
+  },
+  {
+    // Ligar/desligar o relatório mensal, os e-mails extras e o resumo no
+    // WhatsApp (migration 9856). Manager vê; a rota só deixa o admin mudar.
+    href: "/app/settings/relatorio-mensal",
+    label: "Envio do relatório mensal",
+    description: "Quem recebe o resultado do mês por e-mail, e o resumo no WhatsApp.",
+    icon: "FileText",
+    group: "organizacao",
+    section: "Sua empresa",
+    minRole: "manager",
   },
   {
     // A porta que faltava (issue #144): rodízio de atendimento e restrição de

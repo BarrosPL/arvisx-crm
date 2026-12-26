@@ -6689,6 +6689,52 @@ export type Database = {
         };
         Relationships: [];
       };
+      cobranca_testes_agendados: {
+        Row: {
+          agendado_por: string | null;
+          created_at: string;
+          inicia_em: string;
+          organization_id: string;
+          plano_id: string;
+          termina_em: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agendado_por?: string | null;
+          created_at?: string;
+          inicia_em: string;
+          organization_id: string;
+          plano_id: string;
+          termina_em: string;
+          updated_at?: string;
+        };
+        Update: {
+          agendado_por?: string | null;
+          created_at?: string;
+          inicia_em?: string;
+          organization_id?: string;
+          plano_id?: string;
+          termina_em?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cobranca_testes_agendados_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: true;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cobranca_testes_agendados_plano_id_fkey";
+            columns: ["plano_id"];
+            isOneToOne: false;
+            referencedRelation: "cobranca_planos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       companies: {
         Row: {
           brasilapi_raw: Json | null;
@@ -7001,6 +7047,45 @@ export type Database = {
           },
           {
             foreignKeyName: "config_aviso_de_caso_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: true;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      config_relatorio_mensal: {
+        Row: {
+          atualizado_por: string | null;
+          created_at: string;
+          emails_extras: string[];
+          ligado: boolean;
+          organization_id: string;
+          updated_at: string;
+          whatsapp_ligado: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          atualizado_por?: string | null;
+          created_at?: string;
+          emails_extras?: string[];
+          ligado?: boolean;
+          organization_id: string;
+          updated_at?: string;
+          whatsapp_ligado?: boolean;
+        };
+        Update: {
+          atualizado_por?: string | null;
+          created_at?: string;
+          emails_extras?: string[];
+          ligado?: boolean;
+          organization_id?: string;
+          updated_at?: string;
+          whatsapp_ligado?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "config_relatorio_mensal_organization_id_fkey";
             columns: ["organization_id"];
             isOneToOne: true;
             referencedRelation: "organizations";
@@ -15050,6 +15135,57 @@ export type Database = {
         };
         Relationships: [];
       };
+      relatorios_mensais: {
+        Row: {
+          conteudo: Json;
+          email_destinatarios: number;
+          email_enviado_em: string | null;
+          envio_erro: string | null;
+          fuso: string;
+          gerado_em: string;
+          gerado_por: string;
+          id: string;
+          mes: string;
+          organization_id: string;
+          whatsapp_enviado_em: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          conteudo: Json;
+          email_destinatarios?: number;
+          email_enviado_em?: string | null;
+          envio_erro?: string | null;
+          fuso: string;
+          gerado_em?: string;
+          gerado_por: string;
+          id?: string;
+          mes: string;
+          organization_id: string;
+          whatsapp_enviado_em?: string | null;
+        };
+        Update: {
+          conteudo?: Json;
+          email_destinatarios?: number;
+          email_enviado_em?: string | null;
+          envio_erro?: string | null;
+          fuso?: string;
+          gerado_em?: string;
+          gerado_por?: string;
+          id?: string;
+          mes?: string;
+          organization_id?: string;
+          whatsapp_enviado_em?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "relatorios_mensais_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       relatorios_operacao_diarios: {
         Row: {
           conteudo: Json;
@@ -17477,6 +17613,15 @@ export type Database = {
       };
         Returns: boolean;
       };
+      fn_cobranca_iniciar_testes_agendados: {
+        Args: { p_agora?: string };
+        Returns: {
+          desfecho: string;
+          organization_id: string;
+          plano_id: string;
+          trial_ate: string;
+        }[];
+      };
       fn_cobranca_liberar_suspensoes: { Args: { p_ator: string }; Returns: number };
       fn_cobranca_ligada: { Args: Record<PropertyKey, never>; Returns: boolean };
       fn_cobranca_reconciliaveis: {
@@ -18374,6 +18519,10 @@ export type Database = {
       fn_registrar_jid_do_aviso: { Args: { p_jid: string; p_org: string }; Returns: undefined };
       fn_relatorio_financeiro: {
         Args: { p_ate: string; p_de: string; p_org: string };
+        Returns: Json;
+      };
+      fn_relatorio_mensal_numeros: {
+        Args: { p_from: string; p_fuso?: string; p_janelas?: Json; p_org: string; p_to: string };
         Returns: Json;
       };
       fn_reply_action: {
