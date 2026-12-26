@@ -10060,6 +10060,8 @@ export type Database = {
           external_provider: string | null;
           external_ref: string | null;
           id: string;
+          installment_count: number | null;
+          installment_number: number | null;
           organization_id: string;
           origin: string;
           paid_at: string | null;
@@ -10067,6 +10069,7 @@ export type Database = {
           recurring_entry_id: string | null;
           reverses_entry_id: string | null;
           sale_id: string | null;
+          source_ref: string | null;
           status: string;
           updated_at: string;
         };
@@ -10086,6 +10089,8 @@ export type Database = {
           external_provider?: string | null;
           external_ref?: string | null;
           id?: string;
+          installment_count?: number | null;
+          installment_number?: number | null;
           organization_id: string;
           origin?: string;
           paid_at?: string | null;
@@ -10093,6 +10098,7 @@ export type Database = {
           recurring_entry_id?: string | null;
           reverses_entry_id?: string | null;
           sale_id?: string | null;
+          source_ref?: string | null;
           status?: string;
           updated_at?: string;
         };
@@ -10111,6 +10117,8 @@ export type Database = {
           external_provider?: string | null;
           external_ref?: string | null;
           id?: string;
+          installment_count?: number | null;
+          installment_number?: number | null;
           organization_id?: string;
           origin?: string;
           paid_at?: string | null;
@@ -10118,6 +10126,7 @@ export type Database = {
           recurring_entry_id?: string | null;
           reverses_entry_id?: string | null;
           sale_id?: string | null;
+          source_ref?: string | null;
           status?: string;
           updated_at?: string;
         };

@@ -11,8 +11,13 @@
  * instalação cobra IVA (tarefa 2 dos planos, 10/11/2026).
  */
 export const OFERTA = {
-  /** 15 dias, sem garantia de reembolso anunciada (decisão do dono em 22/12/2026). */
-  trial: "15 dias de teste grátis",
+  /**
+   * 7 dias (landing aprovada pelo dono em 26/12/2026; antes, 15 dias desde
+   * 22/12/2026), sem garantia de reembolso anunciada. É texto de vitrine: o
+   * teste que o sistema dá de fato é o `trial_dias` de cada plano no cadastro
+   * (/admin/cobranca), que precisa dizer o mesmo.
+   */
+  trial: "7 dias de teste grátis",
   cta: "Começar o teste grátis",
   /** O teste não pede cartão de crédito (confirmado pelo dono em 27/11/2026). */
   semCartao: "Sem cartão de crédito",
