@@ -13,7 +13,6 @@ import {
   FileText,
   Funnel,
   Key,
-  Phone,
   PhoneCall,
   PhoneOutgoing,
   SlidersHorizontal,
@@ -25,13 +24,23 @@ import {
 
 import { AvisoDeCookies } from "@/components/landing/AvisoDeCookies";
 import { archivoDaVitrine } from "@/components/landing/fonte";
+import { HeroWhatsApp, type CenaDoFone, type TextosDoFone } from "@/components/landing/HeroWhatsApp";
 import { InteracoesDaLanding } from "@/components/landing/InteracoesDaLanding";
+import { NoSeuSetor } from "@/components/landing/NoSeuSetor";
 import { marcaDaSaida } from "@/lib/branding/saida";
 import { maisCompleto } from "@/lib/cobranca/comparativo";
 import { QUEM_CUIDA_DOS_AGENTES } from "@/lib/cobranca/quem-cuida-dos-agentes";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
+import {
+  CENAS_DO_HERO,
+  JORNADA_DA_IA,
+  NICHOS_DO_SETOR,
+  PROVA_DO_HERO,
+  TELAS_DO_SETOR,
+  TEXTOS_DO_FONE,
+} from "@/lib/landing/demonstracao";
 import { CADASTRO_ABERTO, LINKS, OFERTA } from "@/lib/landing/links";
 import {
   gradeDaVitrine,
@@ -45,12 +54,19 @@ import { createClient } from "@/lib/supabase/server";
 
 import "./landing.css";
 import "./landing-v2.css";
+import "./landing-v3.css";
 
 /**
  * Página inicial pública de crm.arvisx.com.br: a landing v2 aprovada pelo dono
  * em 22/12/2026 (docs/arvisx/prototipo/landing-v2/index.html), com o mesmo
  * conteúdo, ordem, textos e visual. A base do CSS é `app/landing.css` (a página
  * anterior, escopada sob `.lp`); o que é novo está em `app/landing-v2.css`.
+ *
+ * Em 26/12/2026 o dono aprovou a versão seguinte (hero com o iPhone e a conversa
+ * animada, faixa de prova, logos do grupo logo abaixo da hero, a jornada da IA,
+ * a seção "no seu setor", o selo "Configuramos para você" e 7 dias de teste):
+ * o CSS dela está em `app/landing-v3.css`, os textos das demonstrações em
+ * `lib/landing/demonstracao.ts` e as animações em `HeroWhatsApp` e `NoSeuSetor`.
  * Oferta e destinos ficam em `lib/landing/links.ts`; os planos, preços e limites
  * vêm do cadastro (`lib/landing/planos.ts`); o comportamento (navbar, carrossel,
  * chamadas, chave Mensal | Anual, a animação do setor) em `InteracoesDaLanding`.
@@ -66,7 +82,7 @@ const TITULO = "Arvisx CRM | Seu WhatsApp vendendo sozinho. Sua equipe só fecha
 export const metadata: Metadata = {
   title: TITULO,
   description:
-    "Conversas, funil, agenda, propostas e chamadas de voz e vídeo num só lugar. Três planos, do atendimento à operação inteira com IA, todos com 15 dias de teste grátis. Agentes de IA sob medida são um serviço à parte, os Agentes Arvisx.",
+    "Conversas, funil, agenda, propostas e chamadas de voz e vídeo num só lugar. Três planos, do atendimento à operação inteira com IA, todos com 7 dias de teste grátis. Agentes de IA sob medida são um serviço à parte, os Agentes Arvisx.",
   alternates: { canonical: "https://crm.arvisx.com.br/" },
   openGraph: {
     type: "website",
@@ -236,6 +252,31 @@ export default async function HomePage() {
   // Os modelos que a demonstração do setor percorre: nomes genéricos (nunca o nome de um setor).
   const modelos = MODELOS_DO_SETOR.map((m) => ({ etapas: m.etapas.map(t), campos: m.campos.map(t) }));
   const primeiro = modelos[0]!;
+  // A conversa do iPhone da hero, traduzida; a etapa de cada mensagem vira o índice no cartão.
+  const cenas: CenaDoFone[] = CENAS_DO_HERO.map((c) => {
+    const indice = (etapa?: string) => (etapa === undefined ? undefined : c.etapas.indexOf(etapa));
+    return {
+      rotulo: t(c.rotulo),
+      cartao: { titulo: t(c.cartao.titulo), negocio: t(c.cartao.negocio), valor: t(c.cartao.valor) },
+      etapas: c.etapas.map(t),
+      rodape: { antes: t(c.rodape.antes), destaque: t(c.rodape.destaque), depois: t(c.rodape.depois) },
+      toast: { titulo: t(c.toast.titulo), texto: t(c.toast.texto) },
+      mensagens: c.mensagens.map((m) => ({
+        tipo: m.tipo,
+        texto: t(m.texto),
+        ...(m.valor === undefined ? {} : { valor: m.valor }),
+        ...(m.etapa === undefined ? {} : { etapa: indice(m.etapa) }),
+      })),
+      ...(c.etapaFinal === undefined ? {} : { etapaFinal: indice(c.etapaFinal) }),
+    };
+  });
+  const textosDoFone: TextosDoFone = {
+    ...TEXTOS_DO_FONE,
+    rotulo: t(TEXTOS_DO_FONE.rotulo),
+    online: t(TEXTOS_DO_FONE.online),
+    propostaEnviada: t(TEXTOS_DO_FONE.propostaEnviada),
+    mensagem: t(TEXTOS_DO_FONE.mensagem),
+  };
 
   return (
     <IdiomaProvider locale={locale}>
@@ -279,99 +320,56 @@ export default async function HomePage() {
         <section className="hero hero-b">
           <div className="miolo">
             <div className="texto">
-              <p className="eyebrow entra">{t("Equipe de IA pronta em todos os planos")}</p>
+              <p className="eyebrow entra">{t("IA no WhatsApp · atendimento, vendas e suporte · 24 h")}</p>
               <h1 className="entra" style={atraso(".08s")}>
-                {t("Seu WhatsApp vendendo sozinho.")}{" "}<em>{t("Sua equipe só fecha.")}</em>
+                {t("Seu WhatsApp vende e dá suporte sozinho.")}{" "}<em>{t("Sua equipe só entra quando precisa.")}</em>
               </h1>
               <p className="sub entra" style={atraso(".18s")}>
-                {t("A IA atende, qualifica e agenda no WhatsApp a qualquer hora. Sua equipe entra só para fechar.")}{" "}
-                {t("Atendimento, funil, agenda e chamadas de voz e vídeo num só CRM.")}
+                {t("A IA responde em segundos, de dia e de noite: tira dúvidas, envia a proposta, marca a reunião e cuida do cliente depois da venda. Quando precisa de alguém, chama a pessoa certa da sua equipe.")}
               </p>
               <div className="cta-bloco entra" style={atraso(".28s")}>
                 <BotaoDeCadastro className="btn primario grande" comSeta t={t} />
+                <a className="btn grande hz-ver" href="#no-seu-setor">
+                  <span>{t("Ver a IA atendendo")}</span>
+                </a>
                 <div className="cta-info">
                   <strong>{t(OFERTA.trial)}</strong>
                   <span>{t(OFERTA.semCartao)}.</span>
                 </div>
               </div>
             </div>
-            <div className="colagem">
-              <figure className="janela atras">
-                <div className="barra" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </div>
-                {/* eslint-disable-next-line @next/next/no-img-element -- captura estática, mesma marcação do protótipo */}
-                <img src={`${IMG}/crm-funil.webp`} alt="" width={1920} height={1200} />
-              </figure>
-              <figure className="janela frente">
-                <div className="barra" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                  <span>crm.arvisx.com.br</span>
-                </div>
-                {/* eslint-disable-next-line @next/next/no-img-element -- captura estática, mesma marcação do protótipo */}
-                <img
-                  src={`${IMG}/inbox.webp`}
-                  alt={t("Caixa de entrada do Arvisx CRM com as conversas da equipe e da IA")}
-                  width={1920}
-                  height={1200}
-                />
-              </figure>
-              <figure className="janela video">
-                {/* eslint-disable-next-line @next/next/no-img-element -- captura estática, mesma marcação do protótipo */}
-                <img src={`${IMG}/chamada-video.webp`} alt="" width={1440} height={900} />
-                <figcaption>{t("Videochamada por link")}</figcaption>
-              </figure>
-              <div className="conversa" aria-hidden="true">
-                <div className="msg lead">
-                  <div className="miolo-msg">{t("Oi! Vi o anúncio de vocês. Como funciona e quanto custa?")}</div>
-                </div>
-                <div className="msg digitando">
-                  <div className="miolo-msg">
-                    <i />
-                    <i />
-                    <i />
-                  </div>
-                </div>
-                <div className="msg ia">
-                  <div className="miolo-msg">
-                    <b>{t("Ana · Atendimento")}</b>
-                    {t("Oi, Marina! Que bom que chegou. Já te explico como funciona e te passo os valores.")}
-                  </div>
-                </div>
-                <div className="msg toast">
-                  <div className="miolo-msg">
-                    <i>✓</i>
-                    <span>
-                      {t("Conversa na caixa de entrada")}{" "}<em>{t("Vendas · Ana")}</em>
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <span className="orbita o1" aria-hidden="true" />
-              <span className="orbita o2" aria-hidden="true" />
+            <div className="colagem hz">
+              <HeroWhatsApp cenas={cenas} textos={textosDoFone} />
             </div>
           </div>
-          <ul className="faixa-recursos" aria-label={t("O que tem no CRM")}>
-            <li>
-              <ChatsCircle {...ico} />
-              {t("Atendimento")}
-            </li>
-            <li>
-              <Funnel {...ico} />
-              {t("Funil")}
-            </li>
-            <li>
-              <CalendarBlank {...ico} />
-              {t("Agenda")}
-            </li>
-            <li>
-              <Phone {...ico} />
-              {t("Chamadas de voz e vídeo")}
-            </li>
+          <ul className="hz-prova" aria-label={t("Resultados reais")}>
+            {PROVA_DO_HERO.map((p) => (
+              <li key={p.numero}>
+                <b>{p.numero}</b>
+                <span>{t(p.texto)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="hz-nota">
+            {t("Resultados reais do Arvisx CRM na nossa própria operação, de outubro a dezembro de 2026.")}
+          </p>
+        </section>
+
+        <section className="faixa hz-grupo">
+          <p className="v2-selo-grupo">
+            <span>{t("Usado todos os dias nas empresas do Grupo Arvisx")}</span>
+          </p>
+          <ul className="v2-empresas">
+            {EMPRESAS_DO_GRUPO.map((e) => (
+              <li key={e.nome}>
+                <div className={e.quadrado ? "v2-logo v2-logo-quadrado" : "v2-logo"}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- selo estático, mesma marcação do protótipo */}
+                  <img src={`${IMG}/grupo/${e.img}`} alt={e.nome} width={e.largura} height={e.altura} loading="lazy" />
+                </div>
+                <b>{e.nome}</b>
+                <span>{t(e.area)}</span>
+              </li>
+            ))}
           </ul>
         </section>
 
@@ -803,29 +801,45 @@ export default async function HomePage() {
         <section className="faixa v2-prova" id="operacao-real">
           <div className="miolo">
             <div className="cabeca centro">
-              <p className="eyebrow">{t("Grupo Arvisx")}</p>
-              <h2>{t("Nasceu dentro de uma operação real.")}</h2>
+              <p className="eyebrow">{t("Como a IA vende")}</p>
+              <h2>{t("Do primeiro “olá” à reunião de fechamento.")}</h2>
               <p>
-                {t("O Arvisx CRM roda todos os dias nas empresas do Grupo Arvisx — Você na Europa, Vem de Visto e Perrotti Sociedade de Advogados — em imigração, vistos e advocacia.")}
+                {t("A IA conduz o cliente do primeiro contato até a reunião. Sua equipe entra quando é hora de fechar, ou quando a IA chama.")}
               </p>
             </div>
-            <p className="v2-selo-grupo">
-              <span>{t("Empresas do Grupo Arvisx")}</span>
-            </p>
-            <ul className="v2-empresas">
-              {EMPRESAS_DO_GRUPO.map((e) => (
-                <li key={e.nome}>
-                  <div className={e.quadrado ? "v2-logo v2-logo-quadrado" : "v2-logo"}>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- selo estático, mesma marcação do protótipo */}
-                    <img src={`${IMG}/grupo/${e.img}`} alt={e.nome} width={e.largura} height={e.altura} loading="lazy" />
+            <ol className="v2-passos v2-jornada" aria-label={t("Como a IA conduz o cliente")}>
+              {JORNADA_DA_IA.map((p, i) => (
+                <li key={p.titulo}>
+                  <span>{String(i + 1).padStart(2, "0")}</span>
+                  <div>
+                    <b>{t(p.titulo)}</b>
+                    <small>{t(p.texto)}</small>
                   </div>
-                  <b>{e.nome}</b>
-                  <span>{t(e.area)}</span>
                 </li>
               ))}
-            </ul>
+            </ol>
+            <div className="cabeca centro" style={{ marginTop: "2rem" }}>
+              <h3 style={{ fontSize: "1.4rem" }}>{t("Não sabe a resposta? Ela não inventa: aciona a sua equipe.")}</h3>
+              <p>
+                {t("Quando a dúvida foge do que você ensinou, a IA chama a pessoa certa da sua equipe em vez de dar uma resposta errada.")}
+              </p>
+            </div>
           </div>
         </section>
+
+        <NoSeuSetor
+          nichos={NICHOS_DO_SETOR.map((n) => ({ chave: n.chave, nome: t(n.nome) }))}
+          telas={TELAS_DO_SETOR.map((x) => ({ chave: x.chave, titulo: t(x.titulo), texto: t(x.texto) }))}
+          textos={{
+            eyebrow: t("Por dentro"),
+            titulo: t("Veja o Arvisx CRM funcionando no seu setor."),
+            texto: t("Telas reais do sistema, com situações de exemplo. Escolha o setor e veja cada passo."),
+            rotuloSetor: t("Setor"),
+            alt: t("Tela do Arvisx CRM"),
+            nota: t("Dados de exemplo; nomes e telefones desfocados."),
+            endereco: "crm.arvisx.com.br",
+          }}
+        />
 
         <section className="faixa plano claro alt" id="plano" data-ciclo-ativo="mensal">
           <div className="miolo">
@@ -833,7 +847,7 @@ export default async function HomePage() {
               <p className="eyebrow">{t("Planos")}</p>
               <h2>{t("Escolha pelo tamanho da sua operação.")}</h2>
               <p>
-                {comValores(t("{quantos} fazem tudo o que mostramos aqui. Muda quantos canais, pessoas e conversas com IA."), {
+                {comValores(t("{quantos} fazem tudo o que mostramos aqui, e em todos a gente configura o CRM para a sua operação. Muda quantos canais, pessoas e conversas com IA."), {
                   quantos: quantosPlanos(ofertados.length, t),
                 })}{" "}
                 {t("Todos os planos começam com")} {t(OFERTA.trial)}, {t(OFERTA.semCartao).toLowerCase()}.
@@ -1110,6 +1124,7 @@ function CartaoDePlano({
       className={`plano-card${destaque ? " destaque" : ""}${mensal.inclui_agentes_arvisx ? " agentes" : ""}`}
     >
       <div className="pl-selos">
+        {mensal.inclui_agentes_arvisx ? null : <span className="pl-selo">{t("Configuramos para você")}</span>}
         {escolhido ? <span className="pl-selo forte">{t("Mais escolhido")}</span> : null}
         {mensal.inclui_agentes_arvisx ? (
           <span className="pl-selo forte">
@@ -1367,13 +1382,17 @@ const PASSOS = [
   { titulo: "Comece a atender", texto: "As conversas chegam na caixa de entrada." },
 ] as const;
 
-/** O que vem em todo plano. "Modelos prontos" é o recurso que entra junto com esta página. */
+/**
+ * O que vem em todo plano. "Modelos prontos" é o recurso que entra junto com esta página;
+ * "CRM configurado pela nossa equipe" entrou com a landing de 26/12/2026.
+ */
 const EM_TODOS_OS_PLANOS = [
+  "CRM configurado pela nossa equipe",
   "Atendimento, funil, propostas, agenda e financeiro",
   "Equipe de IA pronta",
   "Chamadas de voz e vídeo",
   "Modelos prontos para o seu setor",
-  "15 dias grátis sem cartão",
+  "7 dias grátis sem cartão",
   "Cancele quando quiser",
 ] as const;
 
