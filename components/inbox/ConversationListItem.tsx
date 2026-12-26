@@ -831,7 +831,7 @@ export function ConversationListItem({
               className="min-w-0 text-xs leading-tight font-semibold text-error max-md:shrink-0 max-md:font-mono max-md:whitespace-nowrap max-md:text-warning"
               title={waitingLabel(conversation, t, localeDaData, agora)}
             >
-              {rotuloCurtoDaEspera(esperaDaConversa(conversation), new Date(), t)}
+              {rotuloCurtoDaEspera(esperaDaConversa(conversation), agora, t)}
             </span>
           )}
           {naFila && (

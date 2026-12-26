@@ -43,7 +43,9 @@ const SEM_A_MARCA: Record<string, string> = {
     "chave `ai-credit-health` lida só por esta faixa; a busca nasce no efeito dela, depois de ela hidratar",
   "components/tags/CoresDasEtiquetas.tsx#ProvedorDeCoresDasEtiquetas":
     "as cores descem por CONTEXTO do React, não por leitura do cache no render da página",
-  "hooks/ai/useCases.ts#useCase": "o detalhe de UM caso (`ai-case`): a casca não o busca",
+  // ArvisX: `hooks/ai/useCases.ts#useCase` saiu daqui: no visual Órbita o
+  // `ContadorDeCasos` não está no menu nem na barra inferior, só nas abas da área
+  // de IA, então a casca não alcança `useCases.ts`.
   "hooks/ai/useAgents.ts#useAgentsList":
     "na casca só a paleta de comandos consulta, e só ABERTA (`enabled: open`) — gesto, depois de hidratar",
   "hooks/contacts/useContact.ts#useContact": "na casca só os painéis de chamada consultam, e só com uma chamada em curso",
@@ -158,7 +160,7 @@ describe("cerca › toda consulta alcançável pela casca passa pela marca de hi
     for (const hook of [
       "hooks/channels/useChannelSessions.ts",
       "hooks/ai/useAgentInbox.ts",
-      "hooks/ai/useCases.ts",
+      // ArvisX: `hooks/ai/useCases.ts` não entra (ver SEM_A_MARCA acima).
       "hooks/system/useSystemVersion.ts",
       "hooks/tasks/useTasks.ts",
     ]) {

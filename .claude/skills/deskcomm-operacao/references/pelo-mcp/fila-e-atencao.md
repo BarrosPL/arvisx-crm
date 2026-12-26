@@ -1,6 +1,6 @@
 # Fila e atenção do dia
 
-Serve para responder "o que precisa de atenção agora?" e para distribuir trabalho. Com o papel `agent` ou maior (o de um token criado sem papel declarado) todas as leituras deste roteiro funcionam; com `viewer`, só a do passo 6. As ações do final pedem, além do papel `agent`, token que escreve (`seu_token.escreve` no índice de `crm_get_guide`) e só são feitas quando a pessoa pedir.
+Serve para responder "o que precisa de atenção agora?" e para distribuir trabalho. Com o papel `agent` ou maior (o de um token criado sem papel declarado) todas as leituras deste roteiro funcionam; com `viewer`, nenhuma. As ações do final pedem, além do papel `agent`, token que escreve (`seu_token.escreve` no índice de `crm_get_guide`) e só são feitas quando a pessoa pedir.
 
 ## Leituras, nesta ordem
 
@@ -14,7 +14,7 @@ Serve para responder "o que precisa de atenção agora?" e para distribuir traba
    - `propostas_vencidas_sem_retomada[]` e `propostas_esperando_revisao[]`, listas à parte de `items[]`: propostas comerciais que venceram sem retomada, e rascunhos que esperam a revisão de uma pessoa. Cada item traz `proposal_id` e `lead_id`, o id do negócio.
 
    `items[]` e `sem_proximo_passo[]` cortam em `limit` (sem ele, 50; o máximo é 200, com `{"limit": 200}`). `total` diz quantos negócios entraram no radar antes do corte e `total_sem_proximo_passo` quantas demandas: se forem maiores que o tamanho das listas, diga que há mais.
-6. **Tarefas vencidas.** `crm_list_tasks` com `{"status": "pending", "due_to": "2026-12-21T15:00:00Z", "limite": 100}`, trocando a data pelo instante de agora em UTC. Devolve `tasks[]` em ordem de prazo, com `id`, `title`, `due_date`, `priority`, `assigned_to` e `lead_id`. `due_to` só aceita data e hora terminadas em `Z`. Aqui o argumento de corte se chama `limite` (sem ele, 50; o máximo é 100), e a resposta não traz total nem aviso de que há mais: se vierem exatamente tantas tarefas quanto o `limite`, pode haver mais. Estreite o período com `due_from` e chame de novo. Tarefa já começada fica em `in_progress`: repita a chamada com esse `status` para não deixar as atrasadas em andamento de fora. Esta ferramenta aceita o papel `viewer`.
+6. **Tarefas vencidas.** `crm_list_tasks` com `{"overdue": true, "limit": 100}`. `overdue: true` traz só as tarefas abertas (inclusive as já começadas) com prazo vencido em relação a agora; não é preciso mandar data. Devolve `tasks[]` da mais antiga para a mais nova (pela criação, não pelo prazo), com `id`, `title`, `due_date`, `priority`, `status`, `overdue`, `assigned_to`, `lead_id` e `lead_title`. Sem `limit` vêm 25; o máximo é 100. A lista é paginada: com `has_more` igual a true, repita a chamada com o `cursor` devolvido até `has_more` vir false.
 
 ## Como relatar
 

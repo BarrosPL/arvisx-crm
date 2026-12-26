@@ -9,7 +9,8 @@ import { ApproveButton } from "./ApproveButton";
 
 describe("ApproveButton: onde o operador aprova ou reprocessa", () => {
   it.each([
-    ["received", "data_request", "Aprovar export"],
+    // ArvisX: o botão diz "Aprovar exportação" (texto do protótipo), não "Aprovar export".
+    ["received", "data_request", "Aprovar exportação"],
     ["received", "redact", "Aprovar anonimização"],
     ["pending_review", "redact", "Aprovar anonimização"],
     ["pending_review", "store_redact", "Aprovar exclusão (loja)"],

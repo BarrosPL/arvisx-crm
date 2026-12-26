@@ -3732,25 +3732,24 @@ VAPID_PRIVATE_KEY=\"\""
 ) || fail=1
 rm -rf "$TMP_AVISO"
 
-echo "estrela: o kit pede uma vez por instalação, e nunca pelo painel"
-# O pedido mora em pedido_de_estrela (_common.sh), chamado pelo fim do install.sh
-# e pelo fim do update.sh. Três defeitos possíveis, os três medidos aqui: o
-# pedido some; o pedido volta a cada atualização (resmungo que ensina a ignorar
-# a saída); o pedido sai pelo painel, cujo rabo de saída vai para a tela do app,
-# onde vale a marca própria.
+echo "estrela: na ArvisX o kit nunca pede estrela ao upstream"
+# ArvisX: o pedido de estrela do upstream aponta para o repositório DELE
+# (DeskcommCRM). A regra d5b7391e84 ("instalação sem upstream por padrão") o
+# desliga: pedido_de_estrela (_common.sh) existe, mas não imprime nada nem
+# grava marcador, na instalação e na atualização.
 (
   PROJECT_DIR="$(mktemp -d)"
   inst="$(pedido_de_estrela instalacao)"
-  inst2="$(pedido_de_estrela instalacao)"
   atual="$(pedido_de_estrela atualizacao)"
+  marcador="$(ls -A "$PROJECT_DIR")"
   rm -rf "$PROJECT_DIR"
-  if [ "$(grep -c 'docs/obrigado.md' <<<"$inst")" != 1 ] || ! grep -q '☆ Star' <<<"$inst"; then
-    printf '  ✗ o fim da instalação não pede a estrela (com o link de docs/obrigado.md)\n'; exit 1
+  if [ -n "$inst$atual" ]; then
+    printf '  ✗ o kit pediu estrela (saída: %s)\n' "$inst$atual"; exit 1
   fi
-  if [ -n "$inst2$atual" ]; then
-    printf '  ✗ o pedido repetiu depois de já ter saído na instalação\n'; exit 1
+  if [ -n "$marcador" ]; then
+    printf '  ✗ o pedido desligado gravou marcador: %s\n' "$marcador"; exit 1
   fi
-  printf '  ✓ a instalação pede uma vez, e nem ela nem a atualização repetem\n'
+  printf '  ✓ instalação e atualização não pedem estrela nem gravam marcador\n'
 ) || fail=1
 TMP_ESTRELA="$(mktemp -d)"
 (
@@ -3772,7 +3771,6 @@ STUB
 NEXT_PUBLIC_APP_URL='https://crm.exemplo.com.br'"
   um="$(rodar update.sh "" "$extra")"
   dois="$(rodar update.sh "" "$extra")"
-  rm -f "$VPS_PROJ/.deskcomm-estrela-pedida"
   # O painel: o agent.sh segura o cadeado e o update.sh o HERDA pelo fd.
   painel="$(exec 9>"$VPS_PROJ/.update.lock"; export DESKCOMM_UPDATE_LOCK_FD=9; rodar update.sh "" "$extra")"
 
@@ -3789,16 +3787,17 @@ NEXT_PUBLIC_APP_URL='https://crm.exemplo.com.br'"
   if ! grep -q 'próximo heartbeat' <<<"$um" || grep -q 'próximo heartbeat' <<<"$painel"; then
     printf '  ✗ as rodadas não separaram terminal e painel — cenário inconclusivo, não verde\n'; exit 1
   fi
-  if [ "$(grep -c 'docs/obrigado.md' <<<"$um")" != 1 ]; then
-    printf '  ✗ a 1ª atualização pelo terminal não pediu a estrela uma vez (pediu %s)\n' "$(grep -c 'docs/obrigado.md' <<<"$um")"; exit 1
+  # ArvisX: nenhuma rodada (terminal, de novo, painel) pede estrela ao upstream.
+  for par in "terminal:$um" "terminal-de-novo:$dois" "painel:$painel"; do
+    nome="${par%%:*}"; saida="${par#*:}"
+    if grep -qiE 'docs/obrigado.md|estrela no github' <<<"$saida"; then
+      printf '  ✗ %s: a atualização pediu estrela ao upstream\n' "$nome"; exit 1
+    fi
+  done
+  if [ -e "$VPS_PROJ/.deskcomm-estrela-pedida" ]; then
+    printf '  ✗ a atualização gravou o marcador do pedido desligado\n'; exit 1
   fi
-  if grep -q 'docs/obrigado.md' <<<"$dois"; then
-    printf '  ✗ a 2ª atualização repetiu o pedido da estrela\n'; exit 1
-  fi
-  if grep -q 'docs/obrigado.md' <<<"$painel" || [ -e "$VPS_PROJ/.deskcomm-estrela-pedida" ]; then
-    printf '  ✗ a atualização pelo painel pediu a estrela (ou gastou o marcador sem pedir)\n'; exit 1
-  fi
-  printf '  ✓ a 1ª atualização pelo terminal pede, a 2ª fica calada, e o painel nunca pede\n'
+  printf '  ✓ nenhuma atualização (terminal ou painel) pede estrela\n'
 ) || fail=1
 rm -rf "$TMP_ESTRELA"
 

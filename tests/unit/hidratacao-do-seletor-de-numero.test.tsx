@@ -17,6 +17,7 @@
 import { renderToString } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent } from "@testing-library/react";
 
 import { hidratarComCacheCheio } from "@/tests/helpers/hidratar-com-cache";
 
@@ -96,6 +97,11 @@ describe("Inbox › o seletor de número hidrata sem divergir da lista de númer
     expect(r.erros, "o React teve de recuperar a árvore: o seletor divergiu do HTML").toEqual([]);
 
     // E o seletor NÃO sumiu para sempre: depois de montar, ele está lá.
-    expect(r.container.querySelectorAll(SELETOR).length).toBe(1);
+    // ArvisX: no visual Órbita número, etiqueta e atendente moram só na gaveta
+    // "Filtros" (protótipo), que nasce fechada; abrindo-a, o seletor aparece.
+    await act(async () => {
+      fireEvent.click(r.container.querySelector('[data-testid="abrir-filtros"]') as HTMLElement);
+    });
+    expect(document.querySelectorAll(SELETOR).length).toBe(1);
   });
 });

@@ -37,6 +37,11 @@ vi.mock("@/hooks/ai/useAutomaticoAtivo", () => ({
 vi.mock("@/hooks/inbox/useMarcarComoExemplo", () => ({
   useMarcarComoExemplo: () => ({ alternar: () => undefined, salvando: false }),
 }));
+// ArvisX: a lista lê os membros (nome do responsável do negócio) por React
+// Query; este teste monta a lista sem QueryClient, então o hook vem vazio.
+vi.mock("@/hooks/inbox/useAssignableMembers", () => ({
+  useAssignableMembers: () => ({ data: undefined }),
+}));
 vi.mock("@/components/inbox/ConversationListItem", () => ({
   ConversationListItem: () => null,
 }));

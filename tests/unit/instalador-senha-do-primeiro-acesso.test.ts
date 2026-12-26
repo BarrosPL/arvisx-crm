@@ -40,7 +40,7 @@ function banner(sameServer: boolean) {
     pendencia_do_email() { :; }
     pendencia_da_ia() { :; }
     dc_files() { printf '%s' '-f docker-compose.prod.yml'; }
-    ${trecho(comum, "MARCA_ESTRELA_NOME=", "\n}\n")}
+    ${trecho(comum, "pedido_de_estrela() {", "\n}\n")}
     ${trecho(install, "telemetria_no_banner() {", "\nDONE\n")}`,
     {
       DOMAIN: "crm.exemplo.com",
@@ -89,10 +89,12 @@ describe("senha na conclusão da instalação", () => {
 });
 
 describe("estrela na conclusão da instalação", () => {
-  it("pede a estrela uma vez, com o link de docs/obrigado.md", () => {
+  // ArvisX: o pedido de estrela do upstream fica desligado (regra d5b7391e84,
+  // "instalação sem upstream por padrão"): o fim da instalação não o mostra.
+  it("na ArvisX o fim da instalação não pede estrela", () => {
     const saida = banner(false);
-    expect(saida).toContain("☆ Star");
-    expect(saida.match(/docs\/obrigado\.md/g)).toHaveLength(1);
+    expect(saida).not.toContain("☆ Star");
+    expect(saida).not.toMatch(/docs\/obrigado\.md/);
   });
 });
 

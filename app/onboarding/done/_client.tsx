@@ -217,7 +217,9 @@ export function DoneClient({
           vê primeiro o que montou; o pedido não disputa a primeira dobra. */}
       {noAr && enderecoDaEstrela ? <PedidoDeEstrela endereco={enderecoDaEstrela} /> : null}
 
-      <div>
+      {/* ArvisX: o rodapé segue o protótipo Órbita (botão solto, sem a borda do
+          `OnboardingActions`); só a marca de teste do upstream é a mesma. */}
+      <div data-testid="onboarding-acoes">
         <Button
           type="button"
           disabled={pending}

@@ -508,8 +508,11 @@ export function PipelinePageClient({
           podeCriar={!arquivado && etapasIniciais.length > 0 && !modoSelecao && selectedIds.length === 0}
         />
       ) : (
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
+      <header
+        data-testid="cabecalho-do-funil"
+        className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
+      >
+        <div className="min-w-0" data-testid="titulo-do-funil">
           <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
             {t("Funil de vendas")}
           </h1>
@@ -518,7 +521,10 @@ export function PipelinePageClient({
         {/* #6562 (upstream): na faixa em que a barra lateral ainda come largura,
             o grupo de ações pode encolher (`min-w-0`/`shrink`) e quebrar por
             dentro; de `lg:` para cima volta o `shrink-0` de sempre. */}
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 max-lg:min-w-0 max-lg:shrink">
+        <div
+          data-testid="acoes-do-cabecalho"
+          className="flex shrink-0 flex-wrap items-center justify-end gap-2 max-lg:min-w-0 max-lg:shrink"
+        >
           {/* "Configurar" do protótipo: o botão da área, da casca. */}
           <BotaoConfigurarDaArea area="funil" className="h-10 max-lg:hidden" />
           {/* Funil arquivado abre só no quadro, e o quadro é leitura (#1298):

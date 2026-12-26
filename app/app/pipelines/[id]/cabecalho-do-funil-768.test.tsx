@@ -83,6 +83,9 @@ vi.mock("@/components/kanban/BulkActionBar", () => ({ BulkActionBar: () => null 
 vi.mock("@/components/kanban/ListaDoFunil", () => ({ ListaDoFunil: () => null }));
 vi.mock("@/components/kanban/CalendarioDoFunil", () => ({ CalendarioDoFunil: () => null }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+// ArvisX: o "Configurar" da área (visual Órbita) lê o menu pelo `useAuth`; o
+// assunto aqui é a largura do cabeçalho, então o botão sai do caminho.
+vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
 
 import { PipelinePageClient } from "./_client";
 
@@ -124,25 +127,22 @@ describe("cabeçalho do funil em 768 px com a lateral aberta (#6562)", () => {
   it("o título encolhe/trunca e o grupo de ações pode quebrar entre md e lg", () => {
     montarPagina();
 
+    // ArvisX: o cabeçalho segue o protótipo Órbita — empilha abaixo de `sm` e vira
+    // linha de `sm` para cima; o título é "Funil de vendas" e o NOME do funil vem
+    // embaixo, no link de trocar. O que o #6562 pede continua valendo: o bloco do
+    // título encolhe (`min-w-0`) e o nome trunca; o grupo de ações, abaixo.
     const cabecalho = screen.getByTestId("cabecalho-do-funil");
-    expect(classes(cabecalho), "o cabeçalho continua sem poder quebrar em md").toContain(
-      "md:flex-wrap",
-    );
-    expect(
-      classes(cabecalho),
-      "a partir de lg o cabeçalho precisa voltar ao nowrap do desktop",
-    ).toContain("lg:flex-nowrap");
-    // O celular não muda: abaixo de `md` continua uma linha só (#6466).
-    expect(classes(cabecalho)).toContain("flex-nowrap");
+    expect(classes(cabecalho)).toContain("flex-col");
+    expect(classes(cabecalho)).toContain("sm:flex-row");
 
-    const titulo = screen.getByRole("heading", { level: 1 });
-    expect(titulo).toHaveTextContent("Vendas");
-    expect(classes(titulo), "o título do funil precisa encolher abaixo do conteúdo").toContain(
+    const blocoDoTitulo = screen.getByTestId("titulo-do-funil");
+    expect(classes(blocoDoTitulo), "o bloco do título precisa encolher abaixo do conteúdo").toContain(
       "min-w-0",
     );
-    expect(classes(titulo), "o título do funil precisa truncar com reticências").toContain(
-      "truncate",
-    );
+    const nome = screen.getByTestId("nome-do-funil");
+    expect(nome).toHaveTextContent("Vendas");
+    const textoDoNome = nome.querySelector(".truncate") ?? nome;
+    expect(classes(textoDoNome), "o nome do funil precisa truncar com reticências").toContain("truncate");
 
     const acoes = screen.getByTestId("acoes-do-cabecalho");
     const classesDasAcoes = classes(acoes);
@@ -160,7 +160,8 @@ describe("cabeçalho do funil em 768 px com a lateral aberta (#6562)", () => {
     expect(classesDasAcoes).toContain("shrink-0");
 
     // O botão continua no cabeçalho (não some em md) e é um só.
-    const novo = screen.getByRole("button", { name: /Novo negócio/ });
+    // ArvisX: o botão diz "Novo lead" (vocabulário da ArvisX); o alvo é o mesmo.
+    const novo = screen.getByTestId("novo-negocio");
     expect(classes(novo)).not.toContain("md:hidden");
   });
 });

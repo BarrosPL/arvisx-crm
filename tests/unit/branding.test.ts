@@ -337,15 +337,9 @@ const MARCA_CONGELADA: Record<string, EntradaDeMarca> = {
     marcas: ["deskcommcrm", "deskcommcrm", "deskcommcrm"],
   },
 
-  // ─── PADRAO — o padrão do produto é a ArvisX e não cita mais a marca de origem. ───
-  // A única ocorrência que sobra em `lib/branding.ts` é o ENDEREÇO do repositório de
-  // origem (upstream, #572), que não é nome de marca exibido.
-  "lib/branding.ts": {
-    categoria: "PADRAO",
-    motivo:
-      "guarda o ENDEREÇO do repositório (ENDERECO_DO_PROJETO, que não é exportado e só sai por `enderecoDoPedidoDeEstrela`, atrás de `marcaEhADoProduto`). O nome padrão (DEFAULT_APP_NAME) é ArvisX e não conta aqui. Se a linha sumir, some o pedido de estrela — e qualquer outro arquivo com o endereço reprova no caso `PRODUTO` da catraca de host",
-    marcas: ["deskcommcrm"],
-  },
+  // ArvisX: `lib/branding.ts` saiu desta lista. O endereço do repositório de origem
+  // (ENDERECO_DO_PROJETO, do pedido de estrela) foi removido: o pedido fica
+  // desligado pela regra d5b7391e84 ("instalação sem upstream por padrão").
   // `lib/video/jitsi.ts` ficou DE FORA por decisão do review do #2441: ele
   // prefixa a sala do Jitsi com `sala-`, neutro. O link é repassado no chat e
   // cai na tela do cliente final de quem revende a instalação — a sala não é
@@ -861,12 +855,8 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "endereço da própria página inicial pública (`app/page.tsx`): canonical e Open Graph apontam para ela mesma, como qualquer vitrine. Neste fork o produto é o Arvisx CRM e este é o domínio dele — não é domínio de cliente nem de contribuidor. O código não chama o host.",
   },
-  // ── o próprio projeto: exceção nomeada, um host, uma constante ──
-  "github.com": {
-    categoria: "PRODUTO",
-    motivo:
-      "repositório do produto, no pedido de estrela (pedir a estrela dentro do produto é decisão do dono, registrada no doc de decisão 572, de 21/12/2026): o produto nunca chama o host, quem abre o link é o dono da instalação. Sai só de `enderecoDoPedidoDeEstrela` (`lib/branding.ts`), que devolve `null` se a marca da instalação ou a da organização não é a do produto — o cliente de um revendedor nunca vê este endereço. O canal de recados (`lib/recados/destinos.ts`) só VALIDA o link de um aviso contra este endereço, por `caminhoNoRepositorioDoProduto`, sem repeti-lo; com marca própria o link não vai à tela (`lib/recados/painel.ts`).",
-  },
+  // ArvisX: `github.com` (categoria PRODUTO, o pedido de estrela do upstream)
+  // saiu: o pedido fica desligado e nenhum código que embarca cita o host.
   // ── amostra de FORMATO: chega à tela como prévia, não é destino de chamada ──
   "loja.exemplo": {
     categoria: "AMOSTRA",
@@ -1586,12 +1576,6 @@ describe("catraca de host de terceiro no código que embarca", () => {
       // rede na 1ª mensagem; a tela e o prompt recebem o rótulo, nunca o host
       // como destino de chamada. Mesma classe dos três vizinhos desta lista.
       "fb.com",
-      // Decisão escrita (doc de decisão 572, de 21/12/2026, onde o dono
-      // responde se o produto pede a estrela): o repositório do produto no
-      // pedido de estrela, categoria PRODUTO. Ver o caso "PRODUTO é um host
-      // só" logo abaixo. O canal de recados valida o link de um aviso contra
-      // o mesmo endereço, sem repeti-lo (`caminhoNoRepositorioDoProduto`).
-      "github.com",
       // Decisão escrita (spec 24, auditoria de site): substring `google.com/maps`
       // comparada no HTML para detectar endereço/mapa — nunca chamada por causa
       // desta regra, nunca exibida.
@@ -1689,20 +1673,16 @@ describe("catraca de host de terceiro no código que embarca", () => {
     ]);
   });
 
-  it("PRODUTO é um host só, e o endereço do projeto mora num arquivo só", () => {
-    // A categoria é uma exceção nomeada, não uma porta: um segundo host nela, ou
-    // o endereço copiado para outro arquivo, deixaria de passar por
-    // `enderecoDoPedidoDeEstrela` — e é essa função que esconde o endereço
-    // quando a marca não é a do produto.
+  // ArvisX: o pedido de estrela do upstream está desligado (regra d5b7391e84).
+  // A categoria PRODUTO fica vazia e o endereço do repositório de origem não
+  // aparece em nenhum código que embarca.
+  it("PRODUTO não tem host, e o endereço do upstream não está em código que embarca", () => {
     const doProduto = Object.entries(HOSTS_DECLARADOS)
       .filter(([, entrada]) => entrada.categoria === "PRODUTO")
       .map(([host]) => host);
-    expect(doProduto).toEqual(["github.com"]);
-    expect(encontrados.get("github.com")).toEqual(["lib/branding.ts"]);
+    expect(doProduto).toEqual([]);
+    expect(encontrados.has("github.com")).toBe(false);
 
-    // `alvos` = o código que EMBARCA (sem fixture de teste): a fixture do
-    // CHANGELOG em `lib/system/changelog.test.ts` cita o repositório e já está
-    // congelada como DEV na catraca de marca.
     const ondeEsta = alvos
       .map((arquivo) => ({
         arquivo,
@@ -1711,11 +1691,7 @@ describe("catraca de host de terceiro no código que embarca", () => {
         ).length,
       }))
       .filter((x) => x.vezes > 0);
-    expect(
-      ondeEsta,
-      "o endereço do repositório apareceu fora da constante de lib/branding.ts. " +
-        "Importe `enderecoDoPedidoDeEstrela` em vez de repetir o endereço.",
-    ).toEqual([{ arquivo: "lib/branding.ts", vezes: 1 }]);
+    expect(ondeEsta, "o endereço do repositório de origem voltou ao código que embarca").toEqual([]);
   });
 
   it("o filtro de fixture e a fronteira do app/design funcionam", () => {

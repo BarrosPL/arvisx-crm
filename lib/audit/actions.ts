@@ -2133,6 +2133,16 @@ export const AUDIT_ACTIONS = [
   // destino recebe o id do pedido de origem, nem a origem vê os ids dos
   // derivados.
   "lgpd.derived_requests_created",
+  // As datas do teste grátis (migration 9855): agendar o início, cancelar o
+  // agendamento, mudar o fim e o cron materializar o teste no dia marcado.
+  "cobranca.teste_agendado",
+  "cobranca.teste_agendado_cancelado",
+  "cobranca.teste_ajustado",
+  "cobranca.teste_iniciado",
+  // Relatório mensal ao cliente (migration 9856): o relatório foi gerado (pelo
+  // cron ou pelo botão "Gerar agora") ou a configuração mudou.
+  "relatorio_mensal.gerado",
+  "relatorio_mensal.configurado",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */
