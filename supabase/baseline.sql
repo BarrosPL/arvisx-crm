@@ -103044,6 +103044,31 @@ begin
 end;
 $fn$;
 
+-- O recomputo do contador, no formato da 9711 (mês no fuso da organização +
+-- current_period_start) e com o filtro de origem da 9825. A 9711 roda DEPOIS da
+-- 9825 e atribui o contador sem filtro de origem: sem esta última palavra, o
+-- deploy devolvia ao orçamento da EMPRESA tudo o que o assistente da plataforma
+-- gastou no mês (tests/invariants/ia-por-plano.test.ts). Idempotente.
+insert into public.ai_budgets (organization_id, current_month_consumed_cents, current_period_start)
+select o.id,
+       coalesce((select sum(c.cost_cents) from public.llm_calls c
+                  where c.organization_id = o.id
+                    and c.created_at >= f.inicio
+                    and c.origem_da_chave not in ('assinatura_plataforma', 'assistente_chave_plataforma')), 0)
+     + coalesce((select sum(i.cost_cents) from public.ai_invocations i
+                  where i.organization_id = o.id
+                    and i.created_at >= f.inicio
+                    and not exists (
+                      select 1 from public.llm_calls c2 where c2.legacy_invocation_id = i.id
+                    )), 0),
+       f.dia
+from public.organizations o
+cross join lateral public.fn_mes_de_custo(o.id) f
+on conflict (organization_id) do update
+set current_month_consumed_cents = excluded.current_month_consumed_cents,
+    current_period_start = excluded.current_period_start,
+    updated_at = now();
+
 create or replace function public.fn_publish_ai_agent_version(
   p_org_id uuid,
   p_agent_id uuid,
