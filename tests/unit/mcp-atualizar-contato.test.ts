@@ -103,6 +103,8 @@ const ANONIMIZADO = "aaaaaaaa-0000-4000-8000-0000000000c4";
 /** Cadastro recém-chegado do WhatsApp: só o telefone. */
 const NOVO = "aaaaaaaa-0000-4000-8000-0000000000c5";
 const CONTATO_B = "bbbbbbbb-0000-4000-8000-0000000000c1";
+/** Cadastro nascido pelo chat no site: o nome provisório até a pessoa dizer o dela. */
+const VISITANTE = "aaaaaaaa-0000-4000-8000-0000000000c6";
 
 // Dígitos verificadores corretos e incorretos do mesmo número-base.
 const CPF_VALIDO = "529.982.247-25";
@@ -218,6 +220,13 @@ beforeEach(() => {
         custom_fields: {},
       }),
       contato(CONTATO_B, ORG_B, { name: "Da outra empresa" }),
+      contato(VISITANTE, ORG_A, {
+        name: "Visitante do site",
+        display_name: "Visitante do site",
+        phone_number: null,
+        email: "carla@teste.test",
+        custom_fields: {},
+      }),
     ],
     contact_phones: [],
   });
@@ -311,6 +320,24 @@ describe("crm_update_contact: grava direto o que o cadastro não tem", () => {
     expect(texto).not.toContain("Valinhos");
     expect(texto).not.toContain("10 mil");
     expect((AUDIT_ACTIONS as readonly string[]).includes("contact.updated_by_agent")).toBe(true);
+  });
+
+  // Teste da conta modelo (24/12/2026): a IA gravou e-mail e endereço, mas o
+  // nome continuava "Visitante do site" — o provisório contava como nome.
+  it("⭐ o nome provisório do chat no site é trocado pelo nome que a pessoa disse, com o rótulo e os negócios", async () => {
+    const r = await chamar({ contact_id: VISITANTE, name: "Carla Souza" });
+    expect(r).toMatchObject({ atualizado: true });
+    expect(r.campos_gravados).toEqual(["name"]);
+    expect(r.campos_ja_preenchidos).toBeUndefined();
+    expect(linha(VISITANTE)).toMatchObject({ name: "Carla Souza", display_name: "Carla Souza" });
+    // O título do negócio aberto que levava o provisório acompanha (handler real).
+    expect(vi.mocked(patchContactHandler).mock.calls.at(-1)![3]).toMatchObject({ sincronizar_negocios: true });
+  });
+
+  it("só o provisório: nome de gente continua intocável", async () => {
+    const r = await chamar({ contact_id: CONTATO_A2, name: "Carla Souza" });
+    expect(r.campos_ja_preenchidos).toEqual(["name"]);
+    expect(linha(CONTATO_A2).name).toBe("João");
   });
 
   it("valor igual ao que já está no cadastro não é escrita: nada a gravar, sem auditoria", async () => {
