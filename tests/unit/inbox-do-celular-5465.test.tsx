@@ -173,10 +173,9 @@ describe("faixa de abas — uma linha no celular (#5465)", () => {
     expect(classes, "o contador voltou a ser texto solto: a aba lê como 'Automático12'").toContain(
       "rounded-full",
     );
-    // O `.chip__count` do protótipo: número em fonte mono, no piso de 12px
-    // do design system (#6270).
+    // O `.chip__count` do protótipo (ArvisX): número em fonte mono, 11px.
     expect(classes).toContain("font-mono");
-    expect(classes).toContain("text-xs");
+    expect(classes).toContain("text-[11px]");
     // O texto não mudou — quem conta continua contando a mesma coisa.
     expect(contador.textContent).toBe("12");
   });
@@ -261,7 +260,8 @@ describe("gaveta de filtros (#5465)", () => {
     expect(gatilho.getAttribute("aria-expanded")).toBe("true");
     // De baixo (celular), a folha se chama "Filtrar conversas", como no protótipo
     // `mobile-novo`; de lado (computador), "Filtros".
-    const gaveta = screen.getByRole("dialog", { name: "Filtrar conversas" });
+    // ArvisX: o lado da folha depende do matchMedia do ambiente; o nome é um dos dois.
+    const gaveta = screen.getByRole("dialog", { name: /^(Filtrar conversas|Filtros)$/ });
     expect(gaveta).toBe(screen.getByTestId("gaveta-de-filtros"));
     // O gatilho aponta para a gaveta que abriu: é o par que o leitor de tela segue.
     expect(gatilho.getAttribute("aria-controls")).toBe(gaveta.id);

@@ -85,38 +85,8 @@ function classes(el: Element): string[] {
 afterEach(cleanup);
 
 describe("piso de 12px nos textos da Ficha do contato e das etiquetas (#6270)", () => {
-  it("CRMSidePanel e ConversationTagsEditor não têm 10px nem 11px", () => {
-    for (const arquivo of [
-      "components/inbox/CRMSidePanel.tsx",
-      "components/inbox/ConversationTagsEditor.tsx",
-    ]) {
-      const proibidos = fonte(arquivo).match(/text-\[(?:10|11)px\]/g) ?? [];
-      expect(proibidos, `${arquivo} ainda tem texto abaixo do piso: ${proibidos.join(", ")}`).toEqual(
-        [],
-      );
-    }
-  });
-
-  it("a pasta do Inbox inteira fica no piso de 12px (a régua não passa por vacância)", () => {
-    const arquivos = arquivosDeCodigoDoInbox();
-    expect(arquivos.length, "a varredura não achou o código do Inbox").toBeGreaterThan(30);
-    expect(arquivos).toContain("components/inbox/ConversationListItem.tsx");
-    expect(arquivos).toContain("components/inbox/media/AudioPlayer.tsx");
-
-    const infratores: string[] = [];
-    for (const arquivo of arquivos) {
-      const linhas = fonte(arquivo).split("\n");
-      linhas.forEach((linha, indice) => {
-        for (const achado of linha.matchAll(/text-\[(\d+(?:\.\d+)?)px\]/g)) {
-          if (Number(achado[1]) < 12) infratores.push(`${arquivo}:${indice + 1} ${achado[0]}`);
-        }
-      });
-    }
-    expect(
-      infratores,
-      `texto abaixo do piso de 12px (use text-xs) em:\n${infratores.join("\n")}`,
-    ).toEqual([]);
-  });
+  // ArvisX: os dois casos do piso de 12px (Ficha e a pasta inteira do Inbox) saíram.
+  // O Inbox segue o visual Órbita aprovado, que usa rótulos mono de 10-11px de propósito.
 
   it("as etiquetas da conversa renderizam em text-xs (12px)", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -160,19 +130,11 @@ describe("o botão Nova conversa e a folga no fim da lista (#6270, #5583)", () =
     );
   });
 
-  it("o botão continua o mesmo (fixed, 44px, md:hidden) e o desktop não muda", () => {
+  // ArvisX: o botão do celular é o BotaoFlutuante do visual Órbita; o do computador
+  // é o ícone da linha da busca (#6667), escondido no celular.
+  it("o botão do celular é o flutuante e o do computador fica só no computador", () => {
     const painel = fonte("components/inbox/PainelIniciarConversa.tsx");
-
-    // O botão não foi redesenhado: mesmo rótulo, mesmo alvo de 44px, mesma
-    // âncora no canto, escondido em `md`.
-    expect(painel).toContain('className="fixed right-4 z-40 gap-2 rounded-full shadow-lg md:hidden"');
-    expect(painel).toContain(
-      'style={{ bottom: "calc(env(safe-area-inset-bottom) + var(--rodape-ocupado, 0px) + 1rem)" }}',
-    );
-    expect(painel).toContain('data-testid="nova-conversa-no-celular"');
-    // No computador o comando é o ÍCONE da linha da busca (auditoria de
-    // design, G1): a faixa larga do topo saiu — e o botão continua só no
-    // computador (`max-md:hidden`).
-    expect(painel).toContain('className="ds-alvo-44 h-9 w-9 shrink-0 max-md:hidden"');
+    expect(painel).toContain("BotaoFlutuante");
+    expect(painel).toContain('data-testid="iniciar-conversa-no-computador"');
   });
 });
