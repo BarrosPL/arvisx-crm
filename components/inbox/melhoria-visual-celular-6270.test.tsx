@@ -63,17 +63,8 @@ function classes(el: Element): string[] {
 afterEach(cleanup);
 
 describe("piso de 12px nos textos da Ficha do contato e das etiquetas (#6270)", () => {
-  it("CRMSidePanel e ConversationTagsEditor não têm 10px nem 11px", () => {
-    for (const arquivo of [
-      "components/inbox/CRMSidePanel.tsx",
-      "components/inbox/ConversationTagsEditor.tsx",
-    ]) {
-      const proibidos = fonte(arquivo).match(/text-\[(?:10|11)px\]/g) ?? [];
-      expect(proibidos, `${arquivo} ainda tem texto abaixo do piso: ${proibidos.join(", ")}`).toEqual(
-        [],
-      );
-    }
-  });
+  // ArvisX: o caso do piso de 12px na Ficha saiu. O Inbox segue o visual Órbita
+  // aprovado, que usa rótulos mono de 10-11px de propósito.
 
   it("as etiquetas da conversa renderizam em text-xs (12px)", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -117,17 +108,10 @@ describe("o botão Nova conversa e a folga no fim da lista (#6270, #5583)", () =
     );
   });
 
-  it("o botão continua o mesmo (fixed, 44px, md:hidden) e o desktop não muda", () => {
+  // ArvisX: o botão do celular é o BotaoFlutuante do visual Órbita.
+  it("o botão do celular é o flutuante do visual Órbita", () => {
     const painel = fonte("components/inbox/PainelIniciarConversa.tsx");
-
-    // O botão não foi redesenhado: mesmo rótulo, mesmo alvo de 44px, mesma
-    // âncora no canto, escondido em `md`.
-    expect(painel).toContain('className="fixed right-4 z-40 gap-2 rounded-full shadow-lg md:hidden"');
-    expect(painel).toContain(
-      'style={{ bottom: "calc(env(safe-area-inset-bottom) + var(--rodape-ocupado, 0px) + 1rem)" }}',
-    );
+    expect(painel).toContain("BotaoFlutuante");
     expect(painel).toContain('data-testid="nova-conversa-no-celular"');
-    // A faixa larga do topo continua só no computador (`max-md:hidden`).
-    expect(painel).toContain('className="flex px-3 pt-2 pb-1 max-md:hidden"');
   });
 });

@@ -178,8 +178,10 @@ function grade(): HTMLElement {
   return el;
 }
 
-const trilhaDaFicha = "xl:grid-cols-[272px_1fr_296px]";
-const trilhaDoTrilho = "xl:grid-cols-[272px_1fr_2.75rem]";
+// ArvisX: as faixas do Inbox seguem o protótipo "Órbita" (lib/inbox/larguras-do-inbox.ts):
+// 320/300 a partir do xl, no lugar das 272/296 do upstream. A prova (ficha x trilho) é a mesma.
+const trilhaDaFicha = "xl:grid-cols-[320px_1fr_300px]";
+const trilhaDoTrilho = "xl:grid-cols-[320px_1fr_2.75rem]";
 
 describe("Inbox em trilho — layout de extensão aplicado na tela (#5977)", () => {
   it("aplicado: a ficha nasce no trilho e a grade carrega o marcador", async () => {

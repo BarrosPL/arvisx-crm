@@ -25,6 +25,8 @@ const INDICADORA = "0b7c1f2e-1111-4a2b-9c3d-4e5f60718293";
 const user = () => ({
   id: U,
   email: "indicada@example.test",
+  // ArvisX: a empresa só nasce com e-mail confirmado pelo provedor (lib/auth/provision.ts).
+  email_confirmed_at: "2026-01-01T00:00:00Z",
   user_metadata: {
     org_name: "Empresa que chegou pelo link",
     indicacao_codigo: "IND0B7C1F2E11",

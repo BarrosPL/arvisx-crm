@@ -30,7 +30,12 @@ describe("novo layout preserva o conteúdo dos e-mails distribuídos", () => {
     const docAtual = new DOMParser().parseFromString(htmlAtual, "text/html");
     const docAnterior = new DOMParser().parseFromString(htmlAnterior, "text/html");
     const texto = (elemento: Element | null) => elemento?.textContent?.replace(/\s+/g, " ").trim();
-    expect(texto(docAtual.querySelector("[data-email-conteudo]"))).toBe(texto(docAnterior.body));
+    // ArvisX: o fixture já é a casca inteira aprovada (cabeçalho, etiqueta,
+    // pré-cabeçalho, rodapé), não só o conteúdo da main antiga do upstream.
+    // Por isso compara o texto do corpo INTEIRO; o marcador do conteúdo tem de
+    // existir na casca nova.
+    expect(docAtual.querySelector("[data-email-conteudo]")).not.toBeNull();
+    expect(texto(docAtual.body)).toBe(texto(docAnterior.body));
     const links = (doc: Document) =>
       [...doc.querySelectorAll("a")].map((a) => a.getAttribute("href"));
     expect(links(docAtual)).toEqual(links(docAnterior));

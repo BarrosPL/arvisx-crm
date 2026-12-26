@@ -58,40 +58,36 @@ function classes(el: Element): string[] {
 }
 
 describe("busca da lista na coluna padrão (#6051)", () => {
-  it("no computador a busca ocupa a linha inteira e os chips descem", () => {
+  // ArvisX: a linha da busca segue o `convList` do protótipo aprovado — campo,
+  // «Não lidos» e o botão de filtros numa linha só, com «Grupos» e os demais
+  // filtros dentro da gaveta. Não há os dois chips do upstream dividindo a
+  // linha, então o `flex-wrap`/`md:basis-full` de #6051 não se aplica. A
+  // intenção (o campo não ser espremido pelos chips) fica presa assim: o campo
+  // é o único item elástico da linha, e ao lado dele só sobra UM chip, de
+  // largura própria, que some abaixo de `lg`.
+  it("no computador a busca é o item que cresce e os chips não a espremem", () => {
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
 
     const campo = screen.getByLabelText("Buscar conversas");
     const involucro = campo.parentElement!;
     const linha = involucro.parentElement!;
-    const chips = screen.getByRole("button", { name: "Não lidos" }).parentElement!;
+    const naoLidos = screen.getByRole("button", { name: "Não lidos" });
 
-    // A linha precisa poder quebrar: com os dois chips ao lado, o campo
-    // encolhia até ~92 px (18 px úteis com o X) na coluna de 272 px.
-    expect(
-      classes(linha),
-      "a linha da busca não quebra: os chips voltam a dividir a largura com o campo",
-    ).toContain("flex-wrap");
-
-    // `md:basis-full` faz o campo pedir a linha inteira a partir de `md`;
-    // os chips, sem espaço ao lado, descem para a linha de baixo.
-    expect(
-      classes(involucro),
-      "o campo de busca perdeu a largura inteira no computador (#6051)",
-    ).toContain("md:basis-full");
-
-    // O invólucro do campo e o dos chips são irmãos distintos na mesma linha
-    // que quebra — os chips não estão dentro do campo.
-    expect(chips).not.toBe(involucro);
-    expect(chips.parentElement).toBe(linha);
-    expect(classes(chips)).toContain("md:flex");
-    expect(classes(chips)).toContain("hidden");
-
-    // No celular o botão «Filtros» é quem fica ao lado do campo, e a busca
-    // continua com `flex-1` (o `basis-full` é só de `md` para cima).
+    // O campo é quem cresce; os vizinhos não roubam largura dele.
     expect(classes(involucro)).toContain("flex-1");
     expect(classes(involucro)).toContain("min-w-0");
-    expect(classes(screen.getByTestId("abrir-filtros"))).toContain("md:hidden");
+    expect(naoLidos.parentElement).toBe(linha);
+    expect(classes(naoLidos)).toContain("shrink-0");
+    expect(classes(naoLidos)).toContain("max-lg:hidden");
+
+    // «Grupos» não divide a linha com o campo: mora na gaveta de filtros.
+    expect(linha.textContent).not.toContain("Grupos");
+
+    // Os irmãos do campo na linha são só «Não lidos» e a porta da gaveta.
+    const irmaos = Array.from(linha.children).filter((el) => el !== involucro);
+    expect(irmaos).toHaveLength(2);
+    expect(irmaos).toContain(naoLidos);
+    expect(irmaos).toContain(screen.getByTestId("abrir-filtros"));
   });
 
   it("com «ana» escrito o X continua presente e com folga para o texto", () => {

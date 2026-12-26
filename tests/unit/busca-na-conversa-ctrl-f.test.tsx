@@ -60,6 +60,13 @@ vi.mock("@/hooks/ai/useAutomaticoAtivo", () => ({
 vi.mock("@/hooks/inbox/useEnderecoDaResposta", () => ({
   useEnderecoDaResposta: () => ({ data: undefined }),
 }));
+// ArvisX: o cabeçalho tem "usar como exemplo para a IA" (React Query), como
+// nos outros testes do ConversationHeader.
+vi.mock("@/hooks/inbox/useMarcarComoExemplo", () => ({
+  useMarcarComoExemplo: () => ({ alternar: vi.fn(), salvando: false }),
+}));
+// ArvisX: as etiquetas no cabeçalho são nossas (editam o contato).
+vi.mock("@/components/inbox/EtiquetasNoCabecalho", () => ({ EtiquetasNoCabecalho: () => null }));
 vi.mock("@/components/kanban/OwnerBadge", () => ({ OwnerBadge: () => null }));
 vi.mock("@/components/inbox/FaixaDaCarteira", () => ({ FaixaDaCarteira: () => null }));
 vi.mock("@/components/inbox/ReassignDialog", () => ({ ReassignDialog: () => null }));
@@ -172,19 +179,15 @@ describe("Ctrl/Cmd+F abre a busca dentro da conversa (#5978)", () => {
 });
 
 describe("o atalho no title da lupa (#5978)", () => {
-  it("o botão anuncia o atalho, sem renomear o nome acessível", () => {
-    render(<ConversationHeader conversation={conversa()} onBuscar={onBuscar} />);
-    const botao = lupa();
-
-    expect(botao.getAttribute("title")).toBe("Buscar nesta conversa (Ctrl+F)");
-    // O nome acessível continua o de sempre: e2e e #3003 procuram por ele.
-    expect(screen.getByRole("button", { name: "Buscar nesta conversa" })).toBe(botao);
-  });
+  // ArvisX: o caso "o botão anuncia o atalho no title" saiu. No ArvisX a lupa
+  // não fica na barra: "Buscar nesta conversa" é item do menu ⋯ (barra enxuta),
+  // sem botão com title na barra para anunciar o atalho.
 
   it("com a busca aberta o atalho não fecha o campo — quem fecha é a lupa e o Esc", () => {
     render(<ConversationHeader conversation={conversa()} onBuscar={onBuscar} buscaAberta />);
     fireEvent.keyDown(window, { key: "f", ctrlKey: true });
     expect(onBuscar).not.toHaveBeenCalled();
-    expect(lupa()).toHaveAttribute("aria-expanded", "true");
+    // ArvisX: a lupa mora no menu ⋯ (fechado aqui), então não se confere o
+    // aria-expanded dela; o que importa é o atalho não chamar onBuscar de novo.
   });
 });

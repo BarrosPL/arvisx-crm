@@ -27,12 +27,22 @@ function mount() {
   return rows;
 }
 
+// ArvisX: a tela segue o protótipo `#/honorarios` — o formulário da parcela abre
+// no modal "Adicionar parcela" (e fecha ao salvar), e a conta do pagamento é
+// escolhida no modal "Pagar com conta" de cada parcela. Os casos abaixo mantêm as
+// intenções do upstream nesse fluxo.
 const field = (name: string) => screen.getByTestId(`parcela-${name}`);
 const fill = (name: string, value: string) => fireEvent.change(field(name), { target: { value } });
+
+async function abrirAdicionar() {
+  fireEvent.click(await screen.findByTestId("abrir-adicionar-parcela"));
+  await screen.findByTestId("parcela-numero");
+}
 
 async function edit() {
   fireEvent.click(await screen.findByTestId("contrato-a"));
   await screen.findByTestId("parcela-first");
+  await abrirAdicionar();
   fill("valor", "123,45");
   fill("vencimento", "2027-02-01");
 }
@@ -47,8 +57,12 @@ it("suggests the next number after the contract loads and follows the saved numb
     return { data: rows[1] };
   });
   fireEvent.click(screen.getByTestId("criar-parcela"));
+  // Salvou: o modal fecha e a lista relê.
+  await waitFor(() => expect(screen.queryByTestId("parcela-numero")).not.toBeInTheDocument());
+  fireEvent.click(await screen.findByTestId("ver-todas-as-parcelas"));
   await screen.findByTestId("parcela-new");
-  await waitFor(() => expect(field("numero")).toHaveValue(8));
+  await abrirAdicionar();
+  expect(field("numero")).toHaveValue(8);
   expect(field("valor")).toHaveValue("");
   expect(field("vencimento")).toHaveValue("");
 });
@@ -67,13 +81,20 @@ it("keeps the draft when the server rejects a duplicate number", async () => {
 
 it("does not carry a draft or payment account into another contract", async () => {
   mount();
-  await edit();
+  fireEvent.click(await screen.findByTestId("contrato-a"));
+  // A conta escolhida no pagamento da parcela do contrato A…
+  fireEvent.click(await screen.findByTestId("pagar-parcela-first"));
   await screen.findByRole("option", { name: "Cash" });
   fill("conta", "cash");
+  expect(field("conta")).toHaveValue("cash");
+  // …e o rascunho de uma parcela nova não seguem para o contrato B.
   fireEvent.click(screen.getByTestId("contrato-b"));
-  expect(await screen.findByTestId("parcela-valor")).toHaveValue("");
+  await screen.findByText("Nenhuma parcela ainda.");
+  expect(screen.queryByTestId("parcela-conta")).not.toBeInTheDocument();
+  await abrirAdicionar();
+  expect(field("valor")).toHaveValue("");
   expect(field("vencimento")).toHaveValue("");
-  expect(field("conta")).toHaveValue("");
+  expect(field("numero")).toHaveValue(1);
   expect(screen.getByTestId("criar-parcela")).toBeDisabled();
 });
 
@@ -87,7 +108,9 @@ it("waits for a successful read before offering a number, including after retry"
   });
   fireEvent.click(contract);
   const retry = await screen.findByRole("button", { name: "Tentar novamente" });
+  expect(screen.queryByTestId("abrir-adicionar-parcela")).not.toBeInTheDocument();
   expect(screen.queryByTestId("criar-parcela")).not.toBeInTheDocument();
   fireEvent.click(retry);
-  expect(await screen.findByTestId("parcela-numero")).toHaveValue(2);
+  await abrirAdicionar();
+  expect(field("numero")).toHaveValue(2);
 });

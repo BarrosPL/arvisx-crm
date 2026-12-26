@@ -310,6 +310,20 @@ describe("campaign delivery metrics", () => {
   });
 });
 
+// ArvisX: no protótipo `#/campanhas/c1` Iniciar envio, Retomar e Cancelar moram no menu "⋯"
+// ("Ações da campanha") e a confirmação é um modal pequeno (AlertDialog). Os dois casos do
+// upstream seguem a mesma intenção, lendo o item do menu e o botão do modal.
+function abrirAcoesDaCampanha() {
+  const aberto = screen.queryByRole("menu");
+  if (aberto) fireEvent.keyDown(aberto, { key: "Escape" });
+  fireEvent.pointerDown(screen.getByRole("button", { name: "Ações da campanha" }), {
+    button: 0,
+    ctrlKey: false,
+    pointerType: "mouse",
+  });
+  return screen.getByRole("menu");
+}
+
 it.each([
   ["ready", "Iniciar envio"],
   ["paused", "Retomar"],
@@ -317,33 +331,40 @@ it.each([
   estado.status = status;
   campanha.data.janela_inicio_hora = 15;
   const { rerender } = render(<DetalheDaCampanha id="c1" />);
-  const start = screen.getByRole("button", { name: label });
   const save = screen.getByRole("button", { name: "Salvar ritmo" });
-  expect(start).toBeDisabled();
+  let menu = abrirAcoesDaCampanha();
+  expect(within(menu).getByRole("menuitem", { name: label })).toHaveAttribute("aria-disabled", "true");
+  expect(within(menu).getByRole("menuitem", { name: "Cancelar campanha" })).not.toHaveAttribute("aria-disabled");
+  fireEvent.keyDown(menu, { key: "Escape" });
   expect(save).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Cancelar campanha" })).toBeEnabled();
 
   fireEvent.change(screen.getByLabelText("Parar de enviar às (hora)"), { target: { value: "18" } });
   expect(save).toBeEnabled();
   fireEvent.click(save);
-  expect(start).toBeDisabled();
+  menu = abrirAcoesDaCampanha();
+  expect(within(menu).getByRole("menuitem", { name: label })).toHaveAttribute("aria-disabled", "true");
+  fireEvent.keyDown(menu, { key: "Escape" });
   campanha.data.janela_fim_hora = 18;
   rerender(<DetalheDaCampanha id="c1" />);
-  expect(start).toBeEnabled();
+  menu = abrirAcoesDaCampanha();
+  expect(within(menu).getByRole("menuitem", { name: label })).not.toHaveAttribute("aria-disabled");
 });
 
 it("blocks an open confirmation when the operator enters only an end hour", () => {
   render(<DetalheDaCampanha id="c1" />);
-  fireEvent.click(screen.getByRole("button", { name: "Iniciar envio" }));
+  fireEvent.click(within(abrirAcoesDaCampanha()).getByRole("menuitem", { name: "Iniciar envio" }));
+  // O modal esconde o resto da tela da árvore de acessibilidade; os campos do ritmo
+  // seguem montados atrás dele, então são lidos com `hidden: true`.
   const confirm = screen.getByRole("button", { name: "Confirmar" });
+  const salvarRitmo = () => screen.getByRole("button", { name: "Salvar ritmo", hidden: true });
   const end = screen.getByLabelText("Parar de enviar às (hora)");
   fireEvent.change(end, { target: { value: "18" } });
   expect(confirm).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Salvar ritmo" })).toBeDisabled();
+  expect(salvarRitmo()).toBeDisabled();
   const start = screen.getByLabelText("Enviar só a partir das (hora)");
   expect(start).toHaveAttribute("aria-invalid", "true");
   fireEvent.change(start, { target: { value: "15" } });
-  expect(screen.getByRole("button", { name: "Salvar ritmo" })).toBeEnabled();
+  expect(salvarRitmo()).toBeEnabled();
   expect(confirm).toBeDisabled();
   fireEvent.change(start, { target: { value: "" } });
   fireEvent.change(end, { target: { value: "" } });

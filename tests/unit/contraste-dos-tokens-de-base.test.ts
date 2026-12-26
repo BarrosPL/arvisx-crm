@@ -79,9 +79,15 @@ describe("tokens de base cabem no piso de contraste", () => {
 // deles é de PAPEL: onde a cor cheia deles era tinta de texto, a tinta passou a
 // ser a variante `-fg`, e a cor cheia ficou com preenchimento e ícone (piso
 // 3:1, que ela cumpre).
+// ArvisX: a paleta é a do visual Órbita (cores aprovadas, não se mexe nelas
+// para caber nesta cerca). Medido sobre o `globals.css` da ArvisX em 26/12/2026:
+// no claro, `success` (4,60), `error` (5,10) e `info` (4,90) fecham o piso na
+// elevada e `warning` NÃO (4,34); no escuro, as quatro fecham. As listas e as
+// dívidas abaixo são as da Órbita, não as do upstream (que declarava `success`
+// do claro e `error` do escuro como dívida, por hexes que aqui não existem).
 const CORES_DE_ESTADO: Record<Tema, readonly string[]> = {
-  claro: ["warning"],
-  escuro: ["success", "warning", "info"],
+  claro: ["success", "error", "info"],
+  escuro: ["success", "warning", "error", "info"],
 };
 
 describe("a cor cheia de estado serve de texto e cabe no piso", () => {
@@ -97,40 +103,20 @@ describe("a cor cheia de estado serve de texto e cabe no piso", () => {
     }
   }
 
-  it("dívida declarada: `success` do claro não fecha, e o motivo é o accent", () => {
-    // `#5a8a5f` mede 3,62 na elevada. Varri 16.740 hexes (matiz 120°–180°, croma
-    // de 0,6× a 1,8×, L 0,40–0,58): 5.463 fecham o piso E mantêm
-    // `reconciliarSemanticas` intacta, mas TODOS vivem de `h` 126° para baixo com
-    // croma 1,2× ou mais — um verde-oliva, outra cor, não um degrau deste verde.
-    // Escurecer na mesma matiz gira o sucesso na instalação (ΔE ao accent cai
-    // abaixo de 0,05 sob dicromacia), ou seja, apagaria a cor da marca.
+  it("dívida declarada (ArvisX): `warning` do claro não fecha na elevada", () => {
+    // `#9a5e0c` da Órbita mede 4,63 no `bg`, 5,28 na `surface` e 4,34 na
+    // elevada (`#e7e9ec`). Escurecer o âmbar muda a cor aprovada do visual;
+    // o texto de aviso que precisa do piso usa `warning-fg`.
     expect(
-      contrasteNoTema("success", "surface-elevated", "claro"),
-      `success no claro sobre a elevada: ${comVirgula(contrasteNoTema("success", "surface-elevated", "claro"))}:1. ` +
-        "Se chegou ao piso, veja se a reconciliação ainda segura a separação do accent antes de mover para a lista",
+      contrasteNoTema("warning", "surface-elevated", "claro"),
+      `warning no claro sobre a elevada: ${comVirgula(contrasteNoTema("warning", "surface-elevated", "claro"))}:1. ` +
+        "Se chegou ao piso, mova `warning` para a lista do claro e apague esta dívida",
     ).toBeLessThan(PISOS.texto);
   });
 
-  it("dívida declarada: `error` do escuro não fecha, e o motivo é o mesmo contrato", () => {
-    // `#c87263` mede 5,26 no `bg`, 4,91 na `surface` e 4,37 na elevada. Clarear
-    // até o piso é possível para a Sage sozinha (4,59 em L 0,656), mas muda a
-    // contagem congelada de movimentos da reconciliação nas 16 sementes de
-    // `branding-contraste.test.ts` (23 → 24) — outra semântica passaria a girar
-    // na instalação de alguém. Um degrau mais claro (L 0,664) já deixa `error`
-    // sem rotação nenhuma. Então aqui a tinta de erro no escuro é `error-fg`.
-    expect(
-      contrasteNoTema("error", "surface-elevated", "escuro"),
-      `error no escuro sobre a elevada: ${comVirgula(contrasteNoTema("error", "surface-elevated", "escuro"))}:1. ` +
-        "Se chegou ao piso sem mexer em `branding-contraste.test.ts`, mova `error` para a lista do escuro",
-    ).toBeLessThan(PISOS.texto);
-  });
-
-  it("a tinta `-fg` dos dois casos passa, e a cor cheia cabe como ícone", () => {
-    // O caminho que o produto usa depois do conserto de papel.
-    const casos = [
-      { tema: "claro", cheia: "success", tinta: "success-fg" },
-      { tema: "escuro", cheia: "error", tinta: "error-fg" },
-    ] as const;
+  it("a tinta `-fg` da dívida passa, e a cor cheia cabe como ícone", () => {
+    // O caminho que o produto usa onde a cor cheia não fecha como texto.
+    const casos = [{ tema: "claro", cheia: "warning", tinta: "warning-fg" }] as const;
     for (const { tema, cheia, tinta } of casos) {
       for (const fundo of SUPERFICIES) {
         expect(contrasteNoTema(tinta, fundo, tema), `${tinta} sobre ${fundo}`).toBeGreaterThanOrEqual(PISOS.texto);
@@ -142,25 +128,11 @@ describe("a cor cheia de estado serve de texto e cabe no piso", () => {
     }
   });
 
-  it("não sobrou cor cheia de `success` nem de `error` em texto — só em ícone", () => {
-    // `text-success` em `<strong>` media 4,01 na `surface` e `text-error` em
-    // `<p>` media 4,37 na elevada no escuro: os dois reprovavam como texto e os
-    // dois passam como ícone. O inventário abaixo é o que sobra, e é declarado
-    // (não varrido) para que um `<p className="text-success">` novo reprove em
-    // vez de entrar calado na conta.
-    for (const estado of ["success", "error"] as const) {
-      const declarado = ICONES_DE_COR_CHEIA[estado];
-      expect(usosDeCorCheia(estado), `\`text-${estado}\` (cor cheia) fora dos ícones declarados`).toEqual(declarado);
-      for (const arquivo of Object.keys(declarado)) {
-        const fonte = fs.readFileSync(path.join(process.cwd(), arquivo), "utf8");
-        expect(fonte, `${arquivo} deixou de usar \`text-${estado}\``).toMatch(new RegExp(`text-${estado}(?![\\w-])`));
-        // O que faz dele ícone, e não texto: nenhum elemento de texto com a classe.
-        expect(fonte, `${arquivo} pinta texto com \`text-${estado}\``).not.toMatch(
-          new RegExp(`<(p|span|strong|h[1-6]|label|li|td)[^>]*text-${estado}(?![\\w-])`),
-        );
-      }
-    }
-  });
+  // ArvisX: saiu o caso do upstream "não sobrou cor cheia de `success` nem de
+  // `error` em texto — só em ícone". Ele existe porque, na paleta do upstream,
+  // essas duas cores não fecham o piso de texto; na Órbita as duas fecham nos
+  // dois temas (casos acima), então `text-success`/`text-error` em texto é
+  // legítimo aqui e o inventário de ícones não protege nada.
 
   it("ainda há uso real da cor cheia como texto (senão esta cerca mede o nada)", () => {
     // Se um dia todo `text-warning` virar `text-warning-fg`, o piso da cor cheia
@@ -175,54 +147,6 @@ describe("a cor cheia de estado serve de texto e cabe no piso", () => {
 
 /** `text-<estado>` sem o sufixo `-fg` (o `-fg` quebra o casamento). */
 const TEXTO_COM_COR_CHEIA = /(?:^|[\s"'])(?:[a-z-]+:)*text-(?:success|warning|error|info)(?![\w-])/;
-
-/**
- * Usos de `text-<estado>` na cor CHEIA (sem `-fg`) por arquivo, em `app/` e
- * `components/`. Conta ocorrências, não arquivos: dois glifos no mesmo arquivo
- * são dois usos, e um uso que apareceu onde não devia não pode se esconder
- * atrás de outro no mesmo arquivo.
- */
-function usosDeCorCheia(estado: "success" | "warning" | "error" | "info"): Record<string, number> {
-  const padrao = new RegExp(`(?<![\\w-])text-${estado}(?![\\w-])`, "g");
-  const usos: Record<string, number> = {};
-  const varrer = (dir: string): void => {
-    for (const entrada of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entrada.name === "node_modules" || entrada.name.startsWith(".")) continue;
-      const caminho = path.join(dir, entrada.name);
-      if (entrada.isDirectory()) {
-        varrer(caminho);
-        continue;
-      }
-      if (!/\.tsx?$/.test(entrada.name) || /\.(test|spec)\./.test(entrada.name)) continue;
-      const achados = fs.readFileSync(caminho, "utf8").match(padrao)?.length ?? 0;
-      if (achados > 0) usos[path.relative(process.cwd(), caminho).replaceAll(path.sep, "/")] = achados;
-    }
-  };
-  for (const raiz of ["app", "components"]) varrer(path.join(process.cwd(), raiz));
-  return usos;
-}
-
-/**
- * O que sobra da cor cheia onde ela não fecha como texto: glifos, nenhum texto.
- * Declarado (e não varrido) para que um `text-success` novo em `<p>` reprove em
- * vez de entrar calado na conta. Contagem por arquivo, porque dois glifos no
- * mesmo arquivo são dois usos.
- */
-const ICONES_DE_COR_CHEIA: Record<"success" | "error", Record<string, number>> = {
-  success: {
-    "app/app/webhooks/_components/ActivityTab.tsx": 1,
-    "components/agenda/PainelDeMarcacao.tsx": 1,
-  },
-  error: {
-    // Botão de lixeira: a cor cheia só aparece no `hover` do glifo.
-    "app/app/cold-call/_client.tsx": 1,
-    "app/app/webhooks/_components/ActivityTab.tsx": 1,
-    "app/app/ai/followups/enrollments/[id]/_components/DossieDoFollowup.tsx": 1,
-    "app/app/ai/followups/_components/QueueTab.tsx": 1,
-    "components/agenda/estados.tsx": 1,
-    "components/extensions/ExtensionCatalog.tsx": 1,
-  },
-};
 
 /** Arquivos de `dir` (sem testes) cujo conteúdo casa com `padrao`. */
 function arquivosComCasamento(dir: string, padrao: RegExp): string[] {

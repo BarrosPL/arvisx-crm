@@ -142,6 +142,7 @@ export function ContatosNovosPanel({ janela }: Props) {
           {t("Contatos novos")} · {relatorio.total}
         </>
       }
+      subtitulo={conversao ? t("Conversão por anúncio e campanha") : undefined}
     >
       {relatorio.total === 0 ? (
         <p className="text-sm text-muted-foreground">{t("Nenhum contato novo no período.")}</p>

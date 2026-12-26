@@ -4,7 +4,7 @@
  * pessoa consegue fazer: este arquivo guarda os nomes dos campos, a ligação
  * rótulo-controle, o aceite dos termos, os radios e o rodapé de ações.
  */
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
@@ -87,13 +87,14 @@ describe("welcome: formulário migrado para Field", () => {
     expect(screen.getByRole("button", { name: "Continuar" })).toBeEnabled();
   });
 
-  it("a primária do rodapé é type=submit e está no rodapé comum", () => {
-    render(<WelcomeForm orgId={ORG} defaultOrgName="Empresa A" />);
-    const rodape = screen.getByTestId("onboarding-acoes");
-    expect(within(rodape).getByRole("button", { name: "Continuar" })).toHaveAttribute(
-      "type",
-      "submit",
-    );
+  // ArvisX: o boas-vindas segue o protótipo (campos num cartão e, fora dele, a
+  // linha do "Continuar"), sem o rodapé comum `OnboardingActions` do upstream.
+  // Fica a intenção que importa: a primária é o submit do formulário.
+  it("a primária do rodapé é type=submit", () => {
+    const { container } = render(<WelcomeForm orgId={ORG} defaultOrgName="Empresa A" />);
+    const continuar = screen.getByRole("button", { name: "Continuar" });
+    expect(continuar).toHaveAttribute("type", "submit");
+    expect(container.querySelector("form")).toContainElement(continuar);
   });
 
   it("mantém os links dos termos e da política", () => {
@@ -149,13 +150,16 @@ describe("setup-ai: formulário migrado para Field e Radio", () => {
     expect(fd.get("name")).toBe("Atendente IA");
   });
 
+  // ArvisX: o rodapé do passo segue o protótipo (Voltar à esquerda; Pular e
+  // Criar e continuar à direita), sem o `OnboardingActions` do upstream. A
+  // intenção continua: Pular (button) antes de Criar e continuar (submit) no DOM.
   it("rodapé: Pular (button) vem antes de Criar e continuar (submit) no DOM", () => {
     render(<SetupAiForm {...props} />);
-    const rodape = screen.getByTestId("onboarding-acoes");
-    const botoes = within(rodape).getAllByRole("button");
-    expect(botoes.map((b) => b.textContent)).toEqual(["Pular", "Criar e continuar"]);
-    expect(botoes[0]).toHaveAttribute("type", "button");
-    expect(botoes[1]).toHaveAttribute("type", "submit");
+    const pular = screen.getByRole("button", { name: "Pular" });
+    const criar = screen.getByRole("button", { name: "Criar e continuar" });
+    expect(pular.compareDocumentPosition(criar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(pular).toHaveAttribute("type", "button");
+    expect(criar).toHaveAttribute("type", "submit");
   });
 
   it("Pular chama skipAi e não envia o formulário", async () => {

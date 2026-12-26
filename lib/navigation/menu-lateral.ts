@@ -21,6 +21,7 @@ import { NAV_CATALOG, NAV_GROUPS, type NavGroup, type NavGroupId } from "./catal
 import { destinosDaInterface, type InterfaceSettings } from "./interface";
 import {
   GRUPO_DOS_MODULOS,
+  destinosDasFerramentasExternas,
   destinosDosModulosConectados,
   type ModuloConectadoNoMenu,
 } from "./registry";
@@ -94,6 +95,12 @@ export interface ItemDoMenu {
    * `/app/pipelines/<id>`, e quem acende é "Funis").
    */
   tambemEm?: readonly string[];
+  /**
+   * Ferramenta externa configurada pela empresa (upstream #6197): o rótulo é
+   * DADO da empresa (não passa por `t()`); `link` abre em nova aba com `<a>`,
+   * `iframe` é a rota interna `/app/ferramenta/<slug>`.
+   */
+  ferramenta?: "link" | "iframe";
 }
 
 /** O item acende na tela atual? Devolve o tamanho do trecho que casou (0 = não). */
@@ -246,12 +253,26 @@ export function menuLateral(
     if (items.length === 0 && !hubVisivel) continue;
     grupos.push({ group: hubVisivel ? g.group : { id: g.group.id, label: g.group.label }, items });
   }
-  const modulosNoMenu = destinosDosModulosConectados(modulosConectados);
+  // Módulos conectados e, no MESMO grupo gerado, as ferramentas externas da
+  // empresa (upstream #6197), já filtradas pelo papel mínimo de cada uma.
+  const modulosNoMenu: ItemDoMenu[] = [
+    ...destinosDosModulosConectados(modulosConectados).map((d) => ({
+      href: d.href,
+      label: d.label,
+      icone: "puzzle" as const,
+    })),
+    ...destinosDasFerramentasExternas(settings, isPlatformAdmin, role).map((d) => ({
+      href: d.href,
+      label: d.label,
+      icone: "layers" as const,
+      ferramenta: d.externo ? ("link" as const) : ("iframe" as const),
+    })),
+  ];
   if (modulosNoMenu.length > 0) {
     const antes = ["analise", "organizacao"].map((id) => grupos.findIndex((g) => g.group.id === id)).find((i) => i >= 0);
     grupos.splice(antes ?? grupos.length, 0, {
       group: GRUPO_DOS_MODULOS,
-      items: modulosNoMenu.map((d) => ({ href: d.href, label: d.label, icone: "puzzle" as const })),
+      items: modulosNoMenu,
     });
   }
   return grupos;

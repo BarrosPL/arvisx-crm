@@ -245,19 +245,21 @@ function montar({
   podeMarcar = true,
   tipos = TIPOS,
   agendaExterna = null,
+  modo,
 }: {
   pessoas?: Pessoa[];
   agendamentos?: Agendamento[];
   podeMarcar?: boolean;
   tipos?: TipoDaTela[];
   agendaExterna?: AgendaExterna | null;
+  modo?: "agenda" | "historico";
 } = {}) {
   estado.pessoas = pessoas.map((p) => ({ id: p.id, nome: p.nome, trilha: p.trilha }));
   estado.vivos = agendamentos;
   const cliente = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  return render(arvore(cliente, agendamentos, podeMarcar, tipos, agendaExterna));
+  return render(arvore(cliente, agendamentos, podeMarcar, tipos, agendaExterna, modo));
 }
 
 function arvore(
@@ -266,6 +268,7 @@ function arvore(
   podeMarcar: boolean,
   tipos: TipoDaTela[] = TIPOS,
   agendaExterna: AgendaExterna | null = null,
+  modo?: "agenda" | "historico",
 ) {
   return (
     <QueryClientProvider client={cliente}>
@@ -280,6 +283,7 @@ function arvore(
         agendamentosIniciais={agendamentos}
         podeMarcar={podeMarcar}
         agendaExterna={agendaExterna}
+        modo={modo}
       />
     </QueryClientProvider>
   );
@@ -297,7 +301,9 @@ it("o painel aberto pelo histórico orienta para o Feegow sem consultar vagas lo
     comeca: new Date(Date.now() + 86_400_000).toISOString(),
     termina: new Date(Date.now() + 86_400_000 + 1_800_000).toISOString(),
   };
-  montar({ agendamentos: [consultaFicticia], podeMarcar: false, agendaExterna: "feegow" });
+  // ArvisX: o Histórico (onde mora o Remarcar) tem página própria, fiel ao protótipo
+  // (/app/agenda/historico); aqui ele é montado no modo "historico".
+  montar({ agendamentos: [consultaFicticia], podeMarcar: false, agendaExterna: "feegow", modo: "historico" });
 
   await userEvent.click(screen.getByRole("button", { name: "Remarcar" }));
 

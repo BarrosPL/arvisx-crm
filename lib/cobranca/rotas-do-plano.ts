@@ -72,6 +72,10 @@ export const PAGINAS_COM_DESTINO: Readonly<Record<string, NavDestinationId>> = {
   // `#/automacoes/followups`) mostra as MESMAS telas de Webhooks e Follow-ups.
   "/app/automacoes": "/app/webhooks",
   "/app/automacoes/followups": "/app/ai/followups",
+  // A ferramenta externa em iframe (`/app/ferramenta/<slug>`, upstream #6197) é
+  // um item de menu que a própria empresa configura em Organização › Interface
+  // (`/app/settings/tenant`, porta essencial: vale em todo plano).
+  "/app/ferramenta": "/app/settings/tenant",
 };
 
 export type ClasseDaPagina =
@@ -261,6 +265,7 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
   "/api/v1/pacotes-de-ramo": LIVRE, // Modelos prontos: valem em todo plano (decisão do dono); portas no onboarding, no Vix e em Organização
   "/api/v1/people": "/app/people",
   "/api/v1/phone-numbers": LIVRE, // Conexões
+  "/api/v1/profile": LIVRE, // foto do perfil da própria pessoa (conta): casca e Minha conta
   "/api/v1/pipelines": LIVRE, // Funis e Inbox
   "/api/v1/plataformas-de-anuncio": "/app/settings/conversoes",
   "/api/v1/products": "/app/products",
