@@ -55,7 +55,7 @@ export const TOOLS_FINANCEIRO = declararTools([
     category: "write",
     rotulo: "Registrar uma conta a pagar ou a receber",
     explicacao:
-      "Cria um lançamento no financeiro, na moeda da empresa. Depois de marcado como pago ele não muda mais; para desfazer, só com estorno.",
+      "Cria um lançamento no financeiro, na moeda da conta escolhida (uma conta em euro lança em euro). Depois de marcado como pago ele não muda mais; para desfazer, só com estorno.",
     oQueToca: "Financeiro",
     risco: "atencao",
     pacotes: ["organizar"],
@@ -78,6 +78,28 @@ export const TOOLS_FINANCEIRO = declararTools([
     rotulo: "Estornar um pagamento",
     explicacao:
       "Registra um lançamento contrário a um pagamento já feito, que volta o saldo ao que era. O lançamento original continua no histórico.",
+    oQueToca: "Financeiro",
+    risco: "atencao",
+    pacotes: ["organizar"],
+    manual: true,
+  },
+  {
+    name: "financeiro_editar_pendente",
+    category: "write",
+    rotulo: "Corrigir o vencimento de uma conta em aberto",
+    explicacao:
+      "Muda o vencimento ou a descrição de um lançamento que ainda não foi pago. Pago não muda.",
+    oQueToca: "Financeiro",
+    risco: "atencao",
+    pacotes: ["organizar"],
+    manual: true,
+  },
+  {
+    name: "financeiro_cancelar",
+    category: "write",
+    rotulo: "Cancelar uma conta em aberto",
+    explicacao:
+      "Tira um lançamento que ainda não foi pago; o registro de auditoria guarda que ele existiu. Pago só se desfaz com estorno.",
     oQueToca: "Financeiro",
     risco: "atencao",
     pacotes: ["organizar"],

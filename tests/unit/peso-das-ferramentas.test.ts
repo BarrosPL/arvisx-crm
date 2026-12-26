@@ -45,6 +45,8 @@ const FEEGOW = "módulo opcional Feegow (#4783), medido no catálogo com o módu
 /** Módulo opcional `hotelaria` (T8 do plano da hotelaria): só entram com o módulo instalado E a empresa tendo ligado. */
 const FINANCEIRO =
   "ferramentas do financeiro no MCP (spec Financeiro item 4, 24/12/2026), medidas na criação; ids e datas como string validada no handler (sem `.uuid()`, que pesa ~100 cada)";
+const FINANCEIRO_MOEDA =
+  "financeiro em várias moedas (migration 9854, 25/12/2026): moeda, parcela n de m, referência de origem e data de pagamento; descrições curtas de propósito, medidas na mudança";
 const HOTELARIA = "módulo hotelaria, fora do catálogo de quem não instalou ou não ligou (medida na criação, 2026-12-11)";
 /** Editar os assistentes de IA pelo ChatGPT: só admin, nunca montadas no turno do agente. */
 const EDITAR_ASSISTENTES = "editar assistentes (só admin, por aplicativo conectado); nunca montada no turno do agente";
@@ -254,12 +256,14 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "schedule_followup (com negócio)": { tokens: 314, motivo: BASE },
   "crm_hotelaria_reservas_do_hospede": { tokens: 272, motivo: HOTELARIA },
   "crm_hotelaria_disponibilidade": { tokens: 357, motivo: HOTELARIA },
-  "financeiro_contas_e_categorias": { tokens: 130, motivo: FINANCEIRO },
+  "financeiro_contas_e_categorias": { tokens: 136, motivo: FINANCEIRO_MOEDA },
   "financeiro_resumo": { tokens: 166, motivo: FINANCEIRO },
-  "financeiro_listar_lancamentos": { tokens: 320, motivo: FINANCEIRO },
-  "financeiro_lancar": { tokens: 443, motivo: FINANCEIRO },
-  "financeiro_dar_baixa": { tokens: 252, motivo: FINANCEIRO },
+  "financeiro_listar_lancamentos": { tokens: 343, motivo: FINANCEIRO_MOEDA },
+  "financeiro_lancar": { tokens: 640, motivo: FINANCEIRO_MOEDA },
+  "financeiro_dar_baixa": { tokens: 280, motivo: FINANCEIRO_MOEDA },
   "financeiro_estornar": { tokens: 193, motivo: FINANCEIRO },
+  "financeiro_editar_pendente": { tokens: 165, motivo: FINANCEIRO_MOEDA },
+  "financeiro_cancelar": { tokens: 166, motivo: FINANCEIRO_MOEDA },
   "crm_amigo_attendance_cancel": { tokens: 312, motivo: AMIGO },
   "crm_amigo_attendance_create": { tokens: 460, motivo: AMIGO },
   "crm_amigo_attendance_reschedule": { tokens: 595, motivo: AMIGO },
@@ -421,7 +425,8 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // MEDIDO, pede a mesma remedição: o upstream subiu o seu teto de 55808 para 56469
 // (+541 de `crm_get_funnel_report`; +94, +15 e +0 na mesma ferramenta; +11 da
 // descrição de `crm_save_org_memory`). Estimativa: 61926 = 61265 + 661.
-const TETO_TOTAL = 61926;
+// + main (26/12/2026): +585 do financeiro em várias moedas (migration 9854).
+const TETO_TOTAL = 62511;
 
 const VARIANTE = "schedule_followup (com negócio)";
 
