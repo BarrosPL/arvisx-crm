@@ -101,16 +101,9 @@ describe("suporte no fim da instalação (ArvisX)", () => {
   // trava fala com o suporte da ArvisX (SUPORTE_ARVISX no install.sh e no comecar.sh).
   it("quem travou recebe o suporte da ArvisX, nunca a comunidade do upstream", () => {
     const travados = [
-      trecho(install, "cat <<SEM_CADEADO", "
-SEM_CADEADO
-"),
-      trecho(install, "cat <<INCOMPLETO", "
-INCOMPLETO
-"),
-      trecho(comecar, "cat <<FIM
-  ─── Quando travar", "
-FIM
-"),
+      trecho(install, "cat <<SEM_CADEADO", "\nSEM_CADEADO\n"),
+      trecho(install, "cat <<INCOMPLETO", "\nINCOMPLETO\n"),
+      trecho(comecar, "cat <<FIM\n  ─── Quando travar", "\nFIM\n"),
     ];
     for (const bloco of travados) {
       expect(bloco).toContain("${SUPORTE_ARVISX}");
