@@ -28099,7 +28099,6 @@ export const DICIONARIO: Traducoes = {
   "Categoria do motivo de perda": { es: "Categoría del motivo de pérdida" },
   "ganho em": { es: "ganado en" },
   "com próximo passo atrasado": { es: "con próximo paso atrasado" },
-  "pessoa": { es: "persona" },
   "nova esta semana": { es: "nueva esta semana" },
   "novas esta semana": { es: "nuevas esta semana" },
   "Mais ações de contatos": { es: "Más acciones de contactos" },
