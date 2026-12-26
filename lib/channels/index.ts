@@ -50,6 +50,7 @@ export function provedoresQueConferemNumero(): ProviderDeMensagem[] {
 }
 
 export {
+  canalSoEnviaTexto,
   capabilitiesOf,
   CHANNEL_CAPABILITIES,
   DEFAULT_CHANNEL_PROVIDER,

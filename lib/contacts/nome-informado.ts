@@ -3,6 +3,8 @@ import type { Queryable, JobRow } from '@/lib/agent-engine/queue/queue';
 import type { ServiceBoundary } from '@/lib/atendimento/fronteira';
 import type { McpContext } from '@/lib/mcp/types';
 
+import { NOME_DO_VISITANTE } from './nome-provisorio';
+
 const PARTICULAS = new Set(['da', 'das', 'de', 'do', 'dos', 'e']);
 function normalizar(texto: string): string {
   return texto.normalize('NFC').trim().replace(/\s+/gu, ' ');
@@ -80,10 +82,25 @@ const LER = `select m.body, c.name
    and c.is_merged_into is null
    and o.settings->'crm'->'nome_informado_no_atendimento'='true'::jsonb`;
 
-// Nome vazio + mensagem/revisão iguais protegem edição humana e replay.
+/**
+ * A ficha conta como SEM NOME quando o nome está vazio ou é o provisório do
+ * chat no site (`NOME_DO_VISITANTE`) — e só ele. "Visitante do site" contava
+ * como nome existente, e a ficha de quem disse o nome pelo chat nunca mudava
+ * (teste da conta modelo, 24/12/2026). Nome de gente continua intocável.
+ */
+export function fichaSemNome(nome: string | null | undefined): boolean {
+  const atual = nome?.trim() ?? '';
+  return atual === '' || atual === NOME_DO_VISITANTE;
+}
+
+// Nome vazio (ou o provisório, $8) + mensagem/revisão iguais protegem edição
+// humana e replay. O rótulo de exibição e o título do negócio aberto que
+// carregavam o provisório trocam junto — exatamente iguais a ele, nada mais.
 // Auditoria no mesmo statement: falha de auditoria também reverte o UPDATE.
 const GRAVAR = `with aplicado as (
- update contacts c set name=$6, updated_at=now()
+ update contacts c set name=$6,
+   display_name=case when c.display_name=$8 then $6 else c.display_name end,
+   updated_at=now()
  from conversations cv, messages m, organizations o
  where c.organization_id=$1 and c.id=$2 and cv.id=$3 and m.id=$4
    and cv.organization_id=c.organization_id and cv.contact_id=c.id
@@ -93,9 +110,14 @@ const GRAVAR = `with aplicado as (
    and cv.assigned_to_user_id is null and (cv.bot_silenced_until is null or cv.bot_silenced_until<=now())
    and cv.status not in ('closed','archived','resolved')
    and not c.is_anonymized and not c.is_personal and not c.is_blocked and not c.force_human
-   and c.is_merged_into is null and nullif(btrim(c.name),'') is null
+   and c.is_merged_into is null and (nullif(btrim(c.name),'') is null or btrim(c.name)=$8)
    and o.settings->'crm'->'nome_informado_no_atendimento'='true'::jsonb
  returning c.id, c.name
+), negocios as (
+ update crm_leads l set title=$6
+ from aplicado a
+ where l.organization_id=$1 and l.contact_id=a.id and l.status='open' and l.title=$8
+ returning l.id
 ), registro as (
  insert into api_audit_log (organization_id, action, resource_type, resource_id, bypassed_rls, metadata)
  select $1, 'contact.field_auto_applied', 'contact', id, true,
@@ -115,8 +137,8 @@ export async function registrarNomeInformado(
   if (!origem || typeof origem.body !== 'string') return { aplicado: false };
   const proposta = { aplicado: false as const, textoOriginal: origem.body };
   const nome = nomeCorrespondeAMensagem(valorSelecionadoPelaTool, origem.body);
-  if (!nome || origem.name?.trim()) return proposta;
+  if (!nome || !fichaSemNome(origem.name)) return proposta;
   await antesDeGravar();
-  const gravado = await db.query<{ id: string; name: string }>(GRAVAR, [...parametros, nome, origem.body]);
+  const gravado = await db.query<{ id: string; name: string }>(GRAVAR, [...parametros, nome, origem.body, NOME_DO_VISITANTE]);
   return gravado.rows[0] ? { aplicado: true, nome: gravado.rows[0].name } : proposta;
 }

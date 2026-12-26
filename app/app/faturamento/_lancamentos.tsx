@@ -28,7 +28,10 @@ import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { diaDeHojeLocal } from "@/lib/ai/pacing-knobs";
 import { diaMesAno } from "@/lib/i18n/datas";
+import type { VinculoFinanceiro } from "@/lib/financeiro/resumo-do-vinculo";
 import { formatCents, parseReaisToCents } from "@/lib/money";
+
+import { useVinculoInicial, VinculoDoLancamento, type ContatoEscolhido } from "./_vinculo-do-lancamento";
 
 export type Lancamento = {
   id: string;
@@ -44,7 +47,8 @@ export type Lancamento = {
   origin: string;
 };
 
-export type Conta = { id: string; name: string };
+/** A conta do catálogo. `currency` é a moeda dela (migration 9854): o lançamento nasce nela. */
+export type Conta = { id: string; name: string; currency?: string };
 
 /**
  * O dia de HOJE no calendário de quem usa a tela (#2935) — a data que o campo
@@ -56,7 +60,10 @@ export const hoje = () => diaDeHojeLocal();
 /**
  * O "Novo lançamento" do protótipo (`#/faturamento`): abre pelo "Lançar" do
  * cabeçalho. Tipo (Entrada/Saída), Descrição, Valor, Vencimento e Já pago,
- * como lá; a Conta continua, porque o lançamento não nasce sem ela.
+ * como lá; a Conta continua, porque o lançamento não nasce sem ela. Cliente e
+ * Negócio são opcionais: com eles o lançamento aparece no bloco "Financeiro"
+ * da ficha. Aberto com o Faturamento filtrado, já vem com o cliente/negócio do
+ * filtro.
  */
 export function NovoLancamento({
   aberto,
@@ -64,6 +71,7 @@ export function NovoLancamento({
   contas,
   moeda,
   onCriar,
+  vinculo = null,
 }: {
   aberto: boolean;
   onAbertoChange: (aberto: boolean) => void;
@@ -76,6 +84,8 @@ export function NovoLancamento({
    */
   moeda: string;
   onCriar: (corpo: Record<string, unknown>) => void;
+  /** O filtro da URL do Faturamento: o cliente ou o negócio que já vem escolhido. */
+  vinculo?: VinculoFinanceiro | null;
 }) {
   const t = useT();
   const [descricao, setDescricao] = useState("");
@@ -84,12 +94,25 @@ export function NovoLancamento({
   const [contaId, setContaId] = useState("");
   const [data, setData] = useState(hoje);
   const [jaPago, setJaPago] = useState(true);
+  // `undefined` = ainda não mexido: vale o que o filtro da URL trouxe.
+  const [contatoEscolhido, setContato] = useState<ContatoEscolhido | null | undefined>(undefined);
+  const [negocioEscolhido, setNegocio] = useState<string | undefined>(undefined);
+  const inicial = useVinculoInicial(vinculo, aberto);
+  const contato = contatoEscolhido === undefined ? inicial.contato : contatoEscolhido;
+  const negocioId = negocioEscolhido ?? inicial.negocioId;
 
   // Digitado na moeda da organização, viram centavos aqui (#3367): em dólar
   // `1,300` é mil e trezentos, e em real continua um e trinta. `parseReaisToCents`
   // devolve null no que não é dinheiro, e o botão fica desabilitado — em vez de
   // mandar NaN para uma rota que escreve no extrato.
-  const cents = parseReaisToCents(valor, moeda);
+  //
+  // Migration 9854: o lançamento nasce na moeda da CONTA. Escolhida a conta, o
+  // valor é lido na moeda dela (um banco em EUR lê `1.300,00` em euro); antes de
+  // escolher, na moeda da organização.
+  const contaEscolhida = contas.find((c) => c.id === contaId);
+  const moedaDoValor = contaEscolhida?.currency ?? moeda;
+  const variasMoedas = new Set(contas.map((c) => c.currency ?? moeda)).size > 1;
+  const cents = parseReaisToCents(valor, moedaDoValor);
   const pode = descricao.trim().length > 0 && cents !== null && contaId !== "";
   const campo = "h-10 w-full rounded-sm border border-border-control bg-surface px-3 text-sm text-text";
   const rotulo = "flex flex-col gap-1.5 text-sm font-semibold text-text";
@@ -113,9 +136,14 @@ export function NovoLancamento({
               description: descricao.trim(),
               entry_date: data,
               status: jaPago ? "paid" : "pending",
+              currency: moedaDoValor,
+              ...(contato ? { contact_id: contato.id } : {}),
+              ...(negocioId ? { crm_lead_id: negocioId } : {}),
             });
             setDescricao("");
             setValor("");
+            setContato(undefined);
+            setNegocio(undefined);
             onAbertoChange(false);
           }}
         >
@@ -148,7 +176,7 @@ export function NovoLancamento({
           </label>
 
           <label className={rotulo}>
-            {t("Valor")}
+            {variasMoedas ? `${t("Valor")} (${moedaDoValor})` : t("Valor")}
             <input
               value={valor}
               inputMode="decimal"
@@ -170,6 +198,15 @@ export function NovoLancamento({
             />
           </label>
 
+          <VinculoDoLancamento
+            contato={contato}
+            negocioId={negocioId}
+            onContato={setContato}
+            onNegocio={setNegocio}
+            classeDoCampo={campo}
+            classeDoRotulo={rotulo}
+          />
+
           <label className={`${rotulo} sm:col-span-2`}>
             {t("Conta")}
             <select
@@ -181,7 +218,7 @@ export function NovoLancamento({
               <option value="">{t("Escolha")}</option>
               {contas.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name}
+                  {variasMoedas ? `${c.name} · ${c.currency ?? moeda}` : c.name}
                 </option>
               ))}
             </select>
