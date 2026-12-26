@@ -87,6 +87,8 @@ const INVENTARIO: readonly Declarada[] = [
   { funcao: "criarLancamento", origem: "lib/financeiro/lancamentos.ts", classe: "dual" },
   { funcao: "criarRascunho", origem: "lib/inbox/rascunho-sugerido.ts", classe: "dual" },
   { funcao: "darBaixa", origem: "lib/financeiro/lancamentos.ts", classe: "dual" },
+  { funcao: "cancelarLancamento", origem: "lib/financeiro/lancamentos.ts", classe: "dual" },
+  { funcao: "editarPendente", origem: "lib/financeiro/lancamentos.ts", classe: "dual" },
   { funcao: "emitLeadActivity", origem: "lib/leads/activity-emitter.ts", classe: "dual" },
   { funcao: "encerraDemanda", origem: "lib/leads/encerramento.ts", classe: "dual" },
   { funcao: "encontrarContatoPorTelefone", origem: "lib/channels/contato-por-telefone.ts", classe: "dual" },
