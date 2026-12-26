@@ -89,6 +89,12 @@ const DO_PROTOTIPO: ReadonlyArray<{ titulo: string; itens: ReadonlyArray<ItemDas
           frase: "Plano, faturas e forma de pagamento",
         },
         {
+          href: "/app/settings/relatorio-mensal",
+          label: "Envio do relatório mensal",
+          icone: "chart",
+          frase: "Quem recebe o resultado do mês",
+        },
+        {
           href: "/app/settings/recursos",
           label: "Recursos opcionais",
           icone: "puzzle",

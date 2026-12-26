@@ -22,7 +22,7 @@ export const ESSENCIAL = [
   "/app/lgpd/requests", // Organização › LGPD (obrigação legal: nunca fica de fora)
 ] as const;
 
-/** STANDARD — mais 27: automatizar com IA e organizar a operação (total 40). A página do Vix vale em todo plano (fora do seletor). */
+/** STANDARD — mais 29: automatizar com IA e organizar a operação (total 42). A página do Vix vale em todo plano (fora do seletor). */
 export const STANDARD_A_MAIS = [
   "/app/radar", // Atendimento › Radar
   "/app/companies", // CRM › Empresas
@@ -51,9 +51,11 @@ export const STANDARD_A_MAIS = [
   "/app/settings/followup-por-etapa", // Organização › Follow-up por etapa (automatizar)
   "/app/settings/materiais", // Organização › Materiais da empresa (o que a IA envia)
   "/app/settings/modulos", // Organização › Módulos desta empresa (veio na 1.145, junto de Recursos opcionais)
+  "/app/relatorio-mensal", // Análise › Relatório mensal (o resultado do mês da IA e da equipe; ao lado dos Relatórios do dia)
+  "/app/settings/relatorio-mensal", // Organização › Envio do relatório mensal (configura a tela acima)
 ] as const;
 
-/** PREMIUM — mais 45: vender, prospectar, medir, integrar e IA avançada (total 85). */
+/** PREMIUM — mais 45: vender, prospectar, medir, integrar e IA avançada (total 87). */
 export const PREMIUM_A_MAIS = [
   // Vender
   "/app/proposals", // CRM › Propostas

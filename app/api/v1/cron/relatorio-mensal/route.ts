@@ -103,29 +103,30 @@ async function handle(req: NextRequest): Promise<Response> {
         moeda: org.currency?.trim() || MOEDA_PADRAO,
       });
       const r = await gravarRelatorioMensal(admin, { orgId: org.id, conteudo, geradoPor: "cron", substituir: false });
-      if (!r.gravou || !r.id) {
+      // Só quem gravou envia e audita: gravar é o efeito (a linha única do mês).
+      if (r.gravou && r.id) {
+        gerados += 1;
+        const entrega = await enviarRelatorioMensal(admin, {
+          orgId: org.id,
+          idioma: normalizarIdioma(org.locale),
+          relatorioId: r.id,
+          conteudo,
+          config,
+        });
+        contar(entrega.erro ? "gerado_com_falha_no_envio" : "gerado");
+        void audit({
+          action: "relatorio_mensal.gerado",
+          organizationId: org.id,
+          actorUserId: null,
+          bypassedRls: true,
+          resourceType: "relatorio_mensal",
+          resourceId: r.id,
+          requestId,
+          metadata: { mes, gerado_por: "cron", emails: entrega.emails, whatsapp: entrega.whatsapp, erro: entrega.erro },
+        });
+      } else {
         contar("ja_gravado_por_outra_rodada");
-        continue;
       }
-      gerados += 1;
-      const entrega = await enviarRelatorioMensal(admin, {
-        orgId: org.id,
-        idioma: normalizarIdioma(org.locale),
-        relatorioId: r.id,
-        conteudo,
-        config,
-      });
-      contar(entrega.erro ? "gerado_com_falha_no_envio" : "gerado");
-      void audit({
-        action: "relatorio_mensal.gerado",
-        organizationId: org.id,
-        actorUserId: null,
-        bypassedRls: true,
-        resourceType: "relatorio_mensal",
-        resourceId: r.id,
-        requestId,
-        metadata: { mes, gerado_por: "cron", emails: entrega.emails, whatsapp: entrega.whatsapp, erro: entrega.erro },
-      });
     } catch (err) {
       // Uma organização com defeito não pode derrubar o relatório das outras.
       contar("erro");

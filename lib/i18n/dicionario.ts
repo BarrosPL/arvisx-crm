@@ -130,6 +130,7 @@ export const DICIONARIO: Traducoes = {
   "Dados da empresa e fuso": { es: "Datos de la empresa y zona horaria" },
   "Logo e cores": { es: "Logo y colores" },
   "Plano, faturas e forma de pagamento": { es: "Plan, facturas y forma de pago" },
+  "Quem recebe o resultado do mês": { es: "Quién recibe el resultado del mes" },
   "Ligar o que sua empresa usa": { es: "Activar lo que usa tu empresa" },
   "Tudo configurado para o seu tipo de negócio": { es: "Todo configurado para tu tipo de negocio" },
   "Módulos ativos nesta conta": { es: "Módulos activos en esta cuenta" },

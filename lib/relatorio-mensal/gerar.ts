@@ -106,8 +106,10 @@ export async function gravarRelatorioMensal(
     gerado_em: new Date().toISOString(),
     conteudo: p.conteudo,
   };
+  // Nome LITERAL de propósito: a cerca tests/invariants/on-conflict-aponta-para-constraint-real
+  // só confere o onConflict contra a tabela de um `.from("...")` literal.
   const { data, error } = await admin
-    .from(TABELA_DOS_RELATORIOS_MENSAIS)
+    .from("relatorios_mensais")
     .upsert(linha, { onConflict: "organization_id,mes", ignoreDuplicates: !p.substituir })
     .select("id");
   if (error) throw new Error(`relatório mensal não gravado (${error.code ?? error.message})`);

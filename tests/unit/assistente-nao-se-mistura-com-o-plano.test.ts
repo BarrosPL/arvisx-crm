@@ -60,11 +60,29 @@ const DO_VIX = [
 
 const MIGRATIONS = readdirSync(join(RAIZ, "supabase", "migrations")).filter((n) => /_983\d_assistente_/.test(n));
 const BASELINE = ler("supabase", "baseline.sql");
-/** Os blocos do Vix no baseline (o espelho das migrations 983x), do primeiro rótulo até a varredura que vem depois. */
+/**
+ * Os blocos do Vix no baseline (o espelho das migrations 983x): do primeiro rótulo
+ * até o primeiro rótulo de OUTRA migration (`(migration NNNN)` sem "Vix"), ou a
+ * varredura anon. Antes ia até a varredura direto, e engolia todo espelho que
+ * entra depois do Vix e antes dela (a doutrina manda função nova ficar ali) —
+ * o da 9855, do teste grátis agendado, lê `cobranca_planos` legitimamente e não é
+ * do Vix. Sub-rótulos sem número de migration ("RLS e privilégios", "funções")
+ * continuam dentro do bloco do Vix.
+ */
 function blocosDoVixNoBaseline(): string {
   const ini = BASELINE.indexOf("-- ---- fundação do Vix, o assistente do cliente (migration 9830) ----");
-  const fim = BASELINE.indexOf("-- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----");
-  return ini === -1 || fim === -1 ? "" : BASELINE.slice(ini, fim);
+  const varredura = BASELINE.indexOf("-- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----");
+  if (ini === -1 || varredura === -1) return "";
+  const rotulo = /^-- ---- .*\(migrations? \d{4}[^)]*\).*----\s*$/gm;
+  rotulo.lastIndex = ini + 1;
+  let fim = varredura;
+  for (let m = rotulo.exec(BASELINE); m && m.index < varredura; m = rotulo.exec(BASELINE)) {
+    if (!/Vix/.test(m[0])) {
+      fim = m.index;
+      break;
+    }
+  }
+  return BASELINE.slice(ini, fim);
 }
 
 describe("controle: a cerca enxerga o que diz que enxerga", () => {

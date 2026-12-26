@@ -113,6 +113,8 @@ export const BLOCO_DA_TELA: Readonly<Partial<Record<NavDestinationId, BlocoId>>>
   "/app/vendas": "medir",
   "/app/operacao": "medir",
   "/app/operacao/relatorios": "medir",
+  "/app/relatorio-mensal": "medir",
+  "/app/settings/relatorio-mensal": "medir",
   // Integrar
   "/app/webhooks": "integrar",
   "/app/integrations/nuvemshop": "integrar",

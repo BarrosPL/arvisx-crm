@@ -29,17 +29,22 @@ async function handle(req: NextRequest) {
   if (!(await moduloLigado(admin, "cobranca"))) return ok({ pulado: "modulo_desligado" }, { requestId });
 
   // Antes da régua: o teste agendado que começa agora já entra nesta rodada (migration 9855).
-  for (const t of await iniciarTestesAgendados(admin)) {
-    await audit({
-      action: "cobranca.teste_iniciado",
-      actorUserId: null,
-      bypassedRls: true,
-      organizationId: t.organization_id,
-      resourceType: "cobranca_assinatura",
-      resourceId: t.organization_id,
-      requestId,
-      metadata: { plano_id: t.plano_id, trial_ate: t.trial_ate, desfecho: t.desfecho },
-    });
+  // Cada agendamento vencido é um efeito (a linha some e, em geral, nasce a assinatura);
+  // rodada sem agendamento vencido não audita (cron-audita-so-quando-ha-efeito).
+  const testesIniciados = await iniciarTestesAgendados(admin);
+  if (testesIniciados.length > 0) {
+    for (const t of testesIniciados) {
+      await audit({
+        action: "cobranca.teste_iniciado",
+        actorUserId: null,
+        bypassedRls: true,
+        organizationId: t.organization_id,
+        resourceType: "cobranca_assinatura",
+        resourceId: t.organization_id,
+        requestId,
+        metadata: { plano_id: t.plano_id, trial_ate: t.trial_ate, desfecho: t.desfecho },
+      });
+    }
   }
   const resumo = await rodadaDaCobranca(admin);
   const efeito = resumo.relidas + resumo.avisos + resumo.suspensas + resumo.reativadas + resumo.canceladas + resumo.avisosDeIa;
