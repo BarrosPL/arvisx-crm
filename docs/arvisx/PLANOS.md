@@ -14,7 +14,7 @@ Nenhum plano é criado por seed nem por migration. O preço, os limites e os
 textos vêm sempre do cadastro do plano (`cobranca_planos`); a página inicial
 (crm.arvisx.com.br, `app/page.tsx`) lê esse cadastro, e o código não tem valor
 nem texto de plano escrito. A exceção é a oferta fixa da página
-(`lib/landing/links.ts`): "15 dias de teste grátis" e "Sem cartão de crédito".
+(`lib/landing/links.ts`): "7 dias de teste grátis" e "Sem cartão de crédito".
 
 | | Start | Growth | Scale |
 |---|---|---|---|
@@ -132,6 +132,13 @@ dos planos) e no comparativo dos planos (fim do teste, Assinar, Plano e cobranç
 É só texto: nenhum plano limita a quantidade de agentes que o cliente cria.
 
 ## Teste de 15 dias
+
+> **26/12/2026: a página voltou a dizer 7 dias** (landing aprovada pelo dono em
+> 26/12/2026; `OFERTA.trial` = "7 dias de teste grátis"). O código **não** mexeu
+> no `trial_dias` dos planos: se o cadastro de produção estiver com 15 (o script
+> abaixo foi rodado), a página e o cadastro dizem números diferentes até alguém
+> ajustar o `trial_dias` dos planos oferecidos e do padrão em /admin/cobranca.
+> A tabela acima mostra o que o cadastro tinha em 22/12; confira o atual lá.
 
 Decisão do dono em 22/12/2026: o teste grátis passa de 7 para **15 dias**, sem
 cartão de crédito e sem garantia de reembolso.
