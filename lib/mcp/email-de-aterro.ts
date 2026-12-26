@@ -64,7 +64,7 @@ export function ehEmailDeAterro(valor: unknown): boolean {
 
 /** O campo é de e-mail? Perguntado ao schema: aceita um endereço, recusa texto sem arroba. */
 function campoEhDeEmail(schema: { safeParse: (v: unknown) => { success: boolean } }): boolean {
-  return schema.safeParse("pessoa@dominio.com.br").success && !schema.safeParse("sem-arroba").success;
+  return schema.safeParse("pessoa@exemplo.com.br").success && !schema.safeParse("sem-arroba").success;
 }
 
 /**

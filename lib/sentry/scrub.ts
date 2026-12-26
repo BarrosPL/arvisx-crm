@@ -122,7 +122,7 @@ const PERFIL_VEM_ANTES = new Set(["iban"]);
  * só DEPOIS volta ao original a ocorrência mascarada cujo trecho original é
  * IGUAL, por inteiro, a um valor poupado — que já vai ao Jev pela pergunta de
  * qualquer jeito. Um valor que é pedaço de outro dado (o `1985` de
- * `maria.1985@gmail.com`, o `415` de `+1 (415) 555-2671`, o `5678` de um IBAN)
+ * `maria.1985@exemplo.com.br`, o `415` de `+1 (415) 555-2671`, o `5678` de um IBAN)
  * nunca volta: a máscara cobriu o dado inteiro, e o trecho dela não é igual ao
  * valor. Cortar a mensagem em volta do valor antes de mascarar, que era o
  * desenho anterior, partia o dado em pedaços que nenhum padrão reconhecia mais.

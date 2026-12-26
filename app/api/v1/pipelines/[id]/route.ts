@@ -198,53 +198,25 @@ export async function PATCH(req: NextRequest, ctx: RouteCtx): Promise<Response> 
     settingsReordenado = { ...(settingsLidos ?? {}), fields: reordenado.fields };
   }
 
-  let funisDepois: FunilEditavel[] | null = null;
-  if (Object.keys(pedido).length > 0) {
-    const r = await alterarFunil(
-      supabase,
-      {
-        organizationId: orgId,
-        actorUserId: authz.actor.type === "user" ? authz.actor.id : null,
-        apiTokenId: authz.apiTokenId ?? null,
-        requestId,
-        t,
-      },
-      pipelineId,
-      pedido,
-    );
-    if (!r.ok) return fail(r.code, r.message, r.status, { requestId });
-    funisDepois = r.funis;
-  }
-
-  if (settingsReordenado !== null && ordemDosCampos !== undefined) {
-    const { error } = await supabase
-      .from("crm_pipelines")
-      .update({ settings: settingsReordenado })
-      .eq("id", pipelineId)
-      .eq("organization_id", orgId);
-    if (error) return fail("internal_error", error.message, 500, { requestId });
-
-    // ⚠️ A AUDITORIA NÃO CARREGA O `settings` INTEIRO. Ele traz as OPÇÕES de todos
-    // os campos, e a linha de auditoria existe para dizer O QUE mudou — a ordem
-    // nova já está em `ordem_dos_campos`.
-    void audit({
-      action: "pipeline.updated",
-      actorUserId: authz.actor.type === "user" ? authz.actor.id : null,
-      actorApiTokenId: authz.apiTokenId ?? null,
+  // A nova ordem viaja no MESMO update do alvo que nome/descrição/posição: uma
+  // escrita só, e a auditoria registra a ordem, não as opções dos campos.
+  const r = await alterarFunil(
+    supabase,
+    {
       organizationId: orgId,
-      resourceType: "crm_pipeline",
-      resourceId: pipelineId,
+      actorUserId: authz.actor.type === "user" ? authz.actor.id : null,
+      apiTokenId: authz.apiTokenId ?? null,
       requestId,
-      metadata: { pedido: { ordem_dos_campos: ordemDosCampos } },
-    });
-    funisDepois = null;
-  }
-
-  try {
-    return ok(corpo(funisDepois ?? (await lerFunis(supabase, orgId))), { requestId });
-  } catch (err) {
-    return fail("internal_error", (err as Error).message, 500, { requestId });
-  }
+      t,
+    },
+    pipelineId,
+    pedido,
+    settingsReordenado !== null && ordemDosCampos !== undefined
+      ? { settings: settingsReordenado, ordem: ordemDosCampos }
+      : undefined,
+  );
+  if (!r.ok) return fail(r.code, r.message, r.status, { requestId });
+  return ok(corpo(r.funis), { requestId });
 }
 
 export async function DELETE(req: NextRequest, ctx: RouteCtx): Promise<Response> {

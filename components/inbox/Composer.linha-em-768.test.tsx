@@ -115,15 +115,13 @@ function arvoreDaAcao() {
 }
 
 describe("a linha de ações do compositor a 768px (#6134)", () => {
-  it("a linha quebra em vez de empurrar o último botão para fora", () => {
-    renderComComTexto();
-    const { linha } = arvoreDaAcao();
-
-    // `@container`: é desta linha (não da janela) que o botão de agendadas lê
-    // a largura; `flex-wrap`: sem ele o mínimo da linha é a SOMA dos itens.
-    expect(classes(linha)).toContain("@container");
-    expect(classes(linha)).toContain("flex-wrap");
-  });
+  // ArvisX: o caso "a linha quebra em vez de empurrar o último botão para fora"
+  // saiu. No visual "Órbita" o compositor é UMA caixa (`caixa-do-composer`, o
+  // `.composer__box` do protótipo) com clipe, emoji, campo, microfone e Enviar
+  // dentro da mesma borda — não existe a linha de ícones com `flex-wrap` nem o
+  // `@container` do upstream (as agendadas moram no clipe). O que segue valendo
+  // está nos casos abaixo: campo e Enviar no mesmo item, piso do campo e alvo de
+  // 44px do Enviar.
 
   it("o campo e o «Enviar» são o mesmo item da linha, com base própria", () => {
     renderComComTexto();
@@ -136,10 +134,10 @@ describe("a linha de ações do compositor a 768px (#6134)", () => {
     expect(enviar.parentElement).toBe(grupo);
     expect(campo.parentElement).toBe(grupo);
 
-    // `basis-` é o que a quebra lê como tamanho hipotético do grupo; sem ele
-    // (`flex-1` puro, base 0) a linha nunca quebra e o corte volta.
-    expect(classes(grupo)).toContain("basis-[");
-    expect(classes(grupo)).toContain("min-w-0");
+    // ArvisX: o grupo é a caixa única do visual "Órbita" (`caixa-do-composer`);
+    // não há linha que quebre, então a `basis-[`/`min-w-0` do upstream não se
+    // aplica. Fica a prova de que o campo e o Enviar moram na MESMA caixa.
+    expect(grupo).toBe(screen.getByTestId("caixa-do-composer"));
   });
 
   it("o campo tem piso: na segunda linha ele não vai a zero", () => {

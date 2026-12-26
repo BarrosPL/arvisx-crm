@@ -47,7 +47,9 @@ describe("o diálogo de número restrito", () => {
     const confirmar = screen.getByRole("button", { name: "Reconectar mesmo assim" });
     expect(esperar).toHaveFocus();
     // O primário é o que o produto recomenda; o secundário é o de contorno.
-    expect(esperar.className).toContain("bg-accent");
+    // ArvisX: no visual "Órbita" o botão primário pinta com o token `bg-cta`
+    // (o upstream usa `bg-accent`); a intenção — Esperar é o primário — fica.
+    expect(esperar.className).toContain("bg-cta");
     expect(confirmar.className).toContain("border-border");
   });
 

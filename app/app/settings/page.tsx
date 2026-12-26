@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CartaoDeRecados } from "@/components/recados/CartaoDeRecados";
 import { HubDasConfiguracoes } from "@/components/settings/HubDasConfiguracoes";
+import { AvisoSemOrganizacao } from "@/components/shell/AvisoSemOrganizacao";
 import { secoesDasConfiguracoes } from "@/components/settings/secoes-das-configuracoes";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { modulosLigados } from "@/lib/instalacao/modulos";
@@ -58,15 +59,30 @@ export default async function SettingsHubPage() {
     agencia,
     Boolean(user.is_platform_admin && !user.support && atualizacaoPelaTelaLigada()),
   );
+  const hub = (
+    <HubDasConfiguracoes
+      secoes={secoes}
+      nomeDaEmpresa={activeOrg?.name ?? null}
+      // Sem organização nenhuma seção sobra: o aviso é a porta para
+      // `/get-started` que o NavHub do upstream mostra (#6449).
+      avisoSemOrganizacao={
+        activeOrg ? null : (
+          <AvisoSemOrganizacao
+            idioma={user.idioma}
+            podeEscolherOrg={user.is_platform_admin && !user.support}
+            className="flex flex-col items-start gap-3 text-sm text-muted-foreground"
+          />
+        )
+      }
+    />
+  );
   // Recados (upstream): fora do catálogo — quem vê é o dono da instalação, não um
   // papel na organização (`podeVerRecados`). Sem a chave pública do canal, ninguém vê.
   const recados = podeVerRecados(user);
-  if (!recados) {
-    return <HubDasConfiguracoes secoes={secoes} nomeDaEmpresa={activeOrg?.name ?? null} />;
-  }
+  if (!recados) return hub;
   return (
     <div className="grid content-start gap-4 lg:gap-6">
-      <HubDasConfiguracoes secoes={secoes} nomeDaEmpresa={activeOrg?.name ?? null} />
+      {hub}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid="recados-no-hub">
         <CartaoDeRecados idioma={user.idioma} />
       </div>

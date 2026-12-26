@@ -27,6 +27,8 @@ vi.mock("@/hooks/auth/AuthProvider", () => ({
     is_platform_admin: false,
   }),
   useAuth: () => ({ signOut: estado.signOut }),
+  // ArvisX: o menu da conta mostra a organização ativa (protótipo "Órbita").
+  useActiveOrg: () => null,
 }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (texto: string) => texto }));
 vi.mock("@/components/theme/theme-toggle", () => ({ ThemeToggle: () => null }));

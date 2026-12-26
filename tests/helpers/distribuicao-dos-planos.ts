@@ -96,6 +96,9 @@ export const PREMIUM_A_MAIS = [
   "/app/webhooks", // Canais › Webhooks
   "/app/integrations/nuvemshop", // Canais › Nuvemshop
   "/app/integrations/amigo", // CRM › Amigo (integração com o sistema de clínicas)
+  "/app/integrations/feegow", // CRM › Feegow (integração com o sistema de clínicas, veio na 1.146+)
+  "/app/integrations/loja-integrada", // Canais › Loja Integrada (e-commerce, veio na 1.146+)
+  "/app/integrations/yampi", // Canais › Yampi (e-commerce, veio na 1.146+)
   "/app/hotelaria", // CRM › Hotelaria (módulo de hotéis, veio na 1.145)
   "/app/hotelaria/hoteis", // CRM › Hotéis (módulo de hotéis, veio na 1.145)
   "/app/settings/hotelaria", // Organização › Configurar hotelaria (veio na 1.145)

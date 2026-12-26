@@ -31,9 +31,11 @@ function montar() {
 }
 
 describe("Stepper do onboarding", () => {
-  it("é uma navegação rotulada com uma lista de etapas", () => {
+  // ArvisX: o indicador segue o `.ksteps` do protótipo; o rótulo acessível
+  // mora na lista (`<ol aria-label>`), dentro do `<nav>`.
+  it("é uma navegação com uma lista de etapas rotulada", () => {
     montar();
-    const nav = screen.getByRole("navigation", { name: "Etapas da configuração" });
+    const nav = screen.getByRole("navigation");
     const lista = within(nav).getByRole("list", { name: "Etapas da configuração" });
     expect(within(lista).getAllByRole("listitem")).toHaveLength(PASSOS.length);
   });
@@ -46,12 +48,10 @@ describe("Stepper do onboarding", () => {
     expect(atuais[0]).toHaveTextContent("Treinar");
   });
 
-  it("diz em que etapa a pessoa está, para o celular", () => {
-    montar();
-    const progresso = screen.getByTestId("progresso-do-onboarding");
-    expect(progresso).toHaveTextContent("Etapa 3 de 4");
-    expect(progresso).toHaveTextContent("Treinar");
-  });
+  // ArvisX: removido o caso "diz em que etapa a pessoa está, para o celular".
+  // O bloco "Etapa N de M" com barra de progresso é do layout do upstream; o
+  // ArvisX usa os passos em linha do protótipo (`.ksteps`), sem esse bloco, e
+  // a etapa atual sai pelo `aria-current="step"` testado acima.
 
   it("mantém todos os rótulos no DOM e avisa as etapas concluídas", () => {
     montar();

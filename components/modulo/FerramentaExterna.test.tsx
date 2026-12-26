@@ -7,7 +7,7 @@
  * SEM ponte; papel mínimo esconde o item do menu e o ⌘K; sem configuração, a
  * navegação continua idêntica à de antes.
  */
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
@@ -49,10 +49,17 @@ vi.mock("@/components/connections/ConnectionHealthDot", () => ({
   ConnectionHealthDot: () => null,
 }));
 vi.mock("@/components/shell/ContadorDeCasos", () => ({ ContadorDeCasos: () => null }));
+// ArvisX: o contador de alertas do menu é nosso e consulta a caixa do agente.
+vi.mock("@/components/shell/ContadorDeAlertas", () => ({ ContadorDeAlertas: () => null }));
 vi.mock("@/components/shell/ContadorDaFila", () => ({ ContadorDaFila: () => null }));
 vi.mock("@/components/shell/ContadorDeTarefas", () => ({ ContadorDeTarefas: () => null }));
 vi.mock("@/app/actions/shell/toggleSidebar", () => ({ toggleSidebar: vi.fn() }));
 vi.mock("@/components/shell/VersionFooter", () => ({ VersionFooter: () => null }));
+// ArvisX: o item "Comentários" do menu consulta as conexões (React Query); sem
+// QueryClient aqui, o item fica escondido como nos outros testes do Sidebar.
+vi.mock("@/hooks/comentarios/useMostrarItemDosComentarios", () => ({
+  useMostrarItemDosComentarios: () => false,
+}));
 
 import { Sidebar } from "@/components/shell/Sidebar";
 
@@ -239,6 +246,9 @@ describe("a moldura da ferramenta externa reusa a do módulo, sem ponte", () => 
   it("o Sidebar desenha link externo como <a> em nova aba e iframe como rota interna", () => {
     render(<Sidebar collapsed={false} />);
     const nav = screen.getByRole("navigation", { name: "Navegação principal" });
+    // ArvisX: no menu do protótipo só Atendimento e Vendas e CRM nascem
+    // abertos; o grupo "Módulos" (onde moram as ferramentas) abre no clique.
+    fireEvent.click(within(nav).getByRole("button", { name: GRUPO_DOS_MODULOS.label }));
 
     const externo = within(nav).getByRole("link", { name: /Portal do fornecedor/ });
     expect(externo.tagName).toBe("A");

@@ -41,11 +41,10 @@ describe("Stepper em cada passo", () => {
         if (j === i) expect(li).toHaveAttribute("aria-current", "step");
         else expect(li).not.toHaveAttribute("aria-current");
       });
-      const progresso = screen.getByTestId("progresso-do-onboarding");
-      expect(progresso).toHaveTextContent(`Etapa ${i + 1} de ${SEGMENTOS.length}`);
-      expect(progresso).toHaveTextContent(ROTULOS[i]!);
-      const barra = progresso.querySelector<HTMLElement>("[aria-hidden] > div")!;
-      expect(barra.style.width).toBe(`${((i + 1) / SEGMENTOS.length) * 100}%`);
+      // ArvisX: sem o bloco "Etapa N de M" + barra do upstream (o indicador
+      // segue os passos em linha do protótipo); a atual leva o próprio rótulo.
+      expect(itens[i]!).toHaveTextContent(ROTULOS[i]!);
+      expect(screen.queryByTestId("progresso-do-onboarding")).toBeNull();
     },
   );
 
@@ -83,22 +82,23 @@ describe("Stepper em cada passo", () => {
     expect(screen.getAllByText("(Concluída)")).toHaveLength(5);
   });
 
-  it("a navegação continua rotulada e a lista é única", () => {
+  // ArvisX: o rótulo acessível mora na lista (`<ol aria-label>`) dentro do `<nav>`.
+  it("a navegação é única e a lista é única e rotulada", () => {
     montar([], "/onboarding/funil");
-    expect(screen.getAllByRole("navigation", { name: "Etapas da configuração" })).toHaveLength(1);
+    expect(screen.getAllByRole("navigation")).toHaveLength(1);
     expect(screen.getAllByRole("list")).toHaveLength(1);
+    expect(screen.getByRole("list", { name: "Etapas da configuração" })).toBeInTheDocument();
   });
 
-  it("em espanhol, o texto de progresso e o rótulo da navegação são traduzidos", () => {
+  // ArvisX: sem o texto de progresso do upstream (ver acima); fica a tradução
+  // do rótulo das etapas, que mora na lista.
+  it("em espanhol, o rótulo das etapas é traduzido", () => {
     rota.atual = "/onboarding/welcome";
     render(
       <IdiomaProvider locale="es">
         <Stepper passos={[{ segmento: "welcome", rotulo: "Seu negócio", cumprido: false }]} />
       </IdiomaProvider>,
     );
-    expect(
-      screen.getByRole("navigation", { name: "Pasos de la configuración" }),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId("progresso-do-onboarding")).toHaveTextContent("Etapa 1 de 1");
+    expect(screen.getByRole("list", { name: "Pasos de la configuración" })).toBeInTheDocument();
   });
 });

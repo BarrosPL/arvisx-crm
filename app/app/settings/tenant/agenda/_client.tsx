@@ -154,8 +154,10 @@ function OndeAcontece({
 }) {
   const t = useT();
   const campo = campoDoLocal(kind);
+  // Mesmo contorno dos outros campos do formulário (upstream c1cb401891): sem
+  // `outline-hidden`, o anel de foco do teclado volta a aparecer no select nativo.
   const classe =
-    "rounded-md border border-border bg-surface-elevated p-2 text-sm text-text outline-hidden focus:border-border-strong";
+    "rounded-md border border-border-control bg-surface-elevated p-2 text-sm text-text";
   return (
     <>
       <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">

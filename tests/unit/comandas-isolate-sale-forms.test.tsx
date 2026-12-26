@@ -33,9 +33,14 @@ async function openPair(status: "open" | "finalized") {
     </QueryClientProvider>,
   );
 
+  // ArvisX: a lista segue o protótipo `#/comandas` — chips de situação (abre em
+  // "Abertas") e a comanda numa gaveta com o número em quatro dígitos.
+  if (status === "finalized") {
+    fireEvent.click(await screen.findByRole("button", { name: /Finalizadas/ }));
+  }
   const open = async (number: number) => {
     fireEvent.click(await screen.findByTestId(`comanda-${number}`));
-    await screen.findByRole("heading", { name: `Comanda #${number}` });
+    await screen.findByRole("heading", { name: `Comanda #${String(number).padStart(4, "0")}` });
   };
   // Visit #2 first so returning to it skips the loading state that unmounts the forms.
   await open(2);

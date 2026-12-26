@@ -104,8 +104,15 @@ function estado(): Estado {
 
 beforeEach(() => {
   seedGov();
+  // ArvisX: a 9815 (editar o rascunho invalida a aprovação) sobe a revisão a
+  // cada item gravado num rascunho, e por isso a semente marcava a proposta na
+  // revisão 2 em vez de 1. A semente é a CRIAÇÃO da proposta com os itens, não
+  // uma edição: ela roda numa transação só com a marca que a própria 9815 usa
+  // para "estes itens são desta mesma gravação", e a revisão fica em 1.
   sql(`
+    begin;
     delete from public.crm_proposals where id = '${PROP}';
+    select set_config('arvisx.proposta_revisao_subida', '${PROP}', true);
     insert into public.crm_proposals
       (id, organization_id, contact_id, titulo, condicoes, status, revision, total_cents, pricing_status, moeda)
     values
@@ -115,6 +122,7 @@ beforeEach(() => {
     values
       ('${GOV_ORG}', '${PROP}', 'Item A', 1, 1200, 0, 1000),
       ('${GOV_ORG}', '${PROP}', 'Item B', 1, 5000, 0, 2000);
+    commit;
   `);
 });
 

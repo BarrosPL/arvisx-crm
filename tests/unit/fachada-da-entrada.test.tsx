@@ -39,11 +39,20 @@ async function fachada(marca: MarcaDeSaida, filho: React.ReactNode = <p>formulá
   return renderToStaticMarkup(await PublicLayout({ children: filho }));
 }
 
-/** O contêiner do logo é o único elemento com `empty:hidden` na casca. */
+/**
+ * ArvisX: a casca é a da direção D · Simples (aprovada pelo Lucas em 22/12/2026,
+ * `components/auth/CascaDaEntrada.tsx`). O logo mora em `data-entrada="logo"`,
+ * acima do que a página puser; nos casos daqui a página é `<p>formulário</p>`.
+ */
 function conteinerDoLogo(html: string): string {
-  const achado = html.match(/<div class="[^"]*\bempty:hidden\b[^"]*">([\s\S]*?)<\/div><p>/);
-  expect(achado, "contêiner do logo (empty:hidden) não encontrado").not.toBeNull();
+  const achado = html.match(/<div data-entrada="logo">([\s\S]*?)<\/div><p>formulário/);
+  expect(achado, "contêiner do logo (data-entrada=logo) não encontrado").not.toBeNull();
   return achado![1] ?? "";
+}
+
+/** O rodapé fixo da casca D (LGPD/RGPD e os links de Termos e Privacidade). */
+function semORodape(html: string): string {
+  return html.replace(/<footer\b[\s\S]*<\/footer>/, "");
 }
 
 describe("a casca das telas de acesso", () => {
@@ -56,13 +65,12 @@ describe("a casca das telas de acesso", () => {
     });
   });
 
-  it("sem logo e com nome personalizado, o contêiner do logo fica realmente vazio", async () => {
+  // ArvisX: na direção D, sem logo e com nome trocado, o logo vira o NOME em texto
+  // (`LogoDaEntrada`, regra 3); o upstream deixava o contêiner vazio. Continua sem <img>.
+  it("sem logo e com nome personalizado, o logo é o nome em texto, sem <img>", async () => {
     const html = await fachada(MARCA_PERSONALIZADA);
 
-    // `empty:hidden` só esconde o que não tem NENHUM nó: um espaço ou um
-    // `<div>` vazio dentro dele faria a margem inferior (`mb-10`) aparecer
-    // como um buraco acima do formulário.
-    expect(conteinerDoLogo(html)).toBe("");
+    expect(conteinerDoLogo(html).replace(/<[^>]+>/g, "")).toBe("Vendas Turbo");
     expect(html).not.toContain("<img");
   });
 
@@ -107,13 +115,15 @@ describe("a casca das telas de acesso", () => {
 
     // Tirando as tags, o único texto visível é o da página: nenhuma frase fixa ao
     // lado do formulário (o `alt` do logo é atributo, não texto).
-    expect(html.replace(/<[^>]+>/g, "")).toBe("Entrar");
+    // ArvisX: fora o rodapé mínimo da direção D (LGPD/RGPD, Termos e Privacidade).
+    expect(semORodape(html).replace(/<[^>]+>/g, "")).toBe("Entrar");
     expect(html).not.toMatch(/<aside\b|<h2\b/);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     // O teto do logo do revendedor é o que `tests/e2e/marca-logo.spec.ts` mede (80 px).
     expect(html).toMatch(/data-testid="logo-da-fachada"[^>]*class="[^"]*\bmax-h-20\b/);
     expect(html).not.toMatch(/max-h-14|lg:absolute/);
-    expect(html).toMatch(/\bempty:hidden"><div class="flex justify-center">/);
+    // ArvisX: o logo fica centrado em cima do cartão, no contêiner `data-entrada="logo"`.
+    expect(html).toMatch(/<div data-entrada="logo"><div class="flex justify-center">/);
   });
 
   it("a tela de login inteira (casca + página) tem um único <h1>", async () => {
@@ -130,7 +140,8 @@ describe("a casca das telas de acesso", () => {
     expect(html.match(/href="\/login\/forgot"/g)).toHaveLength(1);
     expect(html.match(/>Esqueci minha senha</g)).toHaveLength(1);
     expect(html.indexOf("/login/forgot")).toBeGreaterThan(html.indexOf("</form>"));
-    expect(html).toContain('href="/signup"');
+    // ArvisX: a direção D tirou o link de cadastro da tela de login (f761323e2b).
+    expect(html).not.toContain('href="/signup"');
   });
 });
 
@@ -146,11 +157,20 @@ describe("as páginas públicas mantêm um título (h1) próprio", () => {
     "trocar-senha/page.tsx",
   ];
 
+  // ArvisX: na direção D o título de cada página sai pelo `CabecalhoDaEntrada`
+  // (components/auth/CartaoDeEntrada.tsx), que desenha o único <h1>.
+  it("o CabecalhoDaEntrada desenha o título como <h1>", async () => {
+    const { CabecalhoDaEntrada } = await import("@/components/auth/CartaoDeEntrada");
+    const html = renderToStaticMarkup(<CabecalhoDaEntrada titulo="Entrar" />);
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(html).toContain(">Entrar</h1>");
+  });
+
   for (const arquivo of PAGINAS) {
     it(`${arquivo}: tem <h1> e não monta um <aside> próprio`, () => {
       const fonte = readFileSync(join(process.cwd(), "app/(public)", arquivo), "utf8");
 
-      expect(fonte).toMatch(/<h1\b/);
+      expect(fonte).toMatch(/<h1\b|<CabecalhoDaEntrada\b[^>]*\btitulo=/);
       expect(fonte).not.toMatch(/<aside\b/);
     });
   }

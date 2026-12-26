@@ -116,6 +116,38 @@ módulo importa o contrato/serviço do módulo que expõe.
 | `lib/mcp/tools/hotelaria.ts` | `hotelaria` | tool do módulo Hotelaria (`hotelaria/adaptadores`, `modulo`, `propriedade`) |
 | `lib/mcp/tools/propostas.ts` | `propostas` | tool do módulo Propostas (serviço, modelos, itens e helpers do módulo) |
 
+### ArvisX: trava do plano, Equipe de IA pronta e tools próprias
+
+No ArvisX CRM a cobrança por plano é do produto (todo cliente tem plano), e o núcleo confere o
+plano antes de liberar tela, IA, cron e canal. Estas relações vieram do ArvisX, não do upstream,
+e foram declaradas no merge do DeskcommCRM 1.160.1 (26/12/2026).
+
+| arquivo | pasta | motivo |
+|---|---|---|
+| `lib/agent-engine/agent/inbound-turn.ts` | `cobranca` | o turno confere se o plano libera a IA e a Equipe de IA pronta (`cobranca/plano-no-motor`, `cobranca/equipe-pronta-no-plano`) |
+| `lib/agent-engine/edge/crm/drain.ts` | `cobranca` | o dreno confere se o plano libera a IA antes de responder (`cobranca/plano-no-motor`) |
+| `lib/ai/equipe-pronta/estado.ts` | `propostas` | a Equipe de IA pronta lê os modelos base de proposta (`propostas/modelos/catalogo-base`) |
+| `lib/ai/equipe-pronta/gatilhos/proposta-aprovada.ts` | `propostas` | o gatilho da Equipe pronta envia a proposta aprovada (`propostas/enviar-proposta`, `envio-pelo-agente`, `data-no-fuso`) |
+| `lib/ai/equipe-pronta/gatilhos/travas.ts` | `cobranca` | a trava da Equipe pronta confere o plano (`cobranca/equipe-pronta-no-plano`) |
+| `lib/api/auth-dual.ts` | `cobranca` | a autenticação recusa rota fora do plano (`cobranca/trava-do-plano`) |
+| `lib/assistente/capacidades/proprias.ts` | `cobranca` | o Assistente esconde tela fora do plano (`cobranca/trava-do-plano`) |
+| `lib/assistente/servidor.ts` | `cobranca` | o Assistente recusa pedido fora do plano (`cobranca/trava-do-plano`) |
+| `lib/auth/require-role.ts` | `cobranca` | a guarda de papel recusa rota fora do plano (`cobranca/trava-do-plano`) |
+| `lib/auth/server.ts` | `cobranca` | a sessão lê o plano da organização e as telas que ele libera (`cobranca/leitura-do-plano`, `telas-do-plano`) |
+| `lib/campanhas/rodada.ts` | `cobranca` | a rodada de campanha só roda se o plano libera (`cobranca/telas-do-plano`) |
+| `lib/channels/meta-social/store.ts` | `cobranca` | o canal Meta social confere o limite de canais do plano (`cobranca/limites`) |
+| `lib/followup/agent-followup-gate.ts` | `cobranca` | o follow-up do agente respeita a Equipe pronta no plano (`cobranca/equipe-pronta-no-plano`) |
+| `lib/followup/engine.ts` | `cobranca` | o motor de follow-up confere se o plano inclui IA (`cobranca/telas-do-plano`, `equipe-pronta-no-plano`) |
+| `lib/landing/planos.ts` | `cobranca` | a landing mostra o comparativo e o IVA dos planos (`cobranca/comparativo`, `configuracao`) |
+| `lib/mcp/tools/consulta-de-proposta.ts` | `propostas` | tool do módulo Propostas (`propostas/storage`) |
+| `lib/mcp/tools/envio-de-proposta.ts` | `propostas` | tool do módulo Propostas (`enviar-proposta`, `envio-pelo-agente`, `data-no-fuso`) |
+| `lib/mcp/tools/financeiro.ts` | `financeiro` | tool do módulo Financeiro (`financeiro/lancamentos`, `estorno`) |
+| `lib/navigation/resumos-do-hub-do-crm.ts` | `propostas` | utilitário de data no fuso (`data-no-fuso`) |
+| `lib/onboarding/contexto.ts` | `cobranca` | o onboarding lê o plano e o que ele libera (`cobranca/leitura-do-plano`, `telas-do-plano`) |
+| `lib/pacotes-de-ramo/motor/aplicadores.ts` | `propostas` | o pacote de ramo grava as seções do modelo de proposta (`propostas/modelos/gravacao`) |
+| `lib/pacotes-de-ramo/motor/instalar.ts` | `cobranca` | o pacote de ramo confere o que o plano libera (`cobranca/telas-do-plano`, `plano-no-motor`) |
+| `lib/prospecting/worker.ts` | `cobranca` | o worker de prospecção só roda se o plano libera (`cobranca/plano-no-motor`) |
+
 ## O que fica declarado fora desta fatia
 
 - **Limpeza dos 37 arquivos / 39 relações**: nada em `lib/` é movido ou corrigido aqui. O baseline

@@ -211,7 +211,12 @@ describe("o agente externo fica sabendo: os dois eventos", () => {
   it("são gatilhos de automação, com a CONVERSA como entidade, no fim da fonte única", () => {
     expect(ENTIDADE_ESPERADA_POR_GATILHO[EVENTO_IA_PAUSADA]).toBe("conversation");
     expect(ENTIDADE_ESPERADA_POR_GATILHO[EVENTO_IA_RETOMADA]).toBe("conversation");
-    expect(TRIGGER_EVENTS.slice(-2)).toEqual(["conversation.ai_paused", "conversation.ai_resumed"]);
+    // ArvisX: o upstream (1.15x) acrescentou os gatilhos de pedido/carrinho
+    // depois dos nossos, então o par deixou de ser o fim da lista. O que vale é
+    // estar na fonte única, juntos e nesta ordem.
+    const i = TRIGGER_EVENTS.indexOf("conversation.ai_paused");
+    expect(i).toBeGreaterThan(-1);
+    expect(TRIGGER_EVENTS.slice(i, i + 2)).toEqual(["conversation.ai_paused", "conversation.ai_resumed"]);
   });
 
   it("têm consumidor: o motor de automações assina os dois (evento sem consumidor ficaria pendente para sempre)", () => {

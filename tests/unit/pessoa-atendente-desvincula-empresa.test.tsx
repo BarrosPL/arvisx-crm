@@ -6,7 +6,7 @@
  * visualizador não vê.
  */
 import { createElement } from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
@@ -59,15 +59,21 @@ function montar() {
 }
 
 describe("Ficha da pessoa › Remover da empresa", () => {
+  // ArvisX: no visual "Órbita" o Remover mora no menu "Ações de <empresa>" da linha
+  // (ItemDaLista), não num botão solto; o teste abre o menu e procura o item.
   it("o atendente vê o Remover", async () => {
     montar();
-    expect(await screen.findByRole("button", { name: "Remover" })).toBeInTheDocument();
+    fireEvent.keyDown(await screen.findByRole("button", { name: "Ações de Empresa X" }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "Remover" })).toBeInTheDocument();
   });
 
   it("o visualizador não vê o Remover", async () => {
     auth.role = "viewer";
     montar();
     await screen.findByText("Empresa X");
+    const acoes = screen.queryByRole("button", { name: "Ações de Empresa X" });
+    if (acoes) fireEvent.keyDown(acoes, { key: "Enter" });
+    expect(screen.queryByRole("menuitem", { name: "Remover" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Remover" })).toBeNull();
   });
 });

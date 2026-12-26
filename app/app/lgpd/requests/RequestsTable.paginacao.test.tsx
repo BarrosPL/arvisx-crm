@@ -1,4 +1,6 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render as renderBase, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -26,6 +28,12 @@ vi.mock("@/hooks/useLgpdRequests", () => ({
 }));
 
 import { RequestsTable } from "./RequestsTable";
+
+// ArvisX: a tabela busca o nome dos contatos com useQuery (coluna Contato), então precisa de QueryClient.
+function render(ui: ReactElement) {
+  const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return renderBase(<QueryClientProvider client={cliente}>{ui}</QueryClientProvider>);
+}
 
 const pedidoOk = (n: number) => ({
   id: `aaaaaaaa-0000-4000-8000-${String(n).padStart(12, "0")}`,
@@ -87,7 +95,7 @@ it("com o filtro de SLA ligado, o contador do topo acompanha o total filtrado", 
   mocks.linhas = Array.from({ length: 17 }, (_, i) => pedidoOk(i + 1));
   render(<RequestsTable />);
 
-  await escolherSla("OK");
+  await escolherSla("No prazo"); // ArvisX: o selo "OK" do upstream é "No prazo" no nosso protótipo
 
   expect(ultimo()).toMatchObject({ sla_bucket: "ok" });
   expect(screen.getAllByRole("link", { name: "Ver" })).toHaveLength(17);
@@ -108,7 +116,7 @@ it("com o filtro de SLA ligado e uma única linha, o contador fica no singular",
   mocks.linhas = [pedidoOk(1)];
   render(<RequestsTable />);
 
-  await escolherSla("OK");
+  await escolherSla("No prazo"); // ArvisX: o selo "OK" do upstream é "No prazo" no nosso protótipo
 
   expect(screen.getAllByRole("link", { name: "Ver" })).toHaveLength(1);
   expect(screen.getByTestId("contador-de-solicitacoes")).toHaveTextContent(/^1 solicitação$/);

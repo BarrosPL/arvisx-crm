@@ -44,8 +44,11 @@ describe("origem e motivo da reserva da assinatura (#6304)", () => {
     expect(seam).toContain("motivoDaQuedaQueCaiu()");
     // `preview_run_id` segue a ÚLTIMA coluna (as cercas leem `params.at(-1)`);
     // o motivo entra logo antes dela, nos dois INSERT.
-    expect(seam).toMatch(/motivo_da_queda, preview_run_id\)[\s\S]{0,300}\$24, \$25\)/);
-    expect(seam).toMatch(/motivo_da_queda, preview_run_id\)\s*values \([^)]*\$20, \$14\)/);
+    // ArvisX: a coluna `origem_da_chave` (nossa) entra no INSERT de sucesso
+    // entre o motivo e o `preview_run_id` (que segue a ÚLTIMA), e no de erro
+    // depois do `preview_run_id`. O motivo continua no lugar do upstream.
+    expect(seam).toMatch(/motivo_da_queda, origem_da_chave, preview_run_id\)[\s\S]{0,300}\$24, \$25, \$26\)/);
+    expect(seam).toMatch(/motivo_da_queda, preview_run_id, origem_da_chave\)\s*values \([^)]*\$20, \$14, \$21\)/);
   });
 
   it("o resolver conhece a origem e a explicação, e o dicionário fala espanhol", () => {
