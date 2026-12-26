@@ -73,16 +73,60 @@ describe("/ — landing v2", () => {
   it("sem sessão: a promessa da hero e o teste grátis, como no protótipo aprovado", async () => {
     const { container } = await montar();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Seu WhatsApp vendendo sozinho. Sua equipe só fecha.",
+      "Seu WhatsApp vende e dá suporte sozinho. Sua equipe só entra quando precisa.",
     );
     const info = container.querySelector(".hero .cta-info") as HTMLElement;
-    expect(info.textContent).toBe("15 dias de teste grátis" + "Sem cartão de crédito.");
+    expect(info.textContent).toBe("7 dias de teste grátis" + "Sem cartão de crédito.");
+  });
+
+  it("⭐ hero de 26/12/2026: eyebrow, dois botões, o iPhone com as cenas Venda e Suporte e a faixa de prova", async () => {
+    const { container } = await montar();
+    const hero = container.querySelector(".hero") as HTMLElement;
+    expect(hero.querySelector(".eyebrow")!.textContent).toBe("IA no WhatsApp · atendimento, vendas e suporte · 24 h");
+    const botoes = [...hero.querySelectorAll(".cta-bloco a")].map((a) => [a.textContent, a.getAttribute("href")]);
+    expect(botoes).toEqual([
+      ["Começar o teste grátis", "/signup"],
+      ["Ver a IA atendendo", "#no-seu-setor"],
+    ]);
+    expect([...hero.querySelectorAll(".hz-cenas button")].map((b) => b.textContent)).toEqual(["Venda", "Suporte"]);
+    expect(hero.querySelectorAll(".hz-cartao")).toHaveLength(2);
+    // A primeira cena começa com o cartão à vista e nenhuma mensagem: a conversa entra animada.
+    expect(hero.querySelector(".hz-cartao.vis .hz-tag")!.textContent).toBe("Venda");
+    expect(hero.querySelectorAll(".hz-msg.on")).toHaveLength(0);
+    expect([...hero.querySelectorAll(".hz-prova li")].map((li) => li.textContent)).toEqual([
+      "84%dos contatos atendidos sem ninguém da equipe",
+      "53 spara responder, de dia, de noite e no fim de semana",
+      "60reuniões marcadas pela IA em 11 semanas",
+    ]);
+    expect(hero.querySelector(".hz-nota")!.textContent).toBe(
+      "Resultados reais do Arvisx CRM na nossa própria operação, de outubro a dezembro de 2026.",
+    );
+    expect(hero.querySelector(".faixa-recursos")).toBeNull();
+  });
+
+  it("⭐ a jornada da IA e 'Veja o Arvisx CRM funcionando no seu setor' (3 setores × 6 passos, fotos .webp locais)", async () => {
+    const { container } = await montar();
+    const jornada = container.querySelector("#operacao-real") as HTMLElement;
+    expect(jornada.querySelector("h2")!.textContent).toBe("Do primeiro “olá” à reunião de fechamento.");
+    expect([...jornada.querySelectorAll(".v2-jornada b")].map((b) => b.textContent)).toEqual([
+      "Responde na hora", "Entende e qualifica", "Envia a proposta", "Marca a reunião de fechamento",
+    ]);
+    expect(jornada.querySelector("h3")!.textContent).toBe("Não sabe a resposta? Ela não inventa: aciona a sua equipe.");
+    const setor = container.querySelector("#no-seu-setor") as HTMLElement;
+    expect(setor.querySelector("h2")!.textContent).toBe("Veja o Arvisx CRM funcionando no seu setor.");
+    expect([...setor.querySelectorAll("[data-nicho]")].map((b) => b.textContent)).toEqual([
+      "Clínica de estética", "Imobiliária", "Advocacia",
+    ]);
+    expect(setor.querySelectorAll("[data-tela]")).toHaveLength(6);
+    expect(setor.querySelector("img")!.getAttribute("src")).toBe("/img/landing/setor/estetica/01-conversas.webp");
   });
 
   it("⭐ a ordem das seções é a do protótipo v2", async () => {
     const { container } = await montar();
     const ids = [...container.querySelectorAll("main > section")].map((s) => s.id || s.className.split(" ")[0]);
-    expect(ids).toEqual(["hero", "crm", "ia", "modelos", "operacao-real", "plano", "faq", "agentes"]);
+    expect(ids).toEqual(["hero", "faixa", "crm", "ia", "modelos", "operacao-real", "no-seu-setor", "plano", "faq", "agentes"]);
+    // A faixa logo abaixo da hero é a das empresas do grupo.
+    expect(container.querySelector("main > section.hz-grupo")).toBe(container.querySelectorAll("main > section")[1]);
     // O CRM, o carrossel e as chamadas numa faixa só; a IA e as chaves numa outra.
     expect(container.querySelector("#crm #por-dentro #chamadas")).toBeTruthy();
     expect(container.querySelector("#ia #suas-chaves")).toBeTruthy();
@@ -136,11 +180,16 @@ describe("/ — landing v2", () => {
       [...c.querySelectorAll(".v2-linhas > div")].map((d) => [d.querySelector("dt")!.textContent, d.querySelector("dd")!.textContent]);
     expect(linhas(cards[0]!)).toEqual([["Canais", "3"], ["Pessoas", "5"], ["Conversas com IA por mês", "300"]]);
     expect(linhas(cards[2]!)).toEqual([["Canais", "12"], ["Pessoas", "25"], ["Conversas com IA por mês", "1.500"]]);
-    // O do meio é o mais escolhido (e o destacado); nenhum outro selo sem plano anual.
+    // O do meio é o mais escolhido (e o destacado); fora ele, só "Configuramos para você" em cada cartão.
     expect(within(cards[1]!).getByText("Mais escolhido")).toBeTruthy();
     expect(cards[1]!.classList.contains("destaque")).toBe(true);
-    expect(container.querySelectorAll(".pl-selo")).toHaveLength(1);
-    expect(container.querySelector("#plano")!.textContent).toMatch(/Os três planos fazem tudo o que mostramos aqui\./);
+    expect(container.querySelectorAll(".pl-selo")).toHaveLength(4);
+    for (const card of cards) expect(card.querySelector(".pl-selo")!.textContent).toBe("Configuramos para você");
+    // Os cartões não prometem suporte nem acompanhamento (decisão do dono em 26/12/2026).
+    for (const card of cards) expect(card.textContent).not.toMatch(/[Ss]uporte|[Aa]companhamento/);
+    expect(container.querySelector("#plano")!.textContent).toMatch(
+      /Os três planos fazem tudo o que mostramos aqui, e em todos a gente configura o CRM para a sua operação\./,
+    );
   });
 
   it("⭐ 'Mais de N canais ou M pessoas?' sai do maior plano oferecido", async () => {
@@ -154,7 +203,7 @@ describe("/ — landing v2", () => {
 
   it("⭐ sem plano anual no cadastro, a chave Mensal | Anual não aparece", async () => {
     const { container } = await montar();
-    expect(container.querySelector(".v2-ciclo")).toBeNull();
+    expect(container.querySelector("#plano .v2-ciclo")).toBeNull();
     expect(container.querySelectorAll(".so-anual")).toHaveLength(0);
     expect(container.querySelector("#plano")).toHaveAttribute("data-ciclo-ativo", "mensal");
   });
@@ -165,7 +214,7 @@ describe("/ — landing v2", () => {
     // Os anuais não viram cartões novos: são o lado "Anual" do cartão do mensal.
     const cards = [...container.querySelectorAll("[data-plano]")] as HTMLElement[];
     expect(cards.map((c) => c.getAttribute("data-plano"))).toEqual(["Essencial", "Standard", "Premium"]);
-    const chave = within(container.querySelector(".v2-ciclo") as HTMLElement);
+    const chave = within(container.querySelector("#plano .v2-ciclo") as HTMLElement);
     expect(chave.getByRole("button", { name: "Mensal" })).toHaveAttribute("aria-pressed", "true");
     expect(chave.getByRole("button", { name: /Anual/ })).toHaveTextContent("Anual pague 10 meses, use 12");
     const primeiro = within(cards[0]!);
@@ -182,14 +231,14 @@ describe("/ — landing v2", () => {
       ["anual", "/signup?plano=Essencial-ano"],
     ]);
     const faq = container.querySelector("#faq")!.textContent!;
-    expect(faq).toMatch(/São 3 planos, de 147,90\s€ a 347,90\s€ \+ IVA por mês, todos com 15 dias de teste grátis\./);
+    expect(faq).toMatch(/São 3 planos, de 147,90\s€ a 347,90\s€ \+ IVA por mês, todos com 7 dias de teste grátis\./);
     expect(faq).toMatch(/No plano anual você paga 10 meses e usa 12: de 1\.479\s€ a 3\.479\s€ \+ IVA por ano\./);
   });
 
   it("anual que não custa 10× o mensal: sem '2 meses grátis' e sem 'pague 10 meses'", async () => {
     cena.vitrine = { planos: [...TRES, anual(TRES[0]!, 150000)], iva: false };
     const { container } = await montar();
-    expect(container.querySelector(".v2-ciclo")!.textContent).toBe("MensalAnual");
+    expect(container.querySelector("#plano .v2-ciclo")!.textContent).toBe("MensalAnual");
     expect(container.textContent).not.toMatch(/2 meses grátis|pague 10 meses|paga 10 meses/);
     expect(container.querySelector("#faq")!.textContent).toMatch(/No plano anual: 1\.500\s€ por ano\./);
     // Só o cartão que tem par ganha o lado anual.
@@ -218,7 +267,7 @@ describe("/ — landing v2", () => {
     expect(vazio.container.querySelectorAll("[data-plano]")).toHaveLength(0);
     expect(vazio.container.querySelector("#plano a[href='/signup']")).toBeTruthy();
     expect(vazio.container.querySelector(".v2-rodape-planos")!.textContent).not.toMatch(/Mais de/);
-    expect(vazio.container.querySelector("#faq")!.textContent).toMatch(/Todos os planos começam com 15 dias de teste grátis\./);
+    expect(vazio.container.querySelector("#faq")!.textContent).toMatch(/Todos os planos começam com 7 dias de teste grátis\./);
   });
 
   it("⭐ o pacote extra e 'Em todos os planos' (com os Modelos prontos), como no protótipo", async () => {
@@ -228,11 +277,12 @@ describe("/ — landing v2", () => {
       "+200conversas39 €+ IVA", "+500conversas79 €+ IVA", "+1.000conversas129 €+ IVA",
     ]);
     expect([...container.querySelectorAll(".v2-todos li")].map((li) => li.textContent)).toEqual([
+      "CRM configurado pela nossa equipe",
       "Atendimento, funil, propostas, agenda e financeiro",
       "Equipe de IA pronta",
       "Chamadas de voz e vídeo",
       "Modelos prontos para o seu setor",
-      "15 dias grátis sem cartão",
+      "7 dias grátis sem cartão",
       "Cancele quando quiser",
     ]);
     expect(container.querySelector("#modelos")!.textContent).toMatch(/Um modelo pronto monta funis, etapas e agentes para o seu tipo de negócio\./);
@@ -296,7 +346,9 @@ describe("/ — landing v2", () => {
     for (const nova of [
       "Escolha pelo tamanho da sua operação.",
       "Um CRM que se adapta ao seu setor.",
-      "Nasceu dentro de uma operação real.",
+      "Do primeiro “olá” à reunião de fechamento.",
+      "Veja o Arvisx CRM funcionando no seu setor.",
+      "Configuramos para você",
       "Atenda às 22h sem contratar mais ninguém.",
       "Conversas com IA por mês",
       "Mais de {c} canais ou {p} pessoas?",
@@ -336,7 +388,9 @@ describe("/ — landing v2", () => {
 
   it("sem sessão: descreve o produto e traz os links de privacidade e termos (exigência do Google)", async () => {
     await montar();
-    expect(screen.getByText(/Atendimento, funil, agenda e chamadas de voz e vídeo num só CRM\./)).toBeInTheDocument();
+    expect(
+      screen.getByText(/A IA responde em segundos, de dia e de noite: tira dúvidas, envia a proposta, marca a reunião/),
+    ).toBeInTheDocument();
     const legal = within(screen.getByRole("navigation", { name: "Legal" }));
     expect(legal.getByRole("link", { name: "Política de Privacidade" })).toHaveAttribute("href", "/legal/privacy");
     expect(legal.getByRole("link", { name: "Termos de Serviço" })).toHaveAttribute("href", "/legal/terms");
@@ -345,16 +399,15 @@ describe("/ — landing v2", () => {
   it("o teste grátis sai da oferta centralizada, e 'Quanto custa?' usa os preços do cadastro e o pacote extra", async () => {
     const { container } = await montar();
     expect(screen.getAllByText(OFERTA.trial).length).toBeGreaterThan(0);
-    expect(OFERTA.trial).toBe("15 dias de teste grátis");
+    expect(OFERTA.trial).toBe("7 dias de teste grátis");
     const faq = container.querySelector("#faq")!.textContent!;
-    expect(faq).toMatch(/São 3 planos, de 147,90\s€ a 347,90\s€ \+ IVA por mês, todos com 15 dias de teste grátis\./);
+    expect(faq).toMatch(/São 3 planos, de 147,90\s€ a 347,90\s€ \+ IVA por mês, todos com 7 dias de teste grátis\./);
     expect(faq).not.toMatch(/plano anual/);
     expect(faq).toMatch(/\(\+200 conversas por 39 €, \+500 por 79 € ou \+1\.000 por 129 €, \+ IVA, válido até o fim do ciclo\)/);
   });
 
-  it("⭐ a Equipe de IA pronta: no topo, na faixa da IA (quatro agentes) e em 'Em todos os planos', sem Black Friday", async () => {
+  it("⭐ a Equipe de IA pronta: na faixa da IA (quatro agentes) e em 'Em todos os planos', sem Black Friday", async () => {
     const { container } = await montar();
-    expect(container.querySelector(".hero")!.textContent).toMatch(/Equipe de IA pronta em todos os planos/);
     expect(container.textContent).not.toMatch(/Black Friday|tempo limitado|promoção/i);
     const faixa = container.querySelector("#ia") as HTMLElement;
     for (const agente of ["Atendimento", "Agendamento", "Propostas", "Recuperação de vendas"]) {
@@ -394,9 +447,12 @@ describe("/ — landing v2", () => {
     expect(setor.querySelector(".v2-setor-demo")).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("⭐ as empresas do grupo com o selo de cada uma (imagens locais otimizadas)", async () => {
+  it("⭐ as empresas do grupo com o selo de cada uma (imagens locais otimizadas), na faixa logo abaixo da hero", async () => {
     const { container } = await montar();
-    const empresas = [...container.querySelectorAll("#operacao-real .v2-empresas li")] as HTMLElement[];
+    expect(container.querySelector(".hz-grupo .v2-selo-grupo")!.textContent).toBe(
+      "Usado todos os dias nas empresas do Grupo Arvisx",
+    );
+    const empresas = [...container.querySelectorAll(".hz-grupo .v2-empresas li")] as HTMLElement[];
     expect(empresas.map((li) => li.querySelector("b")!.textContent)).toEqual([
       "Você na Europa", "Vem de Visto", "Perrotti Sociedade de Advogados",
     ]);
@@ -406,7 +462,8 @@ describe("/ — landing v2", () => {
   it("os ícones são <svg> do Phosphor do app (nada de fonte de ícone por CDN)", async () => {
     const { container } = await montar();
     expect(container.querySelectorAll("i.ph, i[class*='ph-']")).toHaveLength(0);
-    expect(container.querySelectorAll("svg.ico").length).toBeGreaterThanOrEqual(30);
+    // 26/12/2026: a faixa de recursos da hero (4 ícones) deu lugar à faixa de prova.
+    expect(container.querySelectorAll("svg.ico").length).toBeGreaterThanOrEqual(26);
   });
 
   it("toda imagem tem texto alternativo declarado e as capturas são .webp locais", async () => {
