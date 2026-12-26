@@ -73,7 +73,7 @@ const dataDoCalendario = (mensagem: string) =>
       return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
     }, mensagem);
 
-/** A referência de origem (migration 9853): o id do título no sistema de onde ele veio. */
+/** A referência de origem (migration 9854): o id do título no sistema de onde ele veio. */
 const referenciaDeOrigem = z.string().trim().min(1).max(200);
 
 export const criarLancamentoSchema = z
@@ -93,7 +93,7 @@ export const criarLancamentoSchema = z
   /** O negócio. Conferido contra a organização; sem `contact_id`, o banco herda o contato do negócio. */
   crm_lead_id: z.string().uuid().nullish(),
   /**
-   * A moeda (migration 9853). Opcional: sem ela, o lançamento nasce na moeda da
+   * A moeda (migration 9854). Opcional: sem ela, o lançamento nasce na moeda da
    * CONTA. Com ela, precisa ser a moeda da conta — o saldo de uma conta nunca
    * mistura moedas (422 nomeando as duas).
    */
@@ -140,7 +140,7 @@ export type CriarLancamento = z.infer<typeof criarLancamentoSchema>;
 export const darBaixaSchema = z
   .object({
     pay: z.literal(true),
-    /** O dia em que foi pago (migration 9853): pode ser passado, nunca futuro. Padrão: agora. */
+    /** O dia em que foi pago (migration 9854): pode ser passado, nunca futuro. Padrão: agora. */
     paid_on: dataDoCalendario("Data de pagamento inválida.").optional(),
     external_provider: z.enum(PROVEDORES_EXTERNOS).optional(),
     external_ref: z.string().trim().min(1).max(200).optional(),
@@ -153,7 +153,7 @@ export const darBaixaSchema = z
 export type DarBaixa = z.infer<typeof darBaixaSchema>;
 
 /**
- * A EDIÇÃO DE UM PENDENTE (migration 9853): o vencimento e a descrição. Pago é
+ * A EDIÇÃO DE UM PENDENTE (migration 9854): o vencimento e a descrição. Pago é
  * imutável (trigger) e valor, conta e moeda não mudam por aqui — título com valor
  * errado se cancela e se lança de novo, e o histórico fica no registro.
  */
@@ -174,7 +174,7 @@ export const filtroDeLancamentosSchema = z.object({
   status: opcional(z.enum(SITUACOES_DO_FILTRO)),
   contact_id: opcional(z.string().uuid("Contato inválido.")),
   crm_lead_id: opcional(z.string().uuid("Negócio inválido.")),
-  /** Só os lançamentos desta moeda (migration 9853). */
+  /** Só os lançamentos desta moeda (migration 9854). */
   currency: opcional(moedaDoPedidoSchema),
 });
 export type FiltroDeLancamentos = z.infer<typeof filtroDeLancamentosSchema>;
@@ -385,7 +385,7 @@ function recusaDaDuplicidade(
  * Cria um lançamento MANUAL. `origin` é sempre `'manual'` — deixar quem chama
  * escolher `'sale'` criaria venda sem comanda.
  *
- * A MOEDA É A DA CONTA (migration 9853). A conta nasce na moeda escolhida no
+ * A MOEDA É A DA CONTA (migration 9854). A conta nasce na moeda escolhida no
  * cadastro (padrão: a da organização, #3379), e o lançamento herda a dela. O
  * pedido pode NOMEAR a moeda (`currency`), e então ela tem de ser a da conta:
  * lançar euro numa conta em reais faria o saldo da conta somar moedas.
@@ -664,7 +664,7 @@ async function pendenteEditavel(
 }
 
 /**
- * Edita o VENCIMENTO e/ou a DESCRIÇÃO de um lançamento pendente (migration 9853).
+ * Edita o VENCIMENTO e/ou a DESCRIÇÃO de um lançamento pendente (migration 9854).
  * Manual e recorrente; o de comanda, não. O trigger de imutabilidade continua
  * sendo a cerca final do pago.
  */

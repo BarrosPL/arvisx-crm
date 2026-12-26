@@ -1,7 +1,7 @@
 /**
- * A MOEDA ESCOLHIDA NUM LANÇAMENTO OU NUMA CONTA (migration 9853).
+ * A MOEDA ESCOLHIDA NUM LANÇAMENTO OU NUMA CONTA (migration 9854).
  *
- * Até a 9853 a moeda de toda escrita financeira vinha de `organizations.currency`
+ * Até a 9854 a moeda de toda escrita financeira vinha de `organizations.currency`
  * e o corpo nem declarava o campo (#3379). Decisão do dono do produto em
  * 25/12/2026: a mesma empresa recebe em reais e em euros, então a CONTA passa a
  * nascer na moeda que quem a cadastra escolhe (padrão: a da organização) e o

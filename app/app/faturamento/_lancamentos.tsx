@@ -44,7 +44,7 @@ export type Lancamento = {
   origin: string;
 };
 
-/** A conta do catálogo. `currency` é a moeda dela (migration 9853): o lançamento nasce nela. */
+/** A conta do catálogo. `currency` é a moeda dela (migration 9854): o lançamento nasce nela. */
 export type Conta = { id: string; name: string; currency?: string };
 
 /**
@@ -91,7 +91,7 @@ export function NovoLancamento({
   // devolve null no que não é dinheiro, e o botão fica desabilitado — em vez de
   // mandar NaN para uma rota que escreve no extrato.
   //
-  // Migration 9853: o lançamento nasce na moeda da CONTA. Escolhida a conta, o
+  // Migration 9854: o lançamento nasce na moeda da CONTA. Escolhida a conta, o
   // valor é lido na moeda dela (um banco em EUR lê `1.300,00` em euro); antes de
   // escolher, na moeda da organização.
   const contaEscolhida = contas.find((c) => c.id === contaId);

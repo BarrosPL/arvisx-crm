@@ -17,7 +17,7 @@
  * do PostgREST ANOTA o que a rota mandou e a asserção é sobre essa linha — uma
  * rota que volte a omitir `currency` deixa a asserção vermelha em vez de passar.
  *
- * ─── A moeda vem do banco; o corpo só a NOMEIA (migration 9853) ─────────────
+ * ─── A moeda vem do banco; o corpo só a NOMEIA (migration 9854) ─────────────
  *
  * A moeda é unidade, e a unidade de um lançamento é a da sua CONTA (a conta
  * nasce na moeda escolhida no cadastro; sem escolha, a da organização). O corpo
@@ -179,7 +179,7 @@ describe("POST /api/v1/financeiro/lancamentos — o lançamento manual", () => {
     expect(linha.organization_id).toBe(ORG);
   });
 
-  it("conta em EUR numa organização em BRL: o lançamento nasce em EUR (9853)", async () => {
+  it("conta em EUR numa organização em BRL: o lançamento nasce em EUR (9854)", async () => {
     montarMundo("BRL", "EUR");
     const res = await lancar(CORPO);
 
@@ -239,7 +239,7 @@ describe("POST /api/v1/financeiro/catalogo/contas — a conta do catálogo", () 
     expect(gravada("financial_accounts").currency).toBe("BRL");
   });
 
-  it("a conta pode nascer em outra moeda (9853): euro numa empresa em dólar", async () => {
+  it("a conta pode nascer em outra moeda (9854): euro numa empresa em dólar", async () => {
     montarMundo("USD");
     const res = await criarConta({ name: "Banco em Portugal", kind: "bank", currency: "EUR" });
 
@@ -297,7 +297,7 @@ describe("POST /api/v1/financeiro/catalogo/recorrencias — o molde que se repet
     expect(gravada("recurring_entries").currency).toBe("USD");
   });
 
-  it("nasce na moeda da CONTA (9853): conta em EUR, recorrência em EUR", async () => {
+  it("nasce na moeda da CONTA (9854): conta em EUR, recorrência em EUR", async () => {
     montarMundo("BRL", "EUR");
     const res = await criarRecorrencia(CORPO);
 
@@ -355,7 +355,7 @@ describe("os schemas do catálogo e a moeda de quem chama", () => {
     expect(lido).not.toHaveProperty("currency");
   });
 
-  it("a conta aceita a moeda escolhida na criação, normalizada (9853)", () => {
+  it("a conta aceita a moeda escolhida na criação, normalizada (9854)", () => {
     expect(contaSchema.parse({ name: "Banco", kind: "bank", currency: "eur" }).currency).toBe("EUR");
   });
 

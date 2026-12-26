@@ -1,6 +1,6 @@
 /**
  * MOEDA POR LANÇAMENTO, PARCELA "N DE M", REFERÊNCIA DE ORIGEM, BAIXA COM DATA
- * PASSADA, EDIÇÃO E CANCELAMENTO DO PENDENTE (migration 9853).
+ * PASSADA, EDIÇÃO E CANCELAMENTO DO PENDENTE (migration 9854).
  *
  * O que a ROTA e a REGRA (`lib/financeiro/lancamentos.ts`) prometem — o que é do
  * banco (CHECKs, índice único da origem, moeda travada no pago) está em

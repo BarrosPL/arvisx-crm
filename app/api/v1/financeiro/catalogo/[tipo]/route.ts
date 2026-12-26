@@ -137,7 +137,7 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
     organization_id: authz.org.orgId,
   };
   //
-  // Migration 9853: a CONTA pode nascer em outra moeda (o corpo a escolhe, e o
+  // Migration 9854: a CONTA pode nascer em outra moeda (o corpo a escolhe, e o
   // schema valida ISO-4217 com centavos); sem escolha, a da organização. A
   // RECORRÊNCIA nasce na moeda da sua conta — o cron copia essa moeda para cada
   // lançamento do mês, e ele tem de cair na mesma unidade da conta.
@@ -242,7 +242,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
   }
 
   const supabase = await createClient();
-  // A recorrência que troca de conta passa a lançar na moeda da conta nova (9853).
+  // A recorrência que troca de conta passa a lançar na moeda da conta nova (9854).
   if (e.tipo === "recorrencias" && typeof campos.account_id === "string") {
     const moeda = await moedaPedidaOuDaConta(supabase, e.tipo, campos, authz.org.orgId);
     if (moeda) campos.currency = moeda;

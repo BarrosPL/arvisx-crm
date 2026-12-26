@@ -5,7 +5,7 @@
  * API REST (`/api/v1/financeiro/lancamentos`), e nenhuma das ferramentas do MCP
  * era do financeiro: o agente financeiro externo continuava na XFIN. Aqui ficam
  * as que ele precisa — consultar contas e categorias, ver o resumo do
- * período, listar, lançar, dar baixa, estornar e, desde a 9853, editar o
+ * período, listar, lançar, dar baixa, estornar e, desde a 9854, editar o
  * vencimento de um pendente e cancelar um pendente.
  *
  * ─── As regras são as da casa, não novas ────────────────────────────────────
@@ -17,7 +17,7 @@
  *    desenho de `fn_estornar_comanda`. A original nunca é tocada.
  *  - O SALDO É DERIVADO: o resumo é `fn_relatorio_financeiro`, a MESMA função da
  *    tela de Faturamento. Nada é somado aqui que a função não some.
- *  - A MOEDA É A DA CONTA (migration 9853): a conta nasce numa moeda (padrão: a da
+ *  - A MOEDA É A DA CONTA (migration 9854): a conta nasce numa moeda (padrão: a da
  *    organização) e o lançamento herda a dela; o argumento `currency` pode
  *    nomeá-la, e moeda diferente da conta é recusada. Totais nunca somam moedas.
  *
@@ -699,7 +699,7 @@ export const financeiroEstornar: McpToolDefinition<typeof estornarInputShape> = 
 };
 
 // ---------------------------------------------------------------------------
-// financeiro_editar_pendente e financeiro_cancelar (migration 9853)
+// financeiro_editar_pendente e financeiro_cancelar (migration 9854)
 // ---------------------------------------------------------------------------
 
 /** O nome de cada recusa de pendente, para o agente. */

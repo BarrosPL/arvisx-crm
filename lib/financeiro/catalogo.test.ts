@@ -36,7 +36,7 @@ describe("conta", () => {
     expect(r).not.toHaveProperty("currency");
   });
 
-  it("aceita a moeda escolhida na criação, normalizada (migration 9853)", () => {
+  it("aceita a moeda escolhida na criação, normalizada (migration 9854)", () => {
     expect(contaSchema.parse({ name: "Caixa", currency: "eur" }).currency).toBe("EUR");
   });
 

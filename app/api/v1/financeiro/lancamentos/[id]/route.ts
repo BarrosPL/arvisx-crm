@@ -3,7 +3,7 @@
  * (cancelar) enquanto ainda não é dinheiro.
  *
  * O PATCH tem duas formas, decididas pelo corpo: `{ pay: true, ... }` é a baixa
- * (com `paid_on` para pagamento de dia passado — migration 9853); sem `pay`, é a
+ * (com `paid_on` para pagamento de dia passado — migration 9854); sem `pay`, é a
  * edição do pendente (`entry_date`, `description`). As regras moram em
  * `lib/financeiro/lancamentos.ts` (`darBaixa`, `editarPendente`,
  * `cancelarLancamento`), as mesmas das ferramentas do MCP.

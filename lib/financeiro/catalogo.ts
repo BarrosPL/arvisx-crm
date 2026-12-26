@@ -40,7 +40,7 @@ const nome = z.string().trim().min(2, "O nome precisa de pelo menos 2 caracteres
 /**
  * A conta do catálogo.
  *
- * A MOEDA É ESCOLHIDA NA CRIAÇÃO (migration 9853, decisão do dono do produto em
+ * A MOEDA É ESCOLHIDA NA CRIAÇÃO (migration 9854, decisão do dono do produto em
  * 25/12/2026): a mesma empresa pode ter um caixa em reais e um banco em euros, e
  * cada lançamento nasce na moeda da sua conta. O campo é OPCIONAL e sem default
  * no schema — sem ele, o servidor grava a moeda da organização, que é o
@@ -48,7 +48,7 @@ const nome = z.string().trim().min(2, "O nome precisa de pelo menos 2 caracteres
  * default `BRL` no Zod). E ela NÃO muda depois: a edição usa `contaEdicaoSchema`,
  * sem o campo, porque o dinheiro já lançado na conta está naquela unidade.
  *
- * Histórico (#3379), antes da 9853 o campo não existia: A conta nasce na moeda da
+ * Histórico (#3379), antes da 9854 o campo não existia: A conta nasce na moeda da
  * ORGANIZAÇÃO, resolvida no servidor por `moedaDaOrganizacao` — o corpo não
  * decide unidade, pela mesma razão que não decide escopo. Antes daqui havia
  * `currency: z.string().length(3).default("BRL")`, e o default era o defeito
@@ -129,7 +129,7 @@ export const regraDeComissaoSchema = regraDeComissaoCampos.refine(temAlvo, SEM_A
  * último dia existente. Recusar aqui obrigaria a pessoa a escolher 28 e receber
  * a cobrança três dias antes onze vezes por ano.
  *
- * ⚠️ SEM `currency` (#3379): a moeda do molde é a da CONTA (migration 9853),
+ * ⚠️ SEM `currency` (#3379): a moeda do molde é a da CONTA (migration 9854),
  * resolvida no servidor. Antes: a tela nunca mandou moeda e a coluna tem
  * `default 'BRL'`, então toda recorrência de organização em dólar nascia em
  * real — e o cron copiava essa moeda para cada lançamento gerado, mês após mês.

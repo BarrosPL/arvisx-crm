@@ -18,7 +18,7 @@
  * schema, a conferência de conta/plano/contato/negócio da organização, a moeda
  * e o filtro (`contact_id`, `crm_lead_id`, `currency`, `status=pending|paid|overdue`,
  * este no fuso da organização). A moeda do lançamento é a da CONTA; o corpo pode
- * nomeá-la (`currency`), e moeda diferente da conta é 422 (migration 9853). A rota resolve quem chama, audita e responde.
+ * nomeá-la (`currency`), e moeda diferente da conta é 422 (migration 9854). A rota resolve quem chama, audita e responde.
  *
  * ⚠️ COM TOKEN só a LEITURA (`mcp:read`, Spec 33 R2, doc 376): o GET usa a
  * service role e filtra `organization_id` da linha do token. O POST segue só de

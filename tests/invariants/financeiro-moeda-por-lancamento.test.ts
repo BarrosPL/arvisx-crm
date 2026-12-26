@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { countAs, lastLine, sql } from "./gov-helpers";
 
 /**
- * MOEDA POR LANÇAMENTO, PARCELA "N DE M" E REFERÊNCIA DE ORIGEM — migration 9853.
+ * MOEDA POR LANÇAMENTO, PARCELA "N DE M" E REFERÊNCIA DE ORIGEM — migration 9854.
  *
  * O que é do BANCO (o que é da rota e da regra está em
  * `tests/unit/financeiro-moeda-parcela-e-pendente.test.ts`):
@@ -17,18 +17,18 @@ import { countAs, lastLine, sql } from "./gov-helpers";
  *   5. O relatório separa o lançamento em EUR do em BRL na mesma organização.
  */
 
-const ORG_A = "f9853000-0000-4000-8000-00000000000a";
-const ORG_B = "f9853000-0000-4000-8000-00000000000b";
-const USER_A = "f9853000-1111-4000-8000-00000000000a";
-const USER_B = "f9853000-1111-4000-8000-00000000000b";
-const CONTA_BRL_A = "f9853000-2222-4000-8000-00000000000a";
-const CONTA_EUR_A = "f9853000-2222-4000-8000-0000000000ea";
-const CONTA_B = "f9853000-2222-4000-8000-00000000000b";
+const ORG_A = "f9854000-0000-4000-8000-00000000000a";
+const ORG_B = "f9854000-0000-4000-8000-00000000000b";
+const USER_A = "f9854000-1111-4000-8000-00000000000a";
+const USER_B = "f9854000-1111-4000-8000-00000000000b";
+const CONTA_BRL_A = "f9854000-2222-4000-8000-00000000000a";
+const CONTA_EUR_A = "f9854000-2222-4000-8000-0000000000ea";
+const CONTA_B = "f9854000-2222-4000-8000-00000000000b";
 
 let seq = 0;
 function id(): string {
   seq += 1;
-  return `f9853000-8888-4000-8000-${String(seq).padStart(12, "0")}`;
+  return `f9854000-8888-4000-8000-${String(seq).padStart(12, "0")}`;
 }
 
 function lancamento(
@@ -40,8 +40,14 @@ function lancamento(
   const cols = ["id", "organization_id", "account_id", "direction", "amount_cents", "description", "entry_date"];
   const vals = [`'${linha}'`, `'${org}'`, `'${conta}'`, "'in'", "10000", "'Parcela'", "'2026-12-01'"];
   for (const [k, v] of Object.entries(extra)) {
-    cols.push(k);
-    vals.push(v === null ? "null" : typeof v === "number" ? String(v) : `'${v}'`);
+    const valor = v === null ? "null" : typeof v === "number" ? String(v) : `'${v}'`;
+    // Coluna que já tem padrão (entry_date, amount_cents...) é SUBSTITUÍDA, não repetida.
+    const i = cols.indexOf(k);
+    if (i >= 0) vals[i] = valor;
+    else {
+      cols.push(k);
+      vals.push(valor);
+    }
   }
   return `insert into public.financial_entries (${cols.join(", ")}) values (${vals.join(", ")});`;
 }
@@ -49,13 +55,13 @@ function lancamento(
 beforeAll(() => {
   sql(`
     insert into auth.users (id, email) values
-      ('${USER_A}', 'fin-9853-a@invariant.test'),
-      ('${USER_B}', 'fin-9853-b@invariant.test')
+      ('${USER_A}', 'fin-9854-a@invariant.test'),
+      ('${USER_B}', 'fin-9854-b@invariant.test')
       on conflict (id) do nothing;
 
     insert into public.organizations (id, slug, legal_name, display_name) values
-      ('${ORG_A}', 'fin-9853-a', 'Financeiro 9853 A', 'Fin A'),
-      ('${ORG_B}', 'fin-9853-b', 'Financeiro 9853 B', 'Fin B')
+      ('${ORG_A}', 'fin-9854-a', 'Financeiro 9854 A', 'Fin A'),
+      ('${ORG_B}', 'fin-9854-b', 'Financeiro 9854 B', 'Fin B')
       on conflict (id) do nothing;
 
     insert into public.user_organizations (user_id, organization_id, role, accepted_at) values
@@ -64,14 +70,14 @@ beforeAll(() => {
       on conflict do nothing;
 
     insert into public.financial_accounts (id, organization_id, name, currency) values
-      ('${CONTA_BRL_A}', '${ORG_A}', 'Caixa 9853 A', 'BRL'),
-      ('${CONTA_EUR_A}', '${ORG_A}', 'Banco 9853 A em euro', 'EUR'),
-      ('${CONTA_B}', '${ORG_B}', 'Caixa 9853 B', 'BRL')
+      ('${CONTA_BRL_A}', '${ORG_A}', 'Caixa 9854 A', 'BRL'),
+      ('${CONTA_EUR_A}', '${ORG_A}', 'Banco 9854 A em euro', 'EUR'),
+      ('${CONTA_B}', '${ORG_B}', 'Caixa 9854 B', 'BRL')
       on conflict (id) do nothing;
   `);
 });
 
-describe("a moeda tem forma de código ISO (9853)", () => {
+describe("a moeda tem forma de código ISO (9854)", () => {
   it("lançamento e conta recusam moeda minúscula ou que não é código", () => {
     expect(() => sql(lancamento(id(), ORG_A, CONTA_EUR_A, { currency: "eur" }))).toThrow(
       /financial_entries_currency_iso/,
@@ -80,12 +86,12 @@ describe("a moeda tem forma de código ISO (9853)", () => {
       /financial_entries_currency_iso/,
     );
     expect(() =>
-      sql(`insert into public.financial_accounts (organization_id, name, currency) values ('${ORG_A}', 'X 9853', 'eu1');`),
+      sql(`insert into public.financial_accounts (organization_id, name, currency) values ('${ORG_A}', 'X 9854', 'eu1');`),
     ).toThrow(/financial_accounts_currency_iso/);
   });
 });
 
-describe("parcela n de m (9853)", () => {
+describe("parcela n de m (9854)", () => {
   it("aceita n de m; recusa um sem o outro e n maior que m", () => {
     const ok = id();
     sql(lancamento(ok, ORG_A, CONTA_BRL_A, { installment_number: 20, installment_count: 24 }));
@@ -104,7 +110,7 @@ describe("parcela n de m (9853)", () => {
   });
 });
 
-describe("a referência de origem (9853)", () => {
+describe("a referência de origem (9854)", () => {
   it("o índice é UNIQUE e PARCIAL por organização", () => {
     const def = sql(`
       select indexdef from pg_indexes
@@ -116,21 +122,21 @@ describe("a referência de origem (9853)", () => {
   });
 
   it("a mesma origem na mesma organização é recusada; em outra, não colide", () => {
-    sql(lancamento(id(), ORG_A, CONTA_BRL_A, { source_ref: "xfin:9853" }));
-    expect(() => sql(lancamento(id(), ORG_A, CONTA_EUR_A, { source_ref: "xfin:9853" }))).toThrow(
+    sql(lancamento(id(), ORG_A, CONTA_BRL_A, { source_ref: "xfin:9854" }));
+    expect(() => sql(lancamento(id(), ORG_A, CONTA_EUR_A, { source_ref: "xfin:9854" }))).toThrow(
       /financial_entries_source_ref_uidx/,
     );
-    expect(() => sql(lancamento(id(), ORG_B, CONTA_B, { source_ref: "xfin:9853" }))).not.toThrow();
+    expect(() => sql(lancamento(id(), ORG_B, CONTA_B, { source_ref: "xfin:9854" }))).not.toThrow();
   });
 
   it("quem é da A não acha, pela origem, o lançamento da B", () => {
-    sql(lancamento(id(), ORG_B, CONTA_B, { source_ref: "so-da-b-9853" }));
-    expect(countAs(USER_A, `select count(*) from public.financial_entries where source_ref = 'so-da-b-9853';`)).toBe(0);
-    expect(countAs(USER_B, `select count(*) from public.financial_entries where source_ref = 'so-da-b-9853';`)).toBe(1);
+    sql(lancamento(id(), ORG_B, CONTA_B, { source_ref: "so-da-b-9854" }));
+    expect(countAs(USER_A, `select count(*) from public.financial_entries where source_ref = 'so-da-b-9854';`)).toBe(0);
+    expect(countAs(USER_B, `select count(*) from public.financial_entries where source_ref = 'so-da-b-9854';`)).toBe(1);
   });
 });
 
-describe("pago é imutável — agora também a moeda (9853)", () => {
+describe("pago é imutável — agora também a moeda (9854)", () => {
   it("pendente troca de vencimento; pago não troca de moeda", () => {
     const pendente = id();
     sql(lancamento(pendente, ORG_A, CONTA_EUR_A, { currency: "EUR" }));
@@ -145,7 +151,7 @@ describe("pago é imutável — agora também a moeda (9853)", () => {
   });
 });
 
-describe("o relatório não soma moedas (9853 + 0444)", () => {
+describe("o relatório não soma moedas (9854 + 0444)", () => {
   it("EUR e BRL pagos na mesma organização saem em baldes separados", () => {
     sql(`
       ${lancamento(id(), ORG_A, CONTA_EUR_A, { currency: "EUR", status: "paid", paid_at: "2026-12-05T12:00:00Z", entry_date: "2026-12-05", amount_cents: 2083 })}

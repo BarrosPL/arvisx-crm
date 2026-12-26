@@ -134,7 +134,7 @@ export function Faturamento({
   const [ate, setAte] = useState(hoje);
   const [situacao, setSituacao] = useState<Situacao>(filtroInicial.vencidos ? "vencidos" : "todos");
   const [vinculo, setVinculo] = useState(filtroInicial.vinculo);
-  // Migration 9853: a lista pode mostrar uma moeda só. "" = todas (cada linha
+  // Migration 9854: a lista pode mostrar uma moeda só. "" = todas (cada linha
   // continua escrita na sua moeda, e os totais nunca somam moedas).
   const [moedaDaLista, setMoedaDaLista] = useState("");
 

@@ -107,7 +107,7 @@ export function CatalogoFinanceiro({
 
   const [nomeConta, setNomeConta] = useState("");
   const [tipoConta, setTipoConta] = useState("cash");
-  // Migration 9853: a conta escolhe a moeda na criação ("" = a da empresa) e não
+  // Migration 9854: a conta escolhe a moeda na criação ("" = a da empresa) e não
   // muda depois — o dinheiro já lançado nela está naquela unidade.
   const [moedaConta, setMoedaConta] = useState("");
   const [nomeForma, setNomeForma] = useState("");

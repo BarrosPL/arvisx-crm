@@ -130,7 +130,7 @@ function bancoFalso() {
       const linhas = tabelas[tabela] ?? [];
       if (modo === "insert") {
         if (falharInsertCom) return { data: null, error: falharInsertCom };
-        // O índice único parcial (organização, referência de origem) da migration 9853.
+        // O índice único parcial (organização, referência de origem) da migration 9854.
         if (novo?.source_ref && linhas.some((o) => o.organization_id === novo?.organization_id && o.source_ref === novo?.source_ref)) {
           return { data: null, error: { code: "23505", message: 'duplicate key value violates unique constraint "financial_entries_source_ref_uidx"' } };
         }
@@ -601,7 +601,7 @@ describe("vínculo com contato e negócio, e prova do pagamento (migration 9850)
   });
 });
 
-describe("moeda por lançamento, parcela, origem, edição e cancelamento (migration 9853)", () => {
+describe("moeda por lançamento, parcela, origem, edição e cancelamento (migration 9854)", () => {
   it("conta em EUR: o lançamento nasce em EUR, com parcela e origem", async () => {
     const r = await financeiroLancar.handler(
       {

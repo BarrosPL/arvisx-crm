@@ -95887,8 +95887,8 @@ create trigger trg_financial_entries_vinculo
   before insert or update of contact_id, crm_lead_id on public.financial_entries
   for each row execute function public.fn_lancamento_vinculo_da_organizacao();
 
--- ---- o lançamento escolhe a moeda, e ganha parcela "n de m" e a referência de origem (migration 9853) ----
--- Espelho idempotente de supabase/migrations/20261225120000_9853_financeiro_moeda_por_lancamento.sql
+-- ---- o lançamento escolhe a moeda, e ganha parcela "n de m" e a referência de origem (migration 9854) ----
+-- Espelho idempotente de supabase/migrations/20261225140000_9854_financeiro_moeda_por_lancamento.sql
 -- (o porquê inteiro está no cabeçalho da migration). Recria fn_lancamento_pago_e_imutavel (a ÚLTIMA
 -- definição: a da 9850 mais a moeda), então entra ANTES da VARREDURA anon.
 
@@ -95908,7 +95908,7 @@ alter table public.financial_accounts
   add constraint financial_accounts_currency_iso check (currency ~ '^[A-Z]{3}$');
 
 -- `financial_entries` tem o gatilho de imutabilidade: a forma de uma linha PAGA
--- não muda por ele (a 9853 só passa a travar a moeda na seção 3, depois desta).
+-- não muda por ele (a 9854 só passa a travar a moeda na seção 3, depois desta).
 update public.financial_entries
    set currency = upper(currency)
  where currency is distinct from upper(currency);
@@ -95928,11 +95928,11 @@ alter table public.financial_entries
   add column if not exists source_ref text;
 
 comment on column public.financial_entries.installment_number is
-  'A parcela deste lançamento (o "n" de "n de m"). Nullable; anda junto com installment_count. Migration 9853.';
+  'A parcela deste lançamento (o "n" de "n de m"). Nullable; anda junto com installment_count. Migration 9854.';
 comment on column public.financial_entries.installment_count is
-  'Quantas parcelas o título tem (o "m" de "n de m"). Nullable; anda junto com installment_number. Migration 9853.';
+  'Quantas parcelas o título tem (o "m" de "n de m"). Nullable; anda junto com installment_number. Migration 9854.';
 comment on column public.financial_entries.source_ref is
-  'O id do lançamento no sistema de origem (XFIN, Asaas...), gravado na criação. Único por organização: a mesma importação não entra duas vezes. Não é a referência do pagamento (external_ref). Migration 9853.';
+  'O id do lançamento no sistema de origem (XFIN, Asaas...), gravado na criação. Único por organização: a mesma importação não entra duas vezes. Não é a referência do pagamento (external_ref). Migration 9854.';
 
 -- Auto-cura (colunas novas: em banco nenhum há valor fora da regra, mas a
 -- reaplicação não pode tropeçar).
@@ -95947,7 +95947,8 @@ alter table public.financial_entries
   drop constraint if exists financial_entries_parcela_n_de_m,
   add constraint financial_entries_parcela_n_de_m check (
     (installment_number is null and installment_count is null)
-    or (installment_number between 1 and installment_count and installment_count <= 600)
+    or (installment_number is not null and installment_count is not null
+        and installment_number between 1 and installment_count and installment_count <= 600)
   );
 
 alter table public.financial_entries
@@ -95978,7 +95979,7 @@ begin
     or new.external_provider is distinct from old.external_provider
     or new.external_ref      is distinct from old.external_ref
     or new.proof_url         is distinct from old.proof_url
-    -- 9853: a moeda é escolhida por lançamento. Trocar EUR por BRL num
+    -- 9854: a moeda é escolhida por lançamento. Trocar EUR por BRL num
     -- lançamento pago mudaria o valor sem mudar o número.
     or new.currency          is distinct from old.currency
   ) then
