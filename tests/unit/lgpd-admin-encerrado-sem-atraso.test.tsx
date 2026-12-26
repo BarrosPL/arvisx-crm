@@ -81,18 +81,22 @@ describe("lista do admin: selo de risco", () => {
   });
 });
 
+// ArvisX: no visual Órbita a barra usa o token de erro (`bg-error-fg`), não o
+// `bg-red-500` do upstream; o vermelho é o mesmo papel, com a cor da paleta.
+const VERMELHO_DA_BARRA = "bg-error-fg";
+
 describe("detalhe do admin: linha do tempo SLA", () => {
   it.each(STATUS_ENCERRADOS)("pedido %s não diz 'em atraso' nem pinta a barra de vermelho", (status) => {
     estado.status = status;
     comIdioma(<LgpdRequestAdminDetail id="11111111-1111-4111-8111-111111111111" />);
     expect(screen.queryByText(/em atraso/)).toBeNull();
-    expect(screen.getByRole("progressbar")).not.toHaveClass("bg-red-500");
+    expect(screen.getByRole("progressbar")).not.toHaveClass(VERMELHO_DA_BARRA);
   });
 
   it("controle: pedido aberto com prazo vencido diz 'em atraso' e a barra é vermelha", () => {
     estado.status = "received";
     comIdioma(<LgpdRequestAdminDetail id="11111111-1111-4111-8111-111111111111" />);
     expect(screen.getByText(/\d+d em atraso/)).toBeInTheDocument();
-    expect(screen.getByRole("progressbar")).toHaveClass("bg-red-500");
+    expect(screen.getByRole("progressbar")).toHaveClass(VERMELHO_DA_BARRA);
   });
 });

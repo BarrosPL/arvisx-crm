@@ -150,7 +150,8 @@ it("canal de comentário do YouTube não mostra o aviso de ressincronizar", asyn
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <RedesSociaisClient />
+      {/* ArvisX: o bloco do parceiro só aparece com a prop (ver o mock acima). */}
+      <RedesSociaisClient porParceiroVisivel />
     </QueryClientProvider>,
   );
 

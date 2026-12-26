@@ -246,7 +246,8 @@ describe("stock quantities in product forms", () => {
 
   it("keeps the editor open after a fractional quantity and accepts an explicit zero", async () => {
     tela([tracked]);
-    fireEvent.click(screen.getByTestId("editar-IP15"));
+    // ArvisX: no visual Órbita o Editar mora no "⋯" da linha (`editarPeloMenu`).
+    editarPeloMenu("IP15");
     const input = screen.getByTestId("edicao-quantidade");
     fireEvent.change(input, { target: { value: "1,5" } });
     fireEvent.click(screen.getByTestId("salvar-edicao"));

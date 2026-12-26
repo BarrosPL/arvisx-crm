@@ -132,10 +132,13 @@ test("TL01–TL07: aceite do turno e laudos atravessam UI, banco, handler e SDKs
       await entrar(page, atores.usuarios.owner.email, atores.senha);
       await trocarOrganizacao(page, atores.organizacaoA);
       await page.goto("/app/extensions");
+      // ArvisX: protótipo `#/extensoes`: o envio do catálogo mora na aba "Catálogo"
+      // (a tela abre em "Instaladas"), como nos outros specs de extensão.
+      await page.getByRole("tab", { name: "Catálogo", exact: true }).click();
+      await expect(page.getByTestId("extension-catalog-admission")).toBeVisible({ timeout: 30_000 });
       await page.getByTestId("extension-catalog-file").setInputFiles(catalogo!.catalogo);
       await page.getByTestId("extension-catalog-submit").click();
       await expect(page.getByText("Catálogo admitido e disponível para instalação.")).toBeVisible();
-      await page.getByRole("tab", { name: "Catálogo" }).click();
       await page.getByTestId(`extension-install-${manifesto.publisher}-${manifesto.name}-${manifesto.version}`).click();
       await expect.poll(async () => {
         const { data, error } = await atores.db.from("extension_installations")
