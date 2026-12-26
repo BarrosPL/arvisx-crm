@@ -252,6 +252,7 @@
       "GET /api/v1/settings/proposal-templates/[id]",
       "GET /api/v1/settings/proposals",
       "GET /api/v1/settings/prospeccao",
+      "GET /api/v1/settings/relatorio-mensal",
       "GET /api/v1/settings/routing",
       "GET /api/v1/settings/routing/channels",
       "GET /api/v1/settings/sons",
@@ -272,7 +273,8 @@
       "PATCH /api/v1/settings/task-plans",
       "POST /api/v1/settings/proposal-templates",
       "POST /api/v1/settings/proposal-templates/importar",
-      "POST /api/v1/settings/sons"
+      "POST /api/v1/settings/sons",
+      "PUT /api/v1/settings/relatorio-mensal"
     ],
     "contatos": [
       "DELETE /api/v1/companies/[id]",
@@ -2012,6 +2014,16 @@
           "nome": "personalizacaoProspeccaoSchema",
           "origem": "@/lib/prospecting/personalizar",
           "hash": "0a368279f92c0c60"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/settings/relatorio-mensal": {
+      "corpo": [
+        {
+          "nome": "configuracaoDoRelatorioMensalSchema",
+          "origem": "@/lib/relatorio-mensal/configuracao",
+          "hash": "400bbeedbd24452f"
         }
       ],
       "resposta": []
