@@ -6800,6 +6800,10 @@ export type Database = {
             columns: ["organization_id"];
             isOneToOne: false;
             referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       cobranca_testes_agendados: {
         Row: {
           agendado_por: string | null;
