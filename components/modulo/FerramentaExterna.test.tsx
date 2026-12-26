@@ -40,8 +40,17 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ prefetch: vi.fn(), push: vi.fn() }),
   usePathname: () => "/app/inbox",
 }));
+// O jsdom 31.3 responde `matchMedia` pela largura (1024px casa `min-width: 64rem`),
+// e a casca montaria o seletor de organizacao do computador. Estes casos medem
+// o menu sem esse seletor, como no jsdom anterior.
+vi.mock("@/lib/ui/tela-larga", async (original) => ({
+  ...(await original<object>()),
+  useTelaLarga: () => false,
+}));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
   useAuth: () => authRef,
+  // TenantSwitcher (no menu, tela larga) lê `useUser`.
+  useUser: () => ({ organizations: [], support: null, agency_org_ids: [], ...authRef.user }),
   usePermission: () => false,
 }));
 vi.mock("@/lib/theme", () => ({ useTheme: () => ({ resolvedTheme: "light" }) }));
