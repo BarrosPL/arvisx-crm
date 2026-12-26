@@ -28,15 +28,6 @@ export const LOGO_DO_PRODUTO_SOBRE_ESCURO_URL = "https://crm.arvisx.com.br/marca
 export const SITE_DO_PRODUTO = "https://arvisx.com.br";
 export const SUPORTE_DO_PRODUTO = "suporte@arvisx.com.br";
 
-/**
- * O endereço do repositório do produto. NÃO é exportado de propósito: a única
- * saída é `enderecoDoPedidoDeEstrela`, logo abaixo de `marcaEhADoProduto`, então
- * não existe caminho para ele chegar a uma tela sem passar pela marca. A catraca
- * de `tests/unit/branding.test.ts` cobra que este seja o único arquivo varrido
- * com o endereço (categoria de host `PRODUTO`).
- */
-const ENDERECO_DO_PROJETO = "https://github.com/melgarafael/DeskcommCRM";
-
 export type Branding = {
   /** Nome exibido na interface e nos títulos de página. */
   name: string;
@@ -152,10 +143,12 @@ export function enderecoDoPedidoDeEstrela(quem: {
   marcaDaInstalacao: Pick<Branding, "name" | "logoUrl">;
   marcaDaOrganizacao: Pick<Branding, "name" | "logoUrl">;
 }): string | null {
-  if (!quem.adminDaPlataforma) return null;
-  if (!marcaEhADoProduto(quem.marcaDaInstalacao)) return null;
-  if (!marcaEhADoProduto(quem.marcaDaOrganizacao)) return null;
-  return ENDERECO_DO_PROJETO;
+  // ArvisX: o pedido de estrela do upstream fica DESLIGADO. O repositório que ele
+  // pede é o do DeskcommCRM, e a regra da ArvisX (d5b7391e84, "instalação sem
+  // upstream por padrão") não deixa link do upstream em código que executa. Sem
+  // endereço, /onboarding/done e a tela de Atualização não mostram o pedido.
+  void quem;
+  return null;
 }
 
 export function branding(): Branding {

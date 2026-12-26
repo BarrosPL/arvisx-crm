@@ -1,6 +1,9 @@
 /**
  * Pedido de estrela no GitHub — prova pela TELA (DoD item 12).
  *
+ * ArvisX: o pedido está DESLIGADO aqui (ver o caso abaixo); o texto a seguir
+ * descreve o desenho do upstream.
+ *
  * O dono da instalação, numa instalação com a marca do produto, abre a tela de
  * Atualização no estado em que ela cai depois de uma atualização concluída
  * ("É a mais recente"), VÊ o pedido, o link abre o repositório numa aba nova,
@@ -71,7 +74,11 @@ test.beforeAll(async () => {
   }
 });
 
-test("o dono vê o pedido de estrela uma vez, dispensa, e ele não volta", async ({ page, request }) => {
+// ArvisX: o pedido de estrela do upstream fica desligado (regra d5b7391e84,
+// "instalação sem upstream por padrão"). O caso pela tela passa a afirmar o
+// contrário do upstream: nem o dono, com a marca do produto nos dois níveis e
+// num navegador que nunca respondeu, vê o pedido na tela de Atualização.
+test("na ArvisX o dono não vê o pedido de estrela na tela de Atualização", async ({ page, request }) => {
   const batida = await request.post("/api/v1/system/agent", {
     headers: { Authorization: `Bearer ${SECRET}` },
     data: {
@@ -90,27 +97,9 @@ test("o dono vê o pedido de estrela uma vez, dispensa, e ele não volta", async
   // Contexto novo do Playwright = navegador que nunca respondeu ao pedido.
   creds = await loginComoDono(page, creds);
   await page.goto("/app/settings/atualizacao");
-  await expect(page.getByText("É a mais recente. Não há nada a fazer.")).toBeVisible();
-
-  const pedido = page.getByTestId("pedido-de-estrela");
-  await expect(pedido).toBeVisible();
-  await expect(pedido.getByRole("heading", { name: /Uma estrela no GitHub ajuda este projeto/ })).toBeVisible();
-  const link = pedido.getByRole("link", { name: "Abrir o projeto no GitHub" });
-  await expect(link).toHaveAttribute("href", /^https:\/\/github\.com\/[^/]+\/[^/]+$/);
-  await expect(link).toHaveAttribute("target", "_blank");
-  await expect(link).toHaveAttribute("rel", "noopener noreferrer");
-  await page.screenshot({ path: path.join(EVIDENCIA, "1-pedido-visivel.png") });
-
-  await pedido.getByRole("button", { name: "Já dei / não mostrar de novo" }).click();
-  await expect(pedido).toHaveCount(0);
-
-  // Não volta: nem recarregando, nem saindo e voltando à tela.
-  await page.reload();
+  // CONTROLE: a tela chegou ao estado em que o upstream mostraria o pedido.
   await expect(page.getByText("É a mais recente. Não há nada a fazer.")).toBeVisible();
   await expect(page.getByTestId("pedido-de-estrela")).toHaveCount(0);
-  await page.goto("/app/inbox");
-  await page.goto("/app/settings/atualizacao");
-  await expect(page.getByText("É a mais recente. Não há nada a fazer.")).toBeVisible();
-  await expect(page.getByTestId("pedido-de-estrela")).toHaveCount(0);
-  await page.screenshot({ path: path.join(EVIDENCIA, "2-dispensado-nao-volta.png") });
+  await expect(page.locator('a[href*="github.com/melgarafael" i]')).toHaveCount(0);
+  await page.screenshot({ path: path.join(EVIDENCIA, "1-sem-pedido.png") });
 });
