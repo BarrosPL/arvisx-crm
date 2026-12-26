@@ -391,6 +391,55 @@ async function esperarORodapeAcomodar(page: Page): Promise<void> {
   );
 }
 
+/**
+ * O CABEÇALHO DO CELULAR (`components/shell/TopBar.tsx`) — o título inteiro e
+ * nenhum botão fora da tela.
+ *
+ * O defeito (25/12/2026): com os botões da tela no topo, o título de 30px
+ * virava reticências — "Conver…" em Conversas a 360/375px, "Funil de…" no
+ * funil. O `truncate` não estoura nada (a régua do `body`/`<main>` dá zero), e
+ * `toBeVisible()` passa no texto cortado; só a geometria vê. A régua:
+ *   · numa linha, o texto cabe na caixa (`scrollWidth <= clientWidth`);
+ *   · em duas linhas (`data-duas-linhas`, o último degrau), uma cópia sem o
+ *     corte, na mesma largura, não passa de duas linhas;
+ *   · todo botão/link do cabeçalho termina dentro da janela.
+ * Devolve o defeito por extenso, ou `null`.
+ */
+async function medirOCabecalho(page: Page): Promise<string | null> {
+  return page.evaluate(() => {
+    const topo = document.querySelector<HTMLElement>('header[data-casca="topo"]');
+    const titulo = topo?.querySelector<HTMLElement>('[data-testid="titulo-do-topo"]');
+    if (!topo || !titulo || titulo.getBoundingClientRect().width === 0) return null;
+    const texto = (titulo.textContent ?? "").trim();
+    if (titulo.hasAttribute("data-duas-linhas")) {
+      const copia = titulo.cloneNode(true) as HTMLElement;
+      copia.classList.remove("line-clamp-2");
+      Object.assign(copia.style, {
+        position: "absolute",
+        visibility: "hidden",
+        width: `${titulo.clientWidth}px`,
+        whiteSpace: "normal",
+      });
+      document.body.appendChild(copia);
+      const linhas = Math.round(
+        copia.getBoundingClientRect().height / parseFloat(getComputedStyle(copia).lineHeight),
+      );
+      copia.remove();
+      if (linhas > 2) return `título "${texto}" precisa de ${linhas} linhas e o cabeçalho tem duas`;
+    } else if (titulo.scrollWidth > titulo.clientWidth + 1) {
+      return `título "${texto}" cortado: ${titulo.scrollWidth}px de texto numa caixa de ${titulo.clientWidth}px (${getComputedStyle(titulo).fontSize})`;
+    }
+    for (const el of topo.querySelectorAll<HTMLElement>("a[href], button")) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0) continue;
+      if (r.right > window.innerWidth + 1 || r.left < -1) {
+        return `"${el.getAttribute("aria-label") ?? el.textContent?.trim()}" sai da tela (${Math.round(r.left)}–${Math.round(r.right)} de ${window.innerWidth}px)`;
+      }
+    }
+    return null;
+  });
+}
+
 const creds = lerCreds();
 
 /**
@@ -449,6 +498,14 @@ test("as superfícies não estouram a tela em 360 nem em 390px", async ({ page }
       if (estouro > 1) {
         estouros.push(`${rota} em ${largura}px: passa ${estouro}px de ${janela} (body ${body}, main ${main})`);
       }
+      // O ajuste do título corre num quadro depois de os botões da tela entrarem
+      // (portal): a medida espera ele assentar antes de acusar.
+      const cabecalho = await expect
+        .poll(() => medirOCabecalho(page), { timeout: 5_000 })
+        .toBeNull()
+        .then(() => null)
+        .catch(async () => medirOCabecalho(page));
+      if (cabecalho) estouros.push(`${rota} em ${largura}px: cabeçalho — ${cabecalho}`);
       if (nome === "painel" || nome === "relatorios") {
         for (const tabela of await tabelasQueRolamNaPropriaCaixa(page)) {
           estouros.push(`${rota} em ${largura}px: a tabela "${tabela}" rola para o lado dentro da própria caixa`);
