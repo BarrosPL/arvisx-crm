@@ -3020,6 +3020,63 @@ export type Database = {
           },
         ];
       };
+      assistente_fichas: {
+        Row: {
+          created_at: string;
+          horarios: string;
+          nao_pode_prometer: string;
+          o_que_vende: string;
+          observacoes: string;
+          organization_id: string;
+          para_quem: string;
+          pode_prometer: string;
+          precos: string;
+          quando_chamar_humano: string;
+          tom: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          horarios?: string;
+          nao_pode_prometer?: string;
+          o_que_vende?: string;
+          observacoes?: string;
+          organization_id: string;
+          para_quem?: string;
+          pode_prometer?: string;
+          precos?: string;
+          quando_chamar_humano?: string;
+          tom?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          horarios?: string;
+          nao_pode_prometer?: string;
+          o_que_vende?: string;
+          observacoes?: string;
+          organization_id?: string;
+          para_quem?: string;
+          pode_prometer?: string;
+          precos?: string;
+          quando_chamar_humano?: string;
+          tom?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assistente_fichas_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: true;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       assistente_mensagens: {
         Row: {
           autor: string;

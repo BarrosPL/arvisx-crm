@@ -218,6 +218,10 @@ describe("quem pode executar e o que o assistente alcança", () => {
         "monta o funil pela MESMA gravação do passo do wizard (lib/onboarding/aplicar-quadro.ts, função do banco fn_aplicar_quadro_do_onboarding, que a action também chama com a chave de serviço); lê o funil atual para o cartão e só grava no clique do administrador, na empresa da sessão",
       "lib/assistente/capacidades/agenda.ts":
         "cria e altera tipo de agendamento pela MESMA função da rota /api/v1/agenda/tipos (lib/agenda/tipos-de-agendamento.ts), que confere canal e modelo do lembrete com a chave de serviço; só no clique do gerente, com a organização da sessão no filtro",
+      "lib/assistente/capacidades/ficha.ts":
+        "a ficha do negócio só aceita escrita do servidor (migration 9861, sem policy de escrita); grava no clique do administrador, com a organização da sessão no filtro",
+      "lib/assistente/capacidades/cartoes-reforcados.ts":
+        "ativar e pausar a Equipe pronta, voltar versão de agente e gravar Propostas pelas MESMAS funções da tela (ativarEquipePronta, reverterParaVersao, a escrita de /api/v1/settings/proposals), que usam a chave de serviço; conferir o módulo Propostas da empresa (moduloLigado lê platform_config); só no clique, com a palavra confirmar, na empresa da sessão",
       "lib/assistente/capacidades/publicacao.ts":
         "publica o agente pela MESMA função da rota /api/v1/ai/agents/[id]/publish (lib/ai/agents/publicar-pela-tela.ts), que sempre publicou com a chave de serviço; o cartão lê com a sessão e só publica no clique do administrador, com a palavra de confirmação digitada, na empresa da sessão",
     };

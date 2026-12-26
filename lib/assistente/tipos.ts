@@ -15,6 +15,7 @@ import type { z } from "zod";
 import type { Idioma } from "@/lib/i18n/idiomas";
 import type { ModuloOpcional } from "@/lib/instalacao/modulos";
 import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
+import type { AlcanceNoClienteFinal } from "./cliente-final";
 
 /** Os papéis de PESSOA. `ai_operator` é do agente publicado e nunca entra aqui. */
 export const PAPEIS_HUMANOS = ["viewer", "agent", "manager", "admin"] as const;
@@ -99,10 +100,12 @@ export interface Capacidade<E extends z.ZodObject = z.ZodObject> {
   executar: (entrada: z.infer<E>, ctx: ContextoDoAssistente) => Promise<unknown>;
   /**
    * A capacidade declara que o efeito dela chega ao cliente final da empresa.
-   * Só `agente_publicar` pode, e com nível `sensivel` (ver `./cliente-final.ts`);
+   * Só as liberadas pelo nome em `./cliente-final.ts` podem (agente_publicar e,
+   * por decisão do dono de 25/12/2026, agente_voltar_versao,
+   * equipe_ativar_para_todos e automacao_ligar), sempre com nível `sensivel`;
    * qualquer outra que declare é recusada pelo executor.
    */
-  alcanceNoClienteFinal?: "liga_agente";
+  alcanceNoClienteFinal?: AlcanceNoClienteFinal;
   /**
    * Quantos tokens de saída um passo do modelo pode precisar para PREENCHER a
    * entrada desta ferramenta (ex.: oito perguntas e respostas). O teto de saída

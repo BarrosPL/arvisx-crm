@@ -58,6 +58,7 @@ import { TEXTOS_ASSISTENTES_CANVAS } from "./assistentes-canvas";
 import { TEXTOS_PAREAMENTO_DE_VOZ } from "./pareamento-de-voz";
 import { TEXTOS_AGENTE_DE_COMENTARIOS } from "./agente-de-comentarios";
 import { TEXTOS_MODELOS_PRONTOS } from "./modelos-prontos";
+import { TEXTOS_VIX_FICHA_E_CARTOES } from "./vix-ficha-e-cartoes";
 
 /** `pt-BR` não aparece: é a chave. Só o que DIFERE precisa de linha. */
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
@@ -345,6 +346,7 @@ export const DICIONARIO: Traducoes = {
   ...TEXTOS_PAREAMENTO_DE_VOZ,
   // Agente de comentários (entrega 4): o "Novo agente" com tipo, o editor e o Testar.
   ...TEXTOS_AGENTE_DE_COMENTARIOS,
+  ...TEXTOS_VIX_FICHA_E_CARTOES,
   ...TEXTOS_ASSISTENTES_CANVAS,
   ...TEXTOS_CADENCIAS_ORIGINAIS,
   ...TEXTOS_CADENCIAS,
