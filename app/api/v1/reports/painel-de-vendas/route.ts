@@ -41,13 +41,7 @@ import {
   periodoPassaDoTeto,
 } from "@/lib/relatorios/janela";
 import { normalizarTagDoRelatorio } from "@/lib/relatorios/comercial";
-import {
-  montarPainelDeVendas,
-  type NegocioDaVenda,
-  type NegocioDoPainel,
-  type VendaRegistradaDoPainel,
-} from "@/lib/relatorios/painel-de-vendas";
-import { lerPaginado } from "@/lib/supabase/pagina";
+import { lerVendasDoPeriodo } from "@/lib/relatorios/ler-vendas-do-periodo";
 import { nomesDosAtendentes } from "@/lib/users/nome-do-atendente";
 import { createClient } from "@/lib/supabase/server";
 
@@ -106,83 +100,23 @@ export async function GET(req: NextRequest): Promise<Response> {
   const janela = janelaDoRelatorio(de, ate, tz);
   const supabase = await createClient();
 
-  // ─── 1. Negócios ganhos e perdidos fechados na janela ─────────────────────
-  const leitura = await lerPaginado<NegocioDoPainel>(async (inicio, fim, contar) => {
-    const { data, error, count } = await supabase
-      .from("crm_leads")
-      .select(
-        "id, status, closed_at, value_cents, currency, pipeline_id, tags, contact_id, title, owner_user_id",
-        contar ? { count: "exact" } : undefined,
-      )
-      .eq("organization_id", org.orgId)
-      .in("status", ["won", "lost"])
-      .gte("closed_at", janela.from)
-      .lt("closed_at", janela.to)
-      .order("closed_at", { ascending: false })
-      .order("id", { ascending: true })
-      .range(inicio, fim);
-    return { data: (data ?? []) as NegocioDoPainel[], error, count: count ?? null };
-  });
-  if (leitura.erro) {
-    // O erro SOBE: engolir transformaria falha de leitura em "não houve venda".
-    return fail("internal_error", leitura.erro, 500, { requestId });
-  }
-
-  // ─── 2. Vendas registradas com DATA dentro do período ────────────────────
-  const registradas = await lerPaginado<VendaRegistradaDoPainel>(async (inicio, fim, contar) => {
-    const { data, error, count } = await supabase
-      .from("vendas_registradas")
-      .select("id, lead_id, contact_id, valor_cents, currency, data, tags, created_by", contar ? { count: "exact" } : undefined)
-      .eq("organization_id", org.orgId)
-      .gte("data", de)
-      .lte("data", ate)
-      .order("data", { ascending: false })
-      .order("id", { ascending: true })
-      .range(inicio, fim);
-    return { data: (data ?? []) as VendaRegistradaDoPainel[], error, count: count ?? null };
-  });
-  if (registradas.erro) return fail("internal_error", registradas.erro, 500, { requestId });
-
-  // ─── 3. O negócio de cada venda registrada (funil, tags, título) ─────────
-  const negociosDasVendas = new Map<string, NegocioDaVenda>();
-  const idsDosNegocios = [...new Set(registradas.linhas.map((v) => v.lead_id).filter((id): id is string => !!id))];
-  for (let i = 0; i < idsDosNegocios.length; i += LOTE) {
-    const { data, error } = await supabase
-      .from("crm_leads")
-      .select("id, pipeline_id, tags, title, contact_id")
-      .eq("organization_id", org.orgId)
-      .in("id", idsDosNegocios.slice(i, i + LOTE));
-    if (error) return fail("internal_error", error.message, 500, { requestId });
-    for (const n of (data ?? []) as Array<NegocioDaVenda & { id: string }>) negociosDasVendas.set(n.id, n);
-  }
-
-  // ─── 4. Quais negócios GANHOS da janela têm venda registrada (qualquer data) ─
-  const comVendaRegistrada = new Set<string>();
-  const idsGanhos = leitura.linhas.filter((n) => n.status === "won" && n.id).map((n) => n.id as string);
-  for (let i = 0; i < idsGanhos.length; i += LOTE) {
-    const { data, error } = await supabase
-      .from("vendas_registradas")
-      .select("lead_id")
-      .eq("organization_id", org.orgId)
-      .in("lead_id", idsGanhos.slice(i, i + LOTE));
-    if (error) return fail("internal_error", error.message, 500, { requestId });
-    for (const linha of (data ?? []) as Array<{ lead_id: string | null }>) {
-      if (linha.lead_id) comVendaRegistrada.add(linha.lead_id);
-    }
-  }
-
-  const painel = montarPainelDeVendas({
-    negocios: leitura.linhas,
+  // ─── 1 a 4. Ganhos, perdidos e vendas registradas da janela, e o painel ──
+  // A leitura mora em `lib/relatorios/ler-vendas-do-periodo.ts`, a MESMA que o
+  // relatório mensal usa: dois leitores, uma versão da verdade.
+  const lidas = await lerVendasDoPeriodo(supabase, {
+    orgId: org.orgId,
+    de,
+    ate,
     janela,
     moedaDaOrganizacao: org.currency?.trim() || MOEDA_PADRAO,
     filtro: {
       pipeline_id: parsed.data.pipeline_id ?? null,
       tag: parsed.data.tag ? normalizarTagDoRelatorio(parsed.data.tag) : null,
     },
-    vendasRegistradas: registradas.linhas,
-    negociosDasVendas,
-    negociosComVendaRegistrada: comVendaRegistrada,
   });
+  // O erro SOBE: engolir transformaria falha de leitura em "não houve venda".
+  if ("erro" in lidas) return fail("internal_error", lidas.erro, 500, { requestId });
+  const { painel } = lidas;
 
   // ─── 5. Os nomes que a tela escreve: clientes e funis ───────────────────
   const idsDeContato = [
@@ -235,7 +169,7 @@ export async function GET(req: NextRequest): Promise<Response> {
       contatos,
       nomes_dos_funis: nomesDosFunis,
       vendedores,
-      truncado: leitura.truncado || registradas.truncado,
+      truncado: lidas.truncado,
     },
     { requestId },
   );

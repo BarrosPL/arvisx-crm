@@ -272,6 +272,7 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
   },
   "/api/v1/prospecting": "/app/prospecting",
   "/api/v1/rastreio": LIVRE, // link rastreável: o clique vem de fora (D-11)
+  "/api/v1/relatorio-mensal": "/app/relatorio-mensal", // Gerar / Gerar e enviar agora
   "/api/v1/reports": LIVRE, // classificado por sub-rota abaixo
   "/api/v1/reports/activities": "/app/activities",
   "/api/v1/reports/comercial": "/app/faturamento", // rankings de negócios ganhos do Faturamento
@@ -297,6 +298,7 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
     // Equipe e Conexões MOSTRAM a distribuição em vigor; mudar é da tela Distribuição de atendimento.
     leituras: { "/api/v1/settings/routing": LIVRE, "/api/v1/settings/routing/channels": LIVRE },
   },
+  "/api/v1/settings/relatorio-mensal": "/app/settings/relatorio-mensal",
   "/api/v1/settings/sons": LIVRE, // casca
   "/api/v1/settings/task-plans": "/app/tasks/planos",
   "/api/v1/servicos": "/app/servicos",

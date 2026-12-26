@@ -5,6 +5,7 @@ import { z } from "zod";
 import { CartaoDaIaDoMolde, type IaDoMolde } from "@/components/admin/tenants/CartaoDaIaDoMolde";
 import {
   CardDeCobranca,
+  type TesteAgendadoDoCard,
   type AssinaturaDoCard,
   type PlanoDoCard,
 } from "@/components/admin/tenants/CardDeCobranca";
@@ -131,7 +132,7 @@ async function lerCobrancaDoTenant(orgId: string) {
   if (!z.string().uuid().safeParse(orgId).success) return null;
   const admin = createAdminClient();
   if (!(await moduloLigado(admin, "cobranca"))) return null;
-  const [planos, assinatura, org, daInstalacao] = await Promise.all([
+  const [planos, assinatura, org, daInstalacao, agendado] = await Promise.all([
     admin.from("cobranca_planos").select("id, nome, arquivado_em").order("nome"),
     admin
       .from("cobranca_assinaturas")
@@ -146,10 +147,15 @@ async function lerCobrancaDoTenant(orgId: string) {
       .eq("id", orgId)
       .maybeSingle(),
     provedorDaInstalacao(),
+    admin
+      .from("cobranca_testes_agendados")
+      .select("plano_id, inicia_em, termina_em")
+      .eq("organization_id", orgId)
+      .maybeSingle(),
   ]);
-  if (planos.error || assinatura.error || org.error) {
+  if (planos.error || assinatura.error || org.error || agendado.error) {
     throw new Error(
-      `cobrança do tenant: leitura falhou (${planos.error?.code ?? assinatura.error?.code ?? org.error?.code})`,
+      `cobrança do tenant: leitura falhou (${planos.error?.code ?? assinatura.error?.code ?? org.error?.code ?? agendado.error?.code})`,
     );
   }
   const rotulo = (org.data?.settings as { plan?: unknown } | null)?.plan;
@@ -167,6 +173,7 @@ async function lerCobrancaDoTenant(orgId: string) {
     documentoDoCadastro: sugestaoDoCadastro(org.data?.cnpj ?? null),
     suspensaPorCobranca:
       org.data?.status === "suspended" && org.data?.suspended_kind === "cobranca",
+    testeAgendado: (agendado.data ?? null) as TesteAgendadoDoCard | null,
     rotuloAntigo: typeof rotulo === "string" && rotulo !== "" ? rotulo : null,
   };
 }

@@ -1,0 +1,111 @@
+/**
+ * A LEITURA do painel de vendas (`/api/v1/reports/painel-de-vendas`), num
+ * lugar só, para dois leitores: a rota (client de SESSÃO, a RLS recorta) e o
+ * relatório mensal (client de serviço no cron, a organização vai escrita em
+ * cada consulta). A conta é de `montarPainelDeVendas`; aqui só se lê.
+ *
+ *  1. negócios ganhos e perdidos fechados na janela (paginado);
+ *  2. vendas registradas com DATA no período;
+ *  3. o negócio de cada venda registrada (funil, tags, título);
+ *  4. quais ganhos da janela têm venda registrada (de qualquer data), para não
+ *     contar a mesma venda duas vezes.
+ *
+ * O erro SOBE (`{ erro }`): engolir transformaria falha de leitura em "não
+ * houve venda".
+ */
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import type { JanelaDoRelatorio } from "@/lib/relatorios/janela";
+import {
+  montarPainelDeVendas,
+  type NegocioDaVenda,
+  type NegocioDoPainel,
+  type PainelDeVendas,
+  type VendaRegistradaDoPainel,
+} from "@/lib/relatorios/painel-de-vendas";
+import { lerPaginado } from "@/lib/supabase/pagina";
+
+/** Quantos ids entram em cada `.in(...)`: a URL do PostgREST não cresce sem teto. */
+const LOTE = 200;
+
+export async function lerVendasDoPeriodo(
+  db: SupabaseClient,
+  p: {
+    orgId: string;
+    /** Datas AAAA-MM-DD na parede da organização, inclusivas. */
+    de: string;
+    ate: string;
+    janela: JanelaDoRelatorio;
+    moedaDaOrganizacao: string;
+    filtro?: { pipeline_id: string | null; tag: string | null };
+  },
+): Promise<{ painel: PainelDeVendas; truncado: boolean } | { erro: string }> {
+  const leitura = await lerPaginado<NegocioDoPainel>(async (inicio, fim, contar) => {
+    const { data, error, count } = await db
+      .from("crm_leads")
+      .select(
+        "id, status, closed_at, value_cents, currency, pipeline_id, tags, contact_id, title, owner_user_id",
+        contar ? { count: "exact" } : undefined,
+      )
+      .eq("organization_id", p.orgId)
+      .in("status", ["won", "lost"])
+      .gte("closed_at", p.janela.from)
+      .lt("closed_at", p.janela.to)
+      .order("closed_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(inicio, fim);
+    return { data: (data ?? []) as NegocioDoPainel[], error, count: count ?? null };
+  });
+  if (leitura.erro) return { erro: leitura.erro };
+
+  const registradas = await lerPaginado<VendaRegistradaDoPainel>(async (inicio, fim, contar) => {
+    const { data, error, count } = await db
+      .from("vendas_registradas")
+      .select("id, lead_id, contact_id, valor_cents, currency, data, tags, created_by", contar ? { count: "exact" } : undefined)
+      .eq("organization_id", p.orgId)
+      .gte("data", p.de)
+      .lte("data", p.ate)
+      .order("data", { ascending: false })
+      .order("id", { ascending: true })
+      .range(inicio, fim);
+    return { data: (data ?? []) as VendaRegistradaDoPainel[], error, count: count ?? null };
+  });
+  if (registradas.erro) return { erro: registradas.erro };
+
+  const negociosDasVendas = new Map<string, NegocioDaVenda>();
+  const idsDosNegocios = [...new Set(registradas.linhas.map((v) => v.lead_id).filter((id): id is string => !!id))];
+  for (let i = 0; i < idsDosNegocios.length; i += LOTE) {
+    const { data, error } = await db
+      .from("crm_leads")
+      .select("id, pipeline_id, tags, title, contact_id")
+      .eq("organization_id", p.orgId)
+      .in("id", idsDosNegocios.slice(i, i + LOTE));
+    if (error) return { erro: error.message };
+    for (const n of (data ?? []) as Array<NegocioDaVenda & { id: string }>) negociosDasVendas.set(n.id, n);
+  }
+
+  const comVendaRegistrada = new Set<string>();
+  const idsGanhos = leitura.linhas.filter((n) => n.status === "won" && n.id).map((n) => n.id as string);
+  for (let i = 0; i < idsGanhos.length; i += LOTE) {
+    const { data, error } = await db
+      .from("vendas_registradas")
+      .select("lead_id")
+      .eq("organization_id", p.orgId)
+      .in("lead_id", idsGanhos.slice(i, i + LOTE));
+    if (error) return { erro: error.message };
+    for (const linha of (data ?? []) as Array<{ lead_id: string | null }>) {
+      if (linha.lead_id) comVendaRegistrada.add(linha.lead_id);
+    }
+  }
+
+  const painel = montarPainelDeVendas({
+    negocios: leitura.linhas,
+    janela: p.janela,
+    moedaDaOrganizacao: p.moedaDaOrganizacao,
+    filtro: p.filtro ?? { pipeline_id: null, tag: null },
+    vendasRegistradas: registradas.linhas,
+    negociosDasVendas,
+    negociosComVendaRegistrada: comVendaRegistrada,
+  });
+  return { painel, truncado: leitura.truncado || registradas.truncado };
+}
