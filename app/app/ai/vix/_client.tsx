@@ -22,7 +22,7 @@ import { escreverFoco, escreverNumero, saudacaoDaHora } from "@/components/assis
 import { abrirOVix } from "@/components/assistente/presenca";
 import type { ImplantacaoDoPainel } from "@/components/assistente/contexto";
 import { useT } from "@/hooks/i18n/useT";
-import { CAMPOS_DA_FICHA, TAMANHO_MAXIMO_DO_CAMPO, type FichaGravada } from "@/lib/assistente/ficha-campos";
+import { CAMPOS_DA_FICHA, ROTULO_DO_CAMPO_DA_FICHA, TAMANHO_MAXIMO_DO_CAMPO, type FichaGravada } from "@/lib/assistente/ficha-campos";
 import type { ResumoDoDia } from "@/lib/assistente/resumo-do-dia";
 import { HEADER_ORG_DA_ABA, orgDaAba } from "@/lib/auth/org-da-aba";
 import { CaretRight, ChatCircleText, CircleNotch, ClockCounterClockwise, Plus, Sparkle } from "@/lib/ui/icons";
@@ -401,9 +401,9 @@ function FichaDoNegocio() {
         {t("O Vix lê esta ficha em toda conversa, para não perguntar de novo o que você já contou. Ele também pode propor mudanças, que só valem quando um administrador confirma.")}
       </p>
       <div className="flex flex-col gap-4">
-        {CAMPOS_DA_FICHA.map(({ campo, rotulo }) => (
+        {CAMPOS_DA_FICHA.map(({ campo }) => (
           <label key={campo} className="flex flex-col gap-1.5 text-sm font-semibold text-text">
-            {t(rotulo)}
+            {t(ROTULO_DO_CAMPO_DA_FICHA[campo])}
             {dados.pode_editar ? (
               <Textarea
                 value={rascunho[campo] ?? ""}

@@ -587,17 +587,30 @@ async function moduloDePropostasLigado(ctx: ContextoDoAssistente): Promise<boole
   return moduloLigado(dependencias.admin(), "propostas", ctx.orgId);
 }
 
-async function gravarPropostas(ctx: ContextoDoAssistente, enabled: boolean): Promise<void> {
-  // A MESMA escrita da rota da tela: mescla só `proposals.enabled` no settings, com a chave de serviço.
-  const admin = dependencias.admin();
-  const { data: atual } = await admin.from("organizations").select("settings").eq("id", ctx.orgId).single();
+/**
+ * A escrita em `organizations` recebe o cliente de serviço TIPADO pela fábrica
+ * (`ReturnType<typeof createAdminClient>`): é a prova de origem que a cerca
+ * `tests/unit/escrita-em-organizations-usa-cliente-admin.test.ts` lê. O filtro
+ * de tenant (`.eq("id", orgId)`) é responsabilidade desta função.
+ */
+async function mesclarPropostasNoSettings(
+  admin: ReturnType<typeof createAdminClient>,
+  orgId: string,
+  enabled: boolean,
+): Promise<void> {
+  const { data: atual } = await admin.from("organizations").select("settings").eq("id", orgId).single();
   const settings = (atual?.settings as Record<string, unknown> | null) ?? {};
   const propostas = (settings.proposals as Record<string, unknown> | null) ?? { default_valid_days: 15, default_conditions: null };
   const { error } = await admin
     .from("organizations")
     .update({ settings: { ...settings, proposals: { ...propostas, enabled } } })
-    .eq("id", ctx.orgId);
+    .eq("id", orgId);
   if (error) throw new Error("falha_ao_gravar_propostas");
+}
+
+async function gravarPropostas(ctx: ContextoDoAssistente, enabled: boolean): Promise<void> {
+  // A MESMA escrita da rota da tela: mescla só `proposals.enabled` no settings, com a chave de serviço.
+  await mesclarPropostasNoSettings(dependencias.admin(), ctx.orgId, enabled);
   void audit({
     action: "proposals.config_changed",
     actorUserId: ctx.userId,

@@ -11,6 +11,7 @@ export const TEXTOS_VIX_FICHA_E_CARTOES = {
   "O que pode prometer": { es: "Lo que puede prometer", en: "What can be promised" },
   "O que nunca pode prometer": { es: "Lo que nunca puede prometer", en: "What must never be promised" },
   "Observações": { es: "Observaciones", en: "Notes" },
+  "Quando chamar uma pessoa": { es: "Cuándo llamar a una persona", en: "When to call a person" },
   "Ficha do negócio": { es: "Ficha del negocio", en: "Business profile" },
   "Guardar na ficha do negócio (o Vix lê a ficha em toda conversa):": { es: "Guardar en la ficha del negocio (Vix lee la ficha en cada conversación):", en: "Save to the business profile (Vix reads it in every conversation):" },
   "A ficha já estava assim.": { es: "La ficha ya estaba así.", en: "The profile was already like this." },

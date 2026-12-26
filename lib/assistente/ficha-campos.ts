@@ -21,6 +21,24 @@ export const CAMPOS_DA_FICHA = [
 export type CampoDaFicha = (typeof CAMPOS_DA_FICHA)[number]["campo"];
 export const NOMES_DOS_CAMPOS = CAMPOS_DA_FICHA.map((c) => c.campo) as unknown as readonly [CampoDaFicha, ...CampoDaFicha[]];
 
+/**
+ * O rótulo de cada campo como TABELA de literais, para a tela traduzir com
+ * `t(ROTULO_DO_CAMPO_DA_FICHA[campo])`: a cerca de i18n resolve a tabela e
+ * cobra o espanhol de cada valor (um `t(rotulo)` solto lê como dado do operador).
+ * Os textos são os mesmos de `CAMPOS_DA_FICHA`.
+ */
+export const ROTULO_DO_CAMPO_DA_FICHA: Record<CampoDaFicha, string> = {
+  o_que_vende: "O que a empresa vende",
+  para_quem: "Para quem vende",
+  precos: "Preços",
+  horarios: "Horários de atendimento",
+  tom: "Tom de voz",
+  pode_prometer: "O que pode prometer",
+  nao_pode_prometer: "O que nunca pode prometer",
+  quando_chamar_humano: "Quando chamar uma pessoa",
+  observacoes: "Observações",
+};
+
 export type Ficha = Record<CampoDaFicha, string>;
 
 export interface FichaGravada extends Ficha {
