@@ -18,7 +18,7 @@ function mount(orgCurrency: string) {
   api.post.mockClear().mockResolvedValue({ data: { id: "new" } });
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <Honorarios podeGerenciar />
+      <Honorarios podeGerenciar titulo="Honorários" subtitulo="Contratos e parcelas" />
     </QueryClientProvider>,
   );
   // ArvisX: o formulário mora no modal "Criar contrato" (`ModalDeContrato`),
