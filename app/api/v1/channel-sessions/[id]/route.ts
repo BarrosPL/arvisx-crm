@@ -44,6 +44,8 @@ import { sincronizarAvisoDePausa } from "@/lib/channels/central-de-pausa";
 import { desfazerWebhookDoNumero } from "@/lib/channels/meta/webhook-override";
 import { numeroObservadoDaSessao } from "@/lib/channels/numero-observado";
 import { apagarAssinaturaSocial } from "@/lib/channels/social/store";
+import { encerrarConexaoDeSms, PROVEDOR_DO_CANAL_SMS } from "@/lib/channels/sms";
+import { desfechoDoNumeroPareado, reiniciarAquecimentoNaTroca } from "@/lib/channels/troca-de-numero";
 import { isChannelStatus } from "@/lib/schemas/channels";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -269,7 +271,31 @@ async function responderGet(
     patch.status = liveStatus;
     patch.last_status_change_at = checkedAt;
   }
-  if (phoneNumber && phoneNumber !== session.phone_number) patch.phone_number = phoneNumber;
+
+  // ─── Troca de número na MESMA conexão (#5894) ─────────────────────────────
+  //
+  // Re-parear o aparelho é o que o dono faz quando o chip queima ou a linha é
+  // trocada. Até aqui o número novo herdava o aquecimento do anterior: o início
+  // só é carimbado na PRIMEIRA transição para `WORKING` (`lib/waha/ingest.ts`) e
+  // a idade do número (`channel_knobs.number_activated_at`) não se mexia — um
+  // chip recém-ativado prospectava no mesmo dia. A regra inteira mora em
+  // `lib/channels/troca-de-numero.ts`, inclusive por que o nono dígito não é
+  // troca e por que o primeiro pareamento não reinicia nada.
+  //
+  // A comparação passou a ser canônica: o `!==` cru daqui regravava o telefone
+  // quando o JID voltava sem o nono dígito, e isso não é aparelho novo.
+  const desfechoDoNumero = desfechoDoNumeroPareado(session.phone_number, phoneNumber);
+  const trocouONumero = desfechoDoNumero === "numero_novo";
+  if (phoneNumber && (desfechoDoNumero === "primeiro_pareamento" || trocouONumero)) {
+    patch.phone_number = phoneNumber;
+  }
+  if (trocouONumero) {
+    // O ritmo do número que saiu não vale para este. `warmup_completed_at` volta a
+    // NULL porque `is_warmup_complete` é GENERATED ALWAYS desta coluna — atribuir
+    // a ela abortaria o UPDATE inteiro (o status congelaria sem erro).
+    patch.warmup_started_at = checkedAt;
+    patch.warmup_completed_at = null;
+  }
 
   // Status e número de conexão WAHA são gravados pelo servidor (migration
   // 9805): são eles que contam a vaga do plano. Quem ESPELHA continua sendo quem
@@ -278,13 +304,26 @@ async function responderGet(
   // como já era (a RLS recusava em silêncio); o cron de saúde espelha por eles.
   // O ramo do token nem chega aqui (`soLeitura`, acima).
   const servidor = createAdminClient();
-  const gravar = async (corpo: Record<string, unknown>): Promise<{ error: { code?: string; message: string } | null }> =>
-    podeEspelhar
-      ? servidor.from("channel_sessions").update(corpo).eq("organization_id", organizationId).eq("id", id)
-      : { error: null };
+  // `telefoneAnterior` liga o compare-and-set da troca (abaixo) e devolve as
+  // linhas tocadas; sem espelhar, nada é gravado e nenhuma linha é tocada.
+  const gravar = async (
+    corpo: Record<string, unknown>,
+    telefoneAnterior?: string,
+  ): Promise<{ data: { id: string }[] | null; error: { code?: string; message: string } | null }> => {
+    if (!podeEspelhar) return { data: [], error: null };
+    const base = servidor.from("channel_sessions").update(corpo).eq("organization_id", organizationId).eq("id", id);
+    if (telefoneAnterior) return await base.eq("phone_number", telefoneAnterior).select("id");
+    const { error } = await base;
+    return { data: null, error };
+  };
 
   let phoneConflict = false;
-  const { error: syncErr } = await gravar(patch);
+  // Compare-and-set só na troca: a Central e a tela do QR pollam esta rota, e
+  // duas requisições com a leitura velha do telefone anunciariam o MESMO número
+  // novo duas vezes. Quem efetivamente virou a linha é quem anuncia.
+  const { data: tocadas, error: syncErr } = trocouONumero && session.phone_number
+    ? await gravar(patch, session.phone_number as string)
+    : await gravar(patch);
   if (syncErr) {
     // 23505 aqui só pode ser a trava de número único (0106): ESTE número já está
     // ligado em OUTRO canal ativo da org. Descartar o erro — o que esta rota
@@ -296,9 +335,35 @@ async function responderGet(
     }
     phoneConflict = true;
     phoneNumber = session.phone_number as string | null;
-    const { phone_number: _descartado, ...semTelefone } = patch;
+    // A troca não gravou, então ela não pode reiniciar aquecimento nenhum: o
+    // número do banco continua sendo o anterior.
+    const {
+      phone_number: _descartado,
+      warmup_started_at: _inicioDescartado,
+      warmup_completed_at: _fimDescartado,
+      ...semTelefone
+    } = patch;
     const { error: retryErr } = await gravar(semTelefone);
     if (retryErr) return fail("internal_error", retryErr.message, 500, { requestId });
+  }
+
+  // A idade do número (channel_knobs), o aviso da Central e a auditoria — e só
+  // quando a troca foi de fato gravada por ESTA requisição.
+  if (trocouONumero && (tocadas?.length ?? 0) === 1) {
+    const reinicio = await reiniciarAquecimentoNaTroca(createAdminClient(), {
+      organizationId,
+      channelSessionId: session.id,
+      numeroAnterior: session.phone_number as string,
+      numeroNovo: phoneNumber as string,
+      agora: checkedAt,
+      apelido: session.display_name ?? (session.phone_number as string) ?? "sem nome",
+    });
+    if (reinicio === "falhou") {
+      logger.warn("[channel-sessions] troca de número: aquecimento incompleto", {
+        channel_session_id: session.id,
+        request_id: requestId,
+      });
+    }
   }
 
   return ok(
@@ -425,6 +490,8 @@ export async function DELETE(
   let socialWebhook: "apagada" | "sem_integracao" | "falhou" | "nao_social" = "nao_social";
   let parceiro: "desfeito" | "nada_a_desfazer" | "sem_credencial" | "falhou" | "nao_parceiro" = "nao_parceiro";
   let robo: "desfeito" | "sem_credencial" | "falhou" | "nao_robo" = "nao_robo";
+  /** O que terminou sendo a devolução do recebimento do número de SMS (#4415). Vai para a auditoria. */
+  let recebimentoSms: "desfeito" | "sem_credencial" | "falhou" | "nao_sms" = "nao_sms";
 
   if (session.provider === CHANNEL_PROVIDER_WAHA) {
     const waha = getWahaClient();
@@ -503,6 +570,42 @@ export async function DELETE(
           : "apagada";
     }
     patch.meta_social_token_encrypted = null;
+  } else if (session.provider === PROVEDOR_DO_CANAL_SMS) {
+    // ─── O NÚMERO DE SMS NÃO FICA APONTADO PARA UMA URL MORTA (#4415) ────────
+    //
+    // Conectar apontou o recebimento do número (SmsUrl) para a URL desta
+    // instalação. Daqui para baixo o token do caminho gira e a URL vira 404 —
+    // e o fornecedor seguiria entregando nela, sem erro do nosso lado.
+    // `encerrarConexaoDeSms` devolve o recebimento (best-effort, ANTES do patch:
+    // é a chave da linha intacta que autoriza a chamada) e entrega um segredo
+    // aleatório para o lugar da chave, que no SMS É o segredo do webhook e não
+    // pode ficar guardada numa conexão desligada. Este ramo existe para o SMS
+    // não cair no ramo do canal oficial abaixo, que zera colunas que não são
+    // dele e não desfaz nada no fornecedor certo.
+    try {
+      const fim = await encerrarConexaoDeSms(createAdminClient(), {
+        organizationId: activeOrg.orgId,
+        channelSessionId: id,
+      });
+      recebimentoSms = fim.recebimento;
+      if (fim.segredoNovoCifrado) patch.webhook_secret_encrypted = fim.segredoNovoCifrado;
+      if (fim.recebimento === "falhou") {
+        logger.warn("O fornecedor de SMS recusou devolver o recebimento do número", {
+          requestId,
+          channel_session_id: id,
+          organization_id: activeOrg.orgId,
+        });
+      }
+    } catch (err) {
+      recebimentoSms = "falhou";
+      logger.warn("Falha ao devolver o recebimento do número de SMS", {
+        requestId,
+        channel_session_id: id,
+        organization_id: activeOrg.orgId,
+        erro: err instanceof Error ? err.message : String(err),
+      });
+    }
+    patch.webhook_path_token = randomUUID().replace(/-/g, "");
   } else if (session.provider === BOT_CHANNEL_PROVIDER) {
     // O robô de mensagens (#3486): o webhook dele aponta para esta instalação.
     // Apaga lá ANTES do patch, que gira o token do caminho; best-effort como o
@@ -717,6 +820,7 @@ export async function DELETE(
       provider: session.provider,
       avisos_fechados: avisosFechados,
       webhook_override: webhookOverride,
+      recebimento_sms: recebimentoSms,
       social_webhook: socialWebhook,
       parceiro,
       robo,

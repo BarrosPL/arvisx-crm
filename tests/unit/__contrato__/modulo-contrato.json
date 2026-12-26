@@ -57,6 +57,7 @@
       "GET /api/v1/agenda/painel-do-dia",
       "GET /api/v1/agenda/pessoas",
       "GET /api/v1/agenda/servicos",
+      "GET /api/v1/agenda/servicos/bloqueios",
       "GET /api/v1/agenda/tipos",
       "GET /api/v1/agenda/vinculos",
       "PATCH /api/v1/agenda/agendamentos",
@@ -168,6 +169,7 @@
       "POST /api/v1/ai/followups/enrollments/[id]/cancel",
       "POST /api/v1/ai/followups/enrollments/[id]/pause",
       "POST /api/v1/ai/followups/enrollments/[id]/snooze",
+      "POST /api/v1/ai/followups/enrollments/bulk",
       "POST /api/v1/ai/followups/promises/[id]/cancel",
       "POST /api/v1/ai/inbox/resolve-all",
       "POST /api/v1/ai/knowledge/busca",
@@ -343,6 +345,7 @@
       "GET /api/v1/conversations/[id]/passagens",
       "GET /api/v1/conversations/[id]/reply-address",
       "GET /api/v1/conversations/[id]/retention",
+      "GET /api/v1/conversations/[id]/ritmo-de-conversas-novas",
       "GET /api/v1/conversations/[id]/sector",
       "GET /api/v1/conversations/[id]/transfer",
       "GET /api/v1/conversations/counts",
@@ -419,6 +422,7 @@
       "GET /api/v1/proposals/[id]/documento",
       "GET /api/v1/proposals/[id]/previa",
       "GET /api/v1/proposals/negocios",
+      "GET /api/v1/proposals/negocios/[id]/responsavel",
       "PATCH /api/v1/leads/[id]",
       "PATCH /api/v1/proposals/[id]",
       "PATCH /api/v1/proposals/[id]/documento",
@@ -578,6 +582,16 @@
           "nome": "querySchema",
           "origem": "local",
           "hash": "d17b5c6d449c3802"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/agenda/servicos/bloqueios": {
+      "corpo": [
+        {
+          "nome": "recorteSchema",
+          "origem": "local",
+          "hash": "351449c1e3e84f22"
         }
       ],
       "resposta": []
@@ -747,7 +761,7 @@
         {
           "nome": "testRunSchema",
           "origem": "@/lib/ai/agents/validation",
-          "hash": "41e23329e62f2637"
+          "hash": "0866ce10cc536a4d"
         }
       ],
       "resposta": []
@@ -903,6 +917,16 @@
           "nome": "bodySchema",
           "origem": "local",
           "hash": "73230f00a52c30ee"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/ai/followups/enrollments/bulk": {
+      "corpo": [
+        {
+          "nome": "inscricaoEmLoteSchema",
+          "origem": "local",
+          "hash": "acbb3d154d122388"
         }
       ],
       "resposta": []
@@ -1207,7 +1231,7 @@
         {
           "nome": "createAutomationRuleSchema",
           "origem": "@/lib/schemas",
-          "hash": "929a4185a9a577b7"
+          "hash": "e0d08ad8eeb2c4e5"
         }
       ],
       "resposta": []
@@ -1277,7 +1301,7 @@
         {
           "nome": "listConversationsQuerySchema",
           "origem": "@/lib/schemas",
-          "hash": "f305ef4191df4bf6"
+          "hash": "f84120ef8f9ac93b"
         }
       ],
       "resposta": []
@@ -1447,7 +1471,7 @@
         {
           "nome": "querySchema",
           "origem": "local",
-          "hash": "1bb07823e7c174f1"
+          "hash": "6a8036181242e911"
         }
       ],
       "resposta": []
@@ -1607,7 +1631,7 @@
         {
           "nome": "bodySchema",
           "origem": "local",
-          "hash": "f9576bd3ffc7c6d2"
+          "hash": "42cafa75d55d39f6"
         }
       ],
       "resposta": []
@@ -1857,7 +1881,7 @@
         {
           "nome": "periodoSchema",
           "origem": "local",
-          "hash": "b5415df7c9d81027"
+          "hash": "f4cc2c9fb73d1f3e"
         }
       ],
       "resposta": []
@@ -1957,7 +1981,7 @@
         {
           "nome": "postSchema",
           "origem": "local",
-          "hash": "5ff99ba20560e6d5"
+          "hash": "7b89ad95fd1d41da"
         }
       ],
       "resposta": []
@@ -1967,7 +1991,7 @@
         {
           "nome": "patchSchema",
           "origem": "local",
-          "hash": "003d90a2184fed36"
+          "hash": "b050b072bd3c602e"
         }
       ],
       "resposta": []
@@ -1997,7 +2021,7 @@
         {
           "nome": "routingConfigSchema",
           "origem": "@/lib/schemas",
-          "hash": "db743f41eee45adc"
+          "hash": "73be78b19dd6478f"
         }
       ],
       "resposta": []

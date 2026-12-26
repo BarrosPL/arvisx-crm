@@ -6,6 +6,7 @@ import Link from "next/link";
 import { CAIXA_DA_TABELA, dataDoAdmin } from "@/components/admin/kit-do-admin";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Paginacao } from "@/components/ui/paginacao";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -16,7 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Users } from "@/lib/ui/icons";
-import type { AdminUserRow } from "@/hooks/useAdminUsers";
+import type { AdminUserRow, AdminUsersOrder } from "@/hooks/useAdminUsers";
 import { useT } from "@/hooks/i18n/useT";
 
 import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
@@ -77,19 +78,43 @@ export function UsersTableAdminSkeleton() {
 
 interface UsersTableAdminProps {
   data: AdminUserRow[];
-  hasNextPage: boolean;
-  isFetchingNextPage: boolean;
-  onLoadMore: () => void;
+  pagina: number;
+  tamanho: number;
+  total: number;
+  totalDePaginas: number;
+  carregando: boolean;
+  ordem?: AdminUsersOrder;
+  direcao: "asc" | "desc";
+  onOrdenar: (campo: AdminUsersOrder) => void;
+  onPagina: (pagina: number) => void;
+  onTamanho: (tamanho: number) => void;
 }
 
 export function UsersTableAdmin({
   data,
-  hasNextPage,
-  isFetchingNextPage,
-  onLoadMore,
+  pagina,
+  tamanho,
+  total,
+  totalDePaginas,
+  carregando,
+  ordem,
+  direcao,
+  onOrdenar,
+  onPagina,
+  onTamanho,
 }: UsersTableAdminProps) {
   const tagDoIdioma = useTagDeIdioma();
   const t = useT();
+  const cabecalho = (campo: AdminUsersOrder, label: string, className?: string) => (
+    <TableHead
+      className={className}
+      aria-sort={ordem === campo ? (direcao === "asc" ? "ascending" : "descending") : "none"}
+    >
+      <button type="button" onClick={() => onOrdenar(campo)}>
+        {label} {ordem === campo ? (direcao === "asc" ? "↑" : "↓") : "↕"}
+      </button>
+    </TableHead>
+  );
   if (data.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 rounded-md border py-16 text-center text-muted-foreground">
@@ -108,12 +133,12 @@ export function UsersTableAdmin({
         <Table className={`text-sm ${TABELA_LISTA_NO_CELULAR}`}>
           <TableHeader>
             <TableRow>
-              <TableHead>{t("E-mail")}</TableHead>
-              <TableHead className="w-[160px]">{t("Nome")}</TableHead>
-              <TableHead className="w-[160px]">Tenant</TableHead>
-              <TableHead className="w-[100px]">{t("Papel")}</TableHead>
-              <TableHead className="w-[160px]">{t("Último acesso")}</TableHead>
-              <TableHead className="w-[100px]">{t("Status")}</TableHead>
+              {cabecalho("email", t("E-mail"))}
+              {cabecalho("full_name", t("Nome"), "w-[160px]")}
+              {cabecalho("tenant_name", "Tenant", "w-[160px]")}
+              {cabecalho("role", t("Papel"), "w-[100px]")}
+              {cabecalho("last_sign_in_at", t("Último acesso"), "w-[160px]")}
+              {cabecalho("status", t("Status"), "w-[100px]")}
               <TableHead className="w-[60px]" />
             </TableRow>
           </TableHeader>
@@ -147,18 +172,15 @@ export function UsersTableAdmin({
         </Table>
       </div>
 
-      {hasNextPage && (
-        <div className="flex justify-center">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onLoadMore}
-            disabled={isFetchingNextPage}
-          >
-            {isFetchingNextPage ? t("Carregando...") : t("Carregar mais")}
-          </Button>
-        </div>
-      )}
+      <Paginacao
+        pagina={pagina}
+        totalDePaginas={totalDePaginas}
+        total={total}
+        tamanho={tamanho}
+        carregando={carregando}
+        onPagina={onPagina}
+        onTamanho={onTamanho}
+      />
     </div>
   );
 }

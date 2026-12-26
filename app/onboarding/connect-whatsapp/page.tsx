@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { fontesDoAppDaMeta } from "@/lib/channels/meta/app";
 import { metaPodeReceber } from "@/lib/channels/meta/webhook";
 import { nomeCurtoDaSessao } from "@/lib/channels/nome-da-sessao";
+import { lerConfiguracaoDoAceiteDoRiscoNoQr } from "@/lib/instalacao/aceite-do-risco-no-qr-servidor";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getWahaClient } from "@/lib/waha/client";
 import { ConnectWhatsappClient } from "./_client";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -28,6 +30,7 @@ export default async function ConnectWhatsappPage() {
   // — App Secret de um lado com verify token do outro é um app que não existe, e
   // esta tela diria que está tudo pronto.
   const oficialPodeReceber = metaPodeReceber(await fontesDoAppDaMeta());
+  const aceiteDoRiscoNoQr = await lerConfiguracaoDoAceiteDoRiscoNoQr(createAdminClient());
   // We don't try to start the session at SSR — client kicks off the call
   // (and shows graceful banner if WAHA is not reachable).
 
@@ -53,6 +56,7 @@ export default async function ConnectWhatsappPage() {
         oficialPodeReceber={oficialPodeReceber}
         telefoneExemplo={perfilDoPais(activeOrg.country).telefoneExemplo}
         iaNoPlano={iaNoPlano}
+        aceiteDoRiscoNoQr={aceiteDoRiscoNoQr}
       />
     </div>
   );

@@ -26,6 +26,7 @@
 import { randomUUID } from "node:crypto";
 
 import type { NextRequest } from "next/server";
+import { z } from "zod";
 
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { ok, fail } from "@/lib/api/wrappers";
@@ -65,6 +66,25 @@ export async function GET(req: NextRequest): Promise<Response> {
       requestId,
     });
   }
+  // Com `page`, a rota responde a página pedida e o total (o rodapé da tela
+  // precisa dele). Sem `page`, o contrato antigo: os mais recentes até o teto.
+  const pageRaw = url.searchParams.get("page");
+  const pagina =
+    pageRaw === null
+      ? null
+      : z
+          .object({
+            page: z.coerce.number().int().min(1).max(100000),
+            limit: z.coerce.number().int().min(1).max(100).default(20),
+            order_dir: z.enum(["asc", "desc"]).default("desc"),
+          })
+          .safeParse({
+            page: pageRaw,
+            limit: url.searchParams.get("limit") ?? undefined,
+            order_dir: url.searchParams.get("order_dir") ?? undefined,
+          });
+  if (pagina && !pagina.success)
+    return fail("validation_failed", "Paginação inválida.", 422, { requestId });
 
   const supabase = authz.supabase;
   // "Vencido" é dia civil da ORGANIZAÇÃO, não do servidor (ver hojeNaOrganizacao).
@@ -74,21 +94,46 @@ export async function GET(req: NextRequest): Promise<Response> {
   // #4845 — o extrato é da EMPRESA ATIVA. A RLS de `financial_entries` libera
   // todas as empresas de que a pessoa é membro, então o caixa da empresa A
   // listava o dinheiro da B.
-  const q = aplicarFiltroDeLancamentos(
-    supabase
-      .from("financial_entries")
-      .select(COLUNAS_DO_LANCAMENTO)
-      .eq("organization_id", authz.organizationId)
-      .order("entry_date", { ascending: false })
-      .limit(LIMITE_DA_LISTAGEM),
-    lido.data,
-    hoje,
-  );
+  let base = supabase
+    .from("financial_entries")
+    .select(COLUNAS_DO_LANCAMENTO, pagina?.success ? { count: "exact" } : undefined)
+    .eq("organization_id", authz.organizationId);
+  if (pagina?.success) {
+    const { page, limit, order_dir } = pagina.data;
+    const inicio = (page - 1) * limit;
+    base = base
+      .order("entry_date", { ascending: order_dir === "asc" })
+      .order("id", { ascending: true })
+      .range(inicio, inicio + limit - 1);
+  } else {
+    base = base.order("entry_date", { ascending: false }).limit(LIMITE_DA_LISTAGEM);
+  }
+  const q = aplicarFiltroDeLancamentos(base, lido.data, hoje);
 
-  const { data, error } = await q;
+  const { data, error, count } = await q;
+  if (pagina?.success && error?.code === "PGRST103") {
+    const contagem = supabase
+      .from("financial_entries")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", authz.organizationId);
+    const { count: total, error: falha } = await aplicarFiltroDeLancamentos(contagem, lido.data, hoje);
+    if (falha || total === null)
+      return fail("internal_error", falha?.message ?? "Falha ao contar lançamentos.", 500, {
+        requestId,
+      });
+    return ok([], {
+      requestId,
+      meta: { total, page: pagina.data.page, page_size: pagina.data.limit },
+    });
+  }
   if (error) return fail("internal_error", error.message, 500, { requestId });
 
-  return ok(data ?? [], { requestId });
+  return ok(data ?? [], {
+    requestId,
+    ...(pagina?.success
+      ? { meta: { total: count ?? 0, page: pagina.data.page, page_size: pagina.data.limit } }
+      : {}),
+  });
 }
 
 export async function POST(req: NextRequest): Promise<Response> {

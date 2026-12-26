@@ -25,6 +25,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
+import { Paginacao } from "@/components/ui/paginacao";
 import { useT } from "@/hooks/i18n/useT";
 import { diaDeHojeLocal } from "@/lib/ai/pacing-knobs";
 import { diaMesAno } from "@/lib/i18n/datas";
@@ -255,8 +256,28 @@ export function ListaDeLancamentos({
   titulo,
   textoVazio,
   vencidos = false,
+  pagina,
+  tamanho,
+  total,
+  carregando,
+  erro,
+  tentarNovamente,
+  ordem,
+  onPagina,
+  onTamanho,
+  onOrdenar,
 }: {
   lancamentos: Lancamento[];
+  pagina?: number;
+  tamanho?: number;
+  total?: number;
+  carregando?: boolean;
+  erro?: boolean;
+  tentarNovamente?: () => void;
+  ordem?: "asc" | "desc";
+  onPagina?: (pagina: number) => void;
+  onTamanho?: (tamanho: number) => void;
+  onOrdenar?: () => void;
   contas?: Conta[];
   podeLancar: boolean;
   /** O "Lançar" pequeno no cabeçalho do cartão. */
@@ -281,7 +302,21 @@ export function ListaDeLancamentos({
       className="overflow-hidden"
       data-testid="lancamentos-do-periodo"
     >
-      {lancamentos.length === 0 ? (
+      {erro ? (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
+          <p>{t("Erro ao carregar lançamentos.")}</p>
+          <Button variant="outline" size="sm" onClick={tentarNovamente}>
+            {t("Tentar novamente")}
+          </Button>
+          {pagina !== undefined && pagina > 1 && onPagina && (
+            <Button variant="outline" size="sm" onClick={() => onPagina(pagina - 1)}>
+              {t("Página anterior")}
+            </Button>
+          )}
+        </div>
+      ) : carregando ? (
+        <p className="text-sm text-text-muted">{t("Carregando…")}</p>
+      ) : lancamentos.length === 0 ? (
         <EstadoVazio compacto texto={textoVazio ?? t("Nenhum lançamento no período.")} />
       ) : (
         <div className="-mx-3.5 overflow-x-auto border-t border-border lg:-mx-[18px]">
@@ -294,7 +329,18 @@ export function ListaDeLancamentos({
                 <th className={th}>{t("Descrição")}</th>
                 <th className={th}>{t("Tipo")}</th>
                 <th className={th}>{t("Conta")}</th>
-                <th className={th}>{t("Vencimento")}</th>
+                <th
+                  className={th}
+                  aria-sort={onOrdenar ? (ordem === "asc" ? "ascending" : "descending") : undefined}
+                >
+                  {onOrdenar ? (
+                    <button type="button" onClick={onOrdenar}>
+                      {t("Vencimento")} {ordem === "asc" ? "↑" : "↓"}
+                    </button>
+                  ) : (
+                    t("Vencimento")
+                  )}
+                </th>
                 <th className={th}>{t("Situação")}</th>
                 <th className={`${th} text-right`}>{t("Valor")}</th>
                 <th className={`${th} text-right`}>{t("Ações")}</th>
@@ -358,6 +404,21 @@ export function ListaDeLancamentos({
           </table>
         </div>
       )}
+      {!erro &&
+        !carregando &&
+        pagina !== undefined &&
+        tamanho !== undefined &&
+        total !== undefined &&
+        onPagina && (
+          <Paginacao
+            pagina={pagina}
+            tamanho={tamanho}
+            total={total}
+            totalDePaginas={Math.max(1, Math.ceil(total / tamanho))}
+            onPagina={onPagina}
+            onTamanho={onTamanho}
+          />
+        )}
     </CartaoDoPainel>
   );
 }

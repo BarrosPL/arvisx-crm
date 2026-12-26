@@ -41,6 +41,7 @@ const COMENTARIOS =
 const BASE = "linha de base, medida quando a cerca nasceu (2026-10-31)";
 /** Módulo opcional `amigo` (#4227): só entram no catálogo com o módulo instalado. */
 const AMIGO = "módulo amigo, fora do catálogo de quem não instalou";
+const FEEGOW = "módulo opcional Feegow (#4783), medido no catálogo com o módulo instalado";
 /** Módulo opcional `hotelaria` (T8 do plano da hotelaria): só entram com o módulo instalado E a empresa tendo ligado. */
 const FINANCEIRO =
   "ferramentas do financeiro no MCP (spec Financeiro item 4, 24/12/2026), medidas na criação; ids e datas como string validada no handler (sem `.uuid()`, que pesa ~100 cada)";
@@ -60,6 +61,8 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "crm_propose_contact_field": { tokens: 438, motivo: BASE },
   "crm_create_contact": {
     tokens: 473,
+    // REMEDIR (merge Deskcomm 1.160.1): o upstream trouxe outra `crm_create_contact`
+    // (#5900, 311 tokens, em `contacts.ts`). A chave é uma só; vale a que o catálogo registrar.
     motivo: "ferramenta nova (21/12/2026): criar contato por token com `contacts:write`, sem enviar mensagem; medida na criação",
   },
   // #4517 — os comandos de conversa, medidos na criação (2026-11-12) e remedidos
@@ -89,12 +92,12 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "crm_get_lead": { tokens: 202, motivo: BASE },
   "crm_count_leads": { tokens: 356, motivo: "#4996: ganhou por_etapa (+31 tokens) e a descrição passou a dizer que por_etapa traz só o stage_id, em vez de 'nunca ids' (+8, pedido do mantenedor no #5192): com ele o agente conta todas as etapas de um funil numa chamada, em vez de uma chamada por etapa (ou de paginar crm_list_leads). Base: 317 da ferramenta nova (3 filtros — funil, etapa, status —, sem responsável, de propósito, para pesar menos)" },
   "crm_get_lead_attachment": {
-    tokens: 413,
+    tokens: 518,
     motivo:
-      "#4544: precisa dizer que imagem/binário NÃO é transcrito (senão o agente trata resposta vazia como documento sem dados) e que o teto é por chamada",
+      "#4544: a leitura devolve url_assinada de vida curta (+105) — a descrição precisa dizer QUANDO entregar o arquivo (voucher, contrato, foto de documento) e que o link EXPIRA, senão o agente promete um endereço que morre; e continua dizendo que imagem/binário NÃO é transcrito e que o teto é por chamada",
   },
   "crm_list_pipelines": { tokens: 118, motivo: "#4667: a descrição passou a dizer que a lista traz os CAMPOS do funil (key/label/type/escopo/options[].value) e que em `custom_fields` se usa a key daí; sem isso o agente inventava a chave" },
-  "crm_get_pipeline_forecast": { tokens: 281, motivo: "#4322: a descrição passou a dizer que `truncado: true` marca valores parciais quando o funil passa do teto de leitura; sem isso o agente apresenta um recorte como o total" },
+  "crm_get_pipeline_forecast": { tokens: 299, motivo: "#4322: a descrição passou a dizer que `truncado: true` marca valores parciais quando o funil passa do teto de leitura; sem isso o agente apresenta um recorte como o total. +18 de `vencidos`, que já está somado em meses e totais; sem isso o agente soma de novo" },
   "crm_search_knowledge": { tokens: 250, motivo: BASE },
   "crm_list_knowledge_sources": { tokens: 86, motivo: BASE },
   "crm_list_improvement_proposals": { tokens: 85, motivo: BASE },
@@ -126,7 +129,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "crm_private_reply_comment": { tokens: 311, motivo: COMENTARIOS },
   "crm_ignore_comment": { tokens: 216, motivo: COMENTARIOS },
   "crm_create_contact_from_comment": { tokens: 479, motivo: COMENTARIOS },
-  "crm_list_stages": { tokens: 312, motivo: "+57 de description e agent_stage_hint no retorno (#4319, recorte do #3915): o Operador precisa do CRITÉRIO da etapa para decidir para onde mover o card" },
+  "crm_list_stages": { tokens: 330, motivo: "+57 de description e agent_stage_hint no retorno (#4319, recorte do #3915): o Operador precisa do CRITÉRIO da etapa para decidir para onde mover o card; +18 do parâmetro opcional incluir_fluxos e do campo fluxos na descrição (#6436, #6528): os fluxos de follow-up da etapa só vêm para quem pede" },
   "crm_list_tags": { tokens: 111, motivo: BASE },
   "crm_list_message_templates": { tokens: 146, motivo: BASE },
   "crm_render_message_template": { tokens: 597, motivo: BASE },
@@ -169,6 +172,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
       "#4666: a descrição diz que `tags` SUBSTITUI a lista inteira, e entram `tags_adicionar`/`tags_remover` — sem essas palavras o agente apagava etiqueta acreditando acrescentar",
   },
   "crm_move_lead_stage": { tokens: 424, motivo: "+44 (ArvisX, 14/12/2026): a descrição ensina o caminho da venda paga que segue para outro funil — mover para a etapa de ganho, e a automação de ganho (#2769) abre o card no outro funil com o original ganho; sem a frase o agente só via o \"proibido\" e trocava de funil por fora, encerrando a venda" },
+  "crm_link_contact_to_lead": { tokens: 508, motivo: "ferramenta nova (#1506 F3): vincula/desvincula pessoa ao negócio com papel; a descrição diz que o contato principal é recusado, que repetir atualiza o papel em vez de duplicar e que o agente nunca inventa o contact_id — medido na criação (2026-12-12)" },
   "crm_retomar_lead": { tokens: 394, motivo: BASE },
   "crm_propose_lead_fields_from_document": { tokens: 583, motivo: BASE },
   "crm_save_lead_diagnosis": { tokens: 353, motivo: "capacidade nova (#4632, decisão D7): o agente qualificador grava o diagnóstico da empresa na ficha; a descrição diz QUANDO usar (o que ele concluiu da empresa, só do contato da conversa), que grava DIRETO com o selo e que não serve para dado pessoal nem para copiar a fala do cliente" },
@@ -278,6 +282,21 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "crm_amigo_patient_update": { tokens: 648, motivo: AMIGO },
   "crm_amigo_places": { tokens: 158, motivo: AMIGO },
   "crm_amigo_specialties": { tokens: 144, motivo: AMIGO },
+  "crm_feegow_consultar_unidades": { tokens: 96, motivo: FEEGOW },
+  "crm_feegow_consultar_locais": { tokens: 98, motivo: FEEGOW },
+  "crm_feegow_consultar_profissionais": { tokens: 96, motivo: FEEGOW },
+  "crm_feegow_consultar_especialidades": { tokens: 98, motivo: FEEGOW },
+  "crm_feegow_consultar_procedimentos": { tokens: 99, motivo: FEEGOW },
+  "crm_feegow_consultar_convenios": { tokens: 101, motivo: FEEGOW },
+  "crm_feegow_consultar_planos": { tokens: 99, motivo: FEEGOW },
+  "crm_feegow_consultar_buscar_paciente": { tokens: 237, motivo: FEEGOW },
+  "crm_feegow_consultar_cadastro_paciente": { tokens: 232, motivo: FEEGOW },
+  "crm_feegow_consultar_medicos_paciente": { tokens: 532, motivo: FEEGOW },
+  "crm_feegow_consultar_consultas_paciente": { tokens: 531, motivo: FEEGOW },
+  "crm_feegow_consultar_profissionais_disponiveis": { tokens: 374, motivo: FEEGOW },
+  "crm_feegow_consultar_calendario": { tokens: 467, motivo: FEEGOW },
+  "crm_feegow_consultar_vagas": { tokens: 479, motivo: FEEGOW },
+  "crm_feegow_marcar_consulta": { tokens: 829, motivo: FEEGOW },
 };
 
 // 29952 até 2026-11-05; +142 com `ler_documento` (#4133), que só é montada no
@@ -386,7 +405,18 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // (o total impresso na falha foi 54744): 54744 = 54271 + 473.
 // +1504 das seis ferramentas do financeiro (24/12/2026). MEDIDO pelo próprio teste:
 // 56248 = 54744 + 130 + 166 + 320 + 443 + 252 + 193.
-const TETO_TOTAL = 56248;
+// Merge Deskcomm 1.160.1 (26/12/2026) — ESTIMADO, NÃO MEDIDO: os tetos abaixo
+// ainda precisam ser REMEDIDOS pelo próprio teste na árvore mesclada (rodar e
+// colar a tabela impressa na falha). Do upstream entraram: +508 de
+// `crm_link_contact_to_lead` (#1506 F3); +105 de `crm_get_lead_attachment` (URL
+// assinada, #4544); +18 de `vencidos` em `crm_get_pipeline_forecast`; +18 de
+// `incluir_fluxos` em `crm_list_stages` (#6436); +4368 das 15 ferramentas do
+// Feegow (#4783). Estimativa: 61265 = 56248 + 508 + 105 + 18 + 18 + 4368.
+// Ficaram de fora da conta e também pedem remedição: `crm_create_contact` (o
+// ArvisX tem 473 em `criar-contato.ts`; o upstream trouxe a sua, 311, em
+// `contacts.ts`) e o +6 do upstream em `crm_list_lead_attachments` (a do ArvisX,
+// 194, é a registrada).
+const TETO_TOTAL = 61265;
 
 const VARIANTE = "schedule_followup (com negócio)";
 

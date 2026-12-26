@@ -11,6 +11,11 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
  * FK nenhuma. `?definitivo=1` só passa pelo caso honesto do "criei sem querer":
  * funil sem negócio, sem formulário e sem automação apontando para ele.
  *
+ * Desde a #4043 o PATCH também aceita `ordem_dos_campos`: as CHAVES dos campos
+ * personalizados na ordem nova, que são gravadas em `settings.fields` como
+ * permutação dos objetos já existentes (nada nasce, nada morre, nenhum atributo
+ * é reescrito).
+ *
  * Auth: sessão por cookie, papel manager+. `organization_id` sai do JWT — nunca
  * do body nem da URL. As regras vivem em `lib/pipelines/pipeline-editing.ts`
  * (puras, testadas); aqui só há transporte e a ORDEM das escritas, que é o que o
@@ -25,9 +30,11 @@ import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { audit } from "@/lib/audit";
 import {
   podeExcluirDeVez,
+  reordenarCamposDoFunil,
   validarArquivamento,
   type FunilEditavel,
 } from "@/lib/pipelines/pipeline-editing";
+import { chaveDeCampoDoFunilSchema } from "@/lib/schemas/settings";
 import { conflitoDoBanco, corpo, lerDependencias, lerFunis } from "../_funis";
 import { alterarFunil } from "@/lib/pipelines/operacoes-do-funil";
 import { IDIOMA_PADRAO } from "@/lib/i18n/idiomas";
@@ -70,6 +77,21 @@ const bodySchema = z
      */
     is_archived: z.boolean().optional(),
     depois_de: z.string().min(1).nullable().optional(),
+    /**
+     * A ORDEM DOS CAMPOS PERSONALIZADOS (#4043) — as CHAVES, na ordem nova.
+     *
+     * ⚠️ CHAVES, E NÃO OS CAMPOS. O corpo desta rota é `.strict()` e a porta de
+     * escrita do `settings` é a `updatePipelineConfig`, que valida cada campo por
+     * `pipelineConfigPatchSchema`. Aceitar `fields` inteiro aqui abriria uma
+     * segunda porta — a que recria campo e apaga opção sem passar por aquela
+     * régua. Com a lista de chaves só existe PERMUTAÇÃO: o handler reordena os
+     * objetos que já estão gravados, na ordem pedida, e não toca em atributo.
+     *
+     * A chave usa a MESMA régua do `customFieldSchema` (letras, números e
+     * underscore): não é texto livre, e é o formato que qualquer campo do card
+     * já tem.
+     */
+    ordem_dos_campos: z.array(chaveDeCampoDoFunilSchema).optional(),
   })
   .strict()
   .refine((b) => Object.keys(b).length > 0, { message: "Nada para alterar." });
@@ -111,20 +133,118 @@ export async function PATCH(req: NextRequest, ctx: RouteCtx): Promise<Response> 
   // A regra (arquivado não se edita, nome, padrão, vizinho, a ORDEM das
   // escritas, auditoria) mora em `lib/pipelines/operacoes-do-funil.ts`: o Vix
   // (`funil_alterar`) altera pelo MESMO caminho.
-  const r = await alterarFunil(
-    authz.supabase,
-    {
-      organizationId: orgId,
+  const { ordem_dos_campos: ordemDosCampos, ...pedido } = parsed.data;
+  const supabase = authz.supabase;
+
+  // ─── A ORDEM DOS CAMPOS PERSONALIZADOS (#4043) ────────────────────────────
+  //
+  // O card, o dossiê e o formulário de novo negócio desenham os campos na ordem
+  // do array `settings.fields`. O que esta rota aceita é a PERMUTAÇÃO das
+  // chaves, e só isso: o `settings` é lido AGORA (uma linha, pela id e pela
+  // organização) e regravado com os MESMOS objetos, na ordem pedida. Nenhum
+  // campo é criado, apagado ou normalizado.
+  //
+  // O resto do pedido (nome, padrão, vizinho…) passa por `alterarFunil`
+  // (`lib/pipelines/operacoes-do-funil.ts`), o caminho que o Vix também usa. A
+  // nova ordem é CONFERIDA antes dele (recusa aqui não deixa nada gravado pela
+  // metade) e GRAVADA depois dele.
+  let settingsReordenado: Record<string, unknown> | null = null;
+  if (ordemDosCampos !== undefined) {
+    let funis: FunilEditavel[];
+    try {
+      funis = await lerFunis(supabase, orgId);
+    } catch (err) {
+      return fail("internal_error", (err as Error).message, 500, { requestId });
+    }
+    const alvo = funis.find((f) => f.id === pipelineId);
+    if (!alvo) return fail("not_found", t("Funil não encontrado."), 404, { requestId });
+    // Arquivado não se edita (a mesma guarda de `alterarFunil`).
+    if (alvo.is_archived) {
+      return fail(
+        "state_conflict",
+        `O funil «${alvo.name}» está arquivado e não está mais na sua lista. Tire-o do arquivo antes de editar.`,
+        409,
+        { requestId },
+      );
+    }
+
+    // ⚠️ A LEITURA É SEPARADA DE `lerFunis` DE PROPÓSITO: aquele select é a lista
+    // de funis (id, nome, posição) e trazer `settings` de todos eles carregaria as
+    // centenas de opções de cada funil da organização em toda edição de nome.
+    const { data: configuracao, error: erroDaLeitura } = await supabase
+      .from("crm_pipelines")
+      .select("settings")
+      .eq("id", pipelineId)
+      .eq("organization_id", orgId)
+      .maybeSingle();
+    if (erroDaLeitura) return fail("internal_error", erroDaLeitura.message, 500, { requestId });
+    // Entre `lerFunis` e esta linha o funil pode ter sido excluído de vez.
+    if (!configuracao) return fail("not_found", t("Funil não encontrado."), 404, { requestId });
+
+    const settingsLidos =
+      configuracao.settings && typeof configuracao.settings === "object" && !Array.isArray(configuracao.settings)
+        ? (configuracao.settings as Record<string, unknown>)
+        : null;
+
+    const reordenado = reordenarCamposDoFunil(settingsLidos, ordemDosCampos);
+    // 400, e não 422: o corpo está bem formado, o que não fecha é a ordem contra
+    // o que o funil TEM — chave inventada, campo ausente ou chave repetida. A
+    // recusa é a diferença entre "tente de novo com a lista certa" e uma lista
+    // truncada gravada em silêncio, que apagaria campo do card.
+    if (!reordenado.ok) return fail("invalid_request", reordenado.erro, 400, { requestId });
+
+    // As outras chaves do `settings` (motivos de perda, reabertura, atalhos…)
+    // viajam como estão: reordenar campo não é reescrever a configuração.
+    settingsReordenado = { ...(settingsLidos ?? {}), fields: reordenado.fields };
+  }
+
+  let funisDepois: FunilEditavel[] | null = null;
+  if (Object.keys(pedido).length > 0) {
+    const r = await alterarFunil(
+      supabase,
+      {
+        organizationId: orgId,
+        actorUserId: authz.actor.type === "user" ? authz.actor.id : null,
+        apiTokenId: authz.apiTokenId ?? null,
+        requestId,
+        t,
+      },
+      pipelineId,
+      pedido,
+    );
+    if (!r.ok) return fail(r.code, r.message, r.status, { requestId });
+    funisDepois = r.funis;
+  }
+
+  if (settingsReordenado !== null && ordemDosCampos !== undefined) {
+    const { error } = await supabase
+      .from("crm_pipelines")
+      .update({ settings: settingsReordenado })
+      .eq("id", pipelineId)
+      .eq("organization_id", orgId);
+    if (error) return fail("internal_error", error.message, 500, { requestId });
+
+    // ⚠️ A AUDITORIA NÃO CARREGA O `settings` INTEIRO. Ele traz as OPÇÕES de todos
+    // os campos, e a linha de auditoria existe para dizer O QUE mudou — a ordem
+    // nova já está em `ordem_dos_campos`.
+    void audit({
+      action: "pipeline.updated",
       actorUserId: authz.actor.type === "user" ? authz.actor.id : null,
-      apiTokenId: authz.apiTokenId ?? null,
+      actorApiTokenId: authz.apiTokenId ?? null,
+      organizationId: orgId,
+      resourceType: "crm_pipeline",
+      resourceId: pipelineId,
       requestId,
-      t,
-    },
-    pipelineId,
-    parsed.data,
-  );
-  if (!r.ok) return fail(r.code, r.message, r.status, { requestId });
-  return ok(corpo(r.funis), { requestId });
+      metadata: { pedido: { ordem_dos_campos: ordemDosCampos } },
+    });
+    funisDepois = null;
+  }
+
+  try {
+    return ok(corpo(funisDepois ?? (await lerFunis(supabase, orgId))), { requestId });
+  } catch (err) {
+    return fail("internal_error", (err as Error).message, 500, { requestId });
+  }
 }
 
 export async function DELETE(req: NextRequest, ctx: RouteCtx): Promise<Response> {

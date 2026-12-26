@@ -57,6 +57,7 @@ export function SignupForm({
   planos = [],
   planoInicial,
   diasDeTesteGratis = null,
+  indicacao,
 }: {
   convite?: ConviteDoSignup;
   planos?: readonly PlanoDoCadastro[];
@@ -68,6 +69,12 @@ export function SignupForm({
    * plano depois. `null` = nada a dizer (há seletor, ou não há teste).
    */
   diasDeTesteGratis?: number | null;
+  /**
+   * O código do link de indicação (`?indica=`) que trouxe esta pessoa. Vai até
+   * a action, que o leva no `user_metadata` até o provisionamento — é lá que a
+   * empresa nova nasce ligada a quem indicou (`lib/cobranca/indicacao.ts`).
+   */
+  indicacao?: string;
 }) {
   const t = useT();
   const idioma = useIdioma();
@@ -136,7 +143,7 @@ export function SignupForm({
     // O idioma desta tela e o fuso do navegador: a empresa nasce com eles
     // quando o e-mail for confirmado (`lib/auth/perfil-da-empresa-nova.ts`).
     void enviar(
-      () => signUp(entrada, convite?.token, { idioma, fuso: fusoDoNavegador() }),
+      () => signUp(entrada, convite?.token, { idioma, fuso: fusoDoNavegador() }, indicacao),
       (res) => {
         if (res.ok) {
           /**
@@ -167,16 +174,15 @@ export function SignupForm({
         if (res.error === "rate_limited") {
           setServerError(t("Muitas tentativas. Aguarde alguns minutos."));
         } else if (res.error === "validation_error") {
-          // As recusas do plano dizem o que fazer: "confira os campos" não diz.
+          // As recusas do plano e da senha dizem o que corrigir: "confira os campos" não diz.
           const recusaDoPlano = (res.details?.cobranca_plan_id as string[] | undefined)?.[0];
+          const recusaDaSenha = (res.details?.password as string[] | undefined)?.[0];
           setServerError(
-            t(
-              recusaDoPlano === "plano_indisponivel"
-                ? "Esse plano não está mais disponível. Recarregue a página e escolha outro."
-                : recusaDoPlano === "plano_obrigatorio"
-                  ? "Não foi possível carregar os planos agora. Recarregue a página e escolha um plano."
-                  : "Dados inválidos. Confira os campos.",
-            ),
+            recusaDoPlano === "plano_indisponivel"
+              ? t("Esse plano não está mais disponível. Recarregue a página e escolha outro.")
+              : recusaDoPlano === "plano_obrigatorio"
+                ? t("Não foi possível carregar os planos agora. Recarregue a página e escolha um plano.")
+                : recusaDaSenha ?? t("Dados inválidos. Confira os campos."),
           );
         } else if (res.error === "conta_ja_existe" && convite) {
           // Ramo próprio porque o `else` mandava "Tente novamente" — e tentar de
@@ -261,7 +267,7 @@ export function SignupForm({
   }
 
   return (
-    <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+    <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
       {/*
         Só no modo CONVITE. Quem abre a própria empresa dá o nome no onboarding;
         quem é convidado pula o onboarding e ficava sem nome para sempre —
@@ -269,7 +275,7 @@ export function SignupForm({
         nomeia (medido no diálogo de transferir conversa, em produção).
       */}
       {convite && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="full_name">{t("Seu nome")}</Label>
           <Input
             id="full_name"
@@ -285,7 +291,7 @@ export function SignupForm({
         </div>
       )}
       {!convite && (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor="org_name">{t("Nome da empresa")}</Label>
           <Input
             id="org_name"
@@ -411,7 +417,7 @@ export function SignupForm({
           )}
         </div>
       )}
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="email">{t("Email")}</Label>
         <Input
           id="email"
@@ -427,7 +433,7 @@ export function SignupForm({
           <p className="text-xs text-destructive">{t(errors.email.message ?? "")}</p>
         )}
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="password">{t("Senha")}</Label>
         <div className="relative">
           <Input
@@ -454,7 +460,7 @@ export function SignupForm({
         )}
         <PasswordStrength password={password} />
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor="password_confirm">{t("Confirmar senha")}</Label>
         <div className="relative">
           <Input

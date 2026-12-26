@@ -216,7 +216,7 @@ export function AuditFiltersAdmin({
         onClear={() => onChange({ ...filters, tenant_ids: undefined })}
       />
       <MultiSelectPopover
-        label="Actions"
+        label={t("Ações")}
         largura="min-w-[230px]"
         options={actionOptions}
         selected={selectedActions}
@@ -233,7 +233,7 @@ export function AuditFiltersAdmin({
         <input
           type="search"
           autoComplete="off"
-          placeholder="Actor (user ID)"
+          placeholder={t("Ator (ID do usuário)")}
           value={actorInput}
           onChange={(e) => handleActorChange(e.target.value)}
           aria-label={t("Filtrar por actor user ID")}

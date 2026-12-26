@@ -7,6 +7,7 @@ import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Paginacao } from "@/components/ui/paginacao";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -16,7 +17,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { AdminIncidentRow, IncidentSeverity, IncidentStatus } from "@/hooks/useAdminIncidents";
+import type {
+  IncidentOrder,
+  AdminIncidentRow,
+  IncidentSeverity,
+  IncidentStatus,
+} from "@/hooks/useAdminIncidents";
 import { useT } from "@/hooks/i18n/useT";
 import { CAIXA_DA_TABELA, VazioDoAdmin } from "@/components/admin/kit-do-admin";
 
@@ -51,20 +57,12 @@ const STATUS_LABELS: Record<IncidentStatus, string> = {
 
 function SeverityBadge({ severity }: { severity: IncidentSeverity }) {
   const t = useT();
-  return (
-    <Badge variant={SEVERITY_VARIANTS[severity]}>
-      {t(SEVERITY_LABELS[severity])}
-    </Badge>
-  );
+  return <Badge variant={SEVERITY_VARIANTS[severity]}>{t(SEVERITY_LABELS[severity])}</Badge>;
 }
 
 function StatusBadge({ status }: { status: IncidentStatus }) {
   const t = useT();
-  return (
-    <Badge variant={STATUS_VARIANTS[status]}>
-      {t(STATUS_LABELS[status])}
-    </Badge>
-  );
+  return <Badge variant={STATUS_VARIANTS[status]}>{t(STATUS_LABELS[status])}</Badge>;
 }
 
 function relativeDate(iso: string, locale: Locale): string {
@@ -117,19 +115,43 @@ export function IncidentsTableSkeleton() {
 
 interface IncidentsTableProps {
   data: AdminIncidentRow[];
-  hasNextPage: boolean;
-  isFetchingNextPage: boolean;
-  onLoadMore: () => void;
+  pagina: number;
+  tamanho: number;
+  total: number;
+  totalDePaginas: number;
+  carregando: boolean;
+  ordem?: IncidentOrder;
+  direcao: "asc" | "desc";
+  onOrdenar: (campo: IncidentOrder) => void;
+  onPagina: (pagina: number) => void;
+  onTamanho: (tamanho: number) => void;
 }
 
 export function IncidentsTable({
   data,
-  hasNextPage,
-  isFetchingNextPage,
-  onLoadMore,
+  pagina,
+  tamanho,
+  total,
+  totalDePaginas,
+  carregando,
+  ordem,
+  direcao,
+  onOrdenar,
+  onPagina,
+  onTamanho,
 }: IncidentsTableProps) {
   const localeDaData = useLocaleDeData();
   const t = useT();
+  const cabecalho = (campo: IncidentOrder, label: string, className?: string) => (
+    <TableHead
+      className={className}
+      aria-sort={ordem === campo ? (direcao === "asc" ? "ascending" : "descending") : "none"}
+    >
+      <button type="button" onClick={() => onOrdenar(campo)}>
+        {label} {ordem === campo ? (direcao === "asc" ? "↑" : "↓") : "↕"}
+      </button>
+    </TableHead>
+  );
   if (data.length === 0) {
     return (
       // O vazio do protótipo (`vazio()` + `APP.empty`): a arte da órbita, o
@@ -149,10 +171,10 @@ export function IncidentsTable({
         <Table className={`text-sm ${TABELA_LISTA_NO_CELULAR}`}>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[140px]">{t("Quando")}</TableHead>
-              <TableHead>{t("Tipo")}</TableHead>
+              {cabecalho("created_at", t("Quando"), "w-[140px]")}
+              {cabecalho("type", t("Tipo"))}
               <TableHead className="w-[160px]">Tenant</TableHead>
-              <TableHead className="w-[110px]">{t("Severidade")}</TableHead>
+              {cabecalho("severity", t("Severidade"), "w-[110px]")}
               <TableHead className="w-[120px]">{t("Status")}</TableHead>
               <TableHead className="w-[60px]" />
             </TableRow>
@@ -188,18 +210,15 @@ export function IncidentsTable({
         </Table>
       </div>
 
-      {hasNextPage && (
-        <div className="flex justify-center">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onLoadMore}
-            disabled={isFetchingNextPage}
-          >
-            {isFetchingNextPage ? t("Carregando...") : t("Carregar mais")}
-          </Button>
-        </div>
-      )}
+      <Paginacao
+        pagina={pagina}
+        totalDePaginas={totalDePaginas}
+        total={total}
+        tamanho={tamanho}
+        carregando={carregando}
+        onPagina={onPagina}
+        onTamanho={onTamanho}
+      />
     </div>
   );
 }

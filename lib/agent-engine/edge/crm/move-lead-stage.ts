@@ -344,6 +344,8 @@ export async function mirrorLeadStageToCrm(
     pipelineIds?: readonly string[];
     /** Regra a mais sobre a etapa de destino (dono de etapa); ausente = sem regra. */
     podeMoverPara?: (alvo: { pipelineId: string; fromStageId: string; toStageId: string }) => Promise<boolean>;
+    /** Preserva a aprovação humana nas automações disparadas pelo movimento. */
+    operationMode?: 'automatic' | 'assisted';
   },
   deps: Deps = {},
 ): Promise<MirrorResult> {
@@ -358,6 +360,7 @@ export async function mirrorLeadStageToCrm(
       passo: input.toStage,
       ...(input.pipelineIds !== undefined ? { escopoDeFunis: input.pipelineIds } : {}),
       ...(input.podeMoverPara !== undefined ? { podeMoverPara: input.podeMoverPara } : {}),
+      ...(input.operationMode !== undefined ? { operationMode: input.operationMode } : {}),
     });
 
     if (r.moveu || r.motivo === 'ja_esta_la') return { ok: true };

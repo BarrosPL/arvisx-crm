@@ -80,24 +80,23 @@ function fmtData(iso: string, idioma: string): string {
 }
 
 /**
- * O mês CORRENTE, escrito por extenso.
+ * O mês de custo, escrito por extenso — o MESMO que o gasto ao lado soma.
  *
- * ⚠️ Não é `status.current_period_start`. Aquela coluna só é preenchida pelo
- * DEFAULT do INSERT (`date_trunc('month', now())::date`), e o único escritor que
- * a atualizaria era o `runBudgetReset` — que nunca teve agendador e foi apagado.
- * O gasto ao lado dela vem de `fn_gasto_de_ia_do_mes`, que soma o MÊS CORRENTE.
- * Numa organização cuja linha nasceu em março, o rótulo dizia "Período iniciado
- * em 2026-03-01" ao lado do gasto de agosto: o rótulo contradizia o número que
- * ele rotula. Derivar da mesma janela da régua é o conserto; ressuscitar um
- * escritor da coluna seria manter dado morto vivo.
+ * ⚠️ Não é `status.current_period_start` (o campo é legado: o valor dele agora
+ * vem do banco, mas quem manda no rótulo é `status.periodo`). Até o #5021 o
+ * rótulo era o mês do RELÓGIO em UTC, e o gasto o mês da régua: nas últimas
+ * horas do último dia — 21h às 24h no Brasil — o card dizia "dezembro" ao lado
+ * do gasto de novembro, e o dono comparava o número com um mês que ainda não
+ * tinha começado. `status.periodo.dia` é o dia 1º no calendário da ORGANIZAÇÃO,
+ * devolvido por `fn_mes_de_custo`; o `timeZone: "UTC"` abaixo só evita que a
+ * conversão de fuso empurre o dia 1º para 31 do mês anterior na tela.
  */
-function mesCorrente(idioma: string): string {
-  const agora = new Date();
-  const nome = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), 1)).toLocaleDateString(
-    idioma,
-    { month: "long", year: "numeric", timeZone: "UTC" },
-  );
-  return nome;
+function mesCorrente(idioma: string, diaDoPeriodo: string): string {
+  return new Date(`${diaDoPeriodo}T00:00:00Z`).toLocaleDateString(idioma, {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 function clamp(n: number, min: number, max: number): number {
@@ -231,7 +230,7 @@ export function BudgetCard({ initialData, isAdmin, botaoNoCabecalho = false }: P
       <div className="grid gap-1.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
           {/* O protótipo diz "gastos este mês"; o nome do mês fica no title da frase. */}
-          <span data-testid="gasto-do-mes" title={`${t("Gasto de")} ${mesCorrente(tagDoIdioma)}`}>
+          <span data-testid="gasto-do-mes" title={`${t("Gasto de")} ${mesCorrente(tagDoIdioma, status.periodo.dia)}`}>
             {fmtCents(consumed)} {t("gastos este mês")}
             {limit > 0 ? (
               <>

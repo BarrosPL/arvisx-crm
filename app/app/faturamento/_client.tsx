@@ -132,6 +132,9 @@ export function Faturamento({
   const [lancando, setLancando] = useState(false);
   const [de, setDe] = useState(primeiroDoMes);
   const [ate, setAte] = useState(hoje);
+  const [paginaLancamentos, setPaginaLancamentos] = useState(1);
+  const [tamanhoLancamentos, setTamanhoLancamentos] = useState(20);
+  const [ordemLancamentos, setOrdemLancamentos] = useState<"asc" | "desc">("desc");
   const [situacao, setSituacao] = useState<Situacao>(filtroInicial.vencidos ? "vencidos" : "todos");
   const [vinculo, setVinculo] = useState(filtroInicial.vinculo);
 
@@ -146,21 +149,20 @@ export function Faturamento({
   };
   const mudarSituacao = (proxima: Situacao) => {
     setSituacao(proxima);
+    setPaginaLancamentos(1);
     escreverNaUrl(proxima, vinculo);
   };
   const limparVinculo = () => {
     setVinculo(null);
+    setPaginaLancamentos(1);
     escreverNaUrl(situacao, null);
   };
 
   const relatorio = useQuery({
     queryKey: ["relatorio", "financeiro", de, ate],
     queryFn: async () =>
-      (
-        await apiClient.get<{ data: Relatorio }>(
-          `/api/v1/reports/financeiro?de=${de}&ate=${ate}`,
-        )
-      ).data,
+      (await apiClient.get<{ data: Relatorio }>(`/api/v1/reports/financeiro?de=${de}&ate=${ate}`))
+        .data,
   });
 
   // Os nomes de quem atendeu não vêm do relatório: ele devolve o id, e juntar
@@ -213,7 +215,26 @@ export function Faturamento({
     .filter(Boolean)
     .join("&");
   const lancamentos = useQuery({
-    queryKey: ["lancamentos", filtroDaLista],
+    queryKey: ["lancamentos", filtroDaLista, paginaLancamentos, tamanhoLancamentos, ordemLancamentos],
+    queryFn: () => {
+      const qs = new URLSearchParams({
+        page: String(paginaLancamentos),
+        limit: String(tamanhoLancamentos),
+        order_dir: ordemLancamentos,
+      });
+      return apiClient.get<{ data: Lancamento[]; meta?: { total: number } }>(
+        `/api/v1/financeiro/lancamentos?${filtroDaLista}${filtroDaLista ? "&" : ""}${qs}`,
+      );
+    },
+  });
+
+  // A lista é paginada; o total dos vencidos por moeda não pode somar só a
+  // página à vista. Ele vem de uma leitura própria, SEM `page` (o contrato
+  // antigo do GET: os mais recentes até o teto de 500), só com o filtro
+  // "Vencidos" ligado, separado em a receber e a pagar.
+  const todosOsVencidos = useQuery({
+    queryKey: ["lancamentos", "vencidos-soma", filtroDaLista],
+    enabled: situacao === "vencidos",
     queryFn: async () =>
       (
         await apiClient.get<{ data: Lancamento[] }>(
@@ -221,12 +242,10 @@ export function Faturamento({
         )
       ).data,
   });
-
-  // O total dos vencidos por moeda soma as linhas que a lista JÁ carregou (até
-  // o teto de 500 do GET), separado em a receber e a pagar.
-  const linhasDaLista = lancamentos.data ?? [];
-  const vencidosAReceber = somaPorMoedaDaDirecao(linhasDaLista, "in");
-  const vencidosAPagar = somaPorMoedaDaDirecao(linhasDaLista, "out");
+  const linhasDaLista = lancamentos.data?.data ?? [];
+  const linhasVencidas = todosOsVencidos.data ?? [];
+  const vencidosAReceber = somaPorMoedaDaDirecao(linhasVencidas, "in");
+  const vencidosAPagar = somaPorMoedaDaDirecao(linhasVencidas, "out");
   const somaVencida = (mapa: Map<string, number>) =>
     mapa.size === 0 ? formatCents(0, moedaDaOrg) : formatSomaPorMoeda(mapa, formatCents, { primeira: moedaDaOrg });
   const tituloDaLista =
@@ -241,6 +260,14 @@ export function Faturamento({
           ? t("Lançamentos do cliente")
           : t("Lançamentos do negócio")
         : undefined;
+  // Sem `meta` (resposta de quem não pagina), o total é o que veio: a tela não
+  // derruba o faturamento inteiro por causa do rodapé.
+  const totalLancamentos =
+    lancamentos.data?.meta?.total ?? lancamentos.data?.data?.length ?? 0;
+  const paginasLancamentos = Math.max(1, Math.ceil(totalLancamentos / tamanhoLancamentos));
+  if (lancamentos.data && paginaLancamentos > paginasLancamentos) {
+    setPaginaLancamentos(paginasLancamentos);
+  }
 
   const contas = useQuery({
     queryKey: ["financeiro", "catalogo", "contas"],
@@ -320,7 +347,10 @@ export function Faturamento({
               type="date"
               value={de}
               data-testid="periodo-de"
-              onChange={(e) => setDe(e.target.value)}
+              onChange={(e) => {
+                setDe(e.target.value);
+                setPaginaLancamentos(1);
+              }}
               className={campoDeData}
             />
           </label>
@@ -330,7 +360,10 @@ export function Faturamento({
               type="date"
               value={ate}
               data-testid="periodo-ate"
-              onChange={(e) => setAte(e.target.value)}
+              onChange={(e) => {
+                setAte(e.target.value);
+                setPaginaLancamentos(1);
+              }}
               className={campoDeData}
             />
           </label>
@@ -408,19 +441,35 @@ export function Faturamento({
             testId="numero-vencidos-a-receber"
             rotulo={t("Vencidos a receber")}
             valor={somaVencida(vencidosAReceber)}
-            carregando={lancamentos.isLoading}
+            carregando={todosOsVencidos.isLoading}
           />
           <CartaoDeNumero
             testId="numero-vencidos-a-pagar"
             rotulo={t("Vencidos a pagar")}
             valor={somaVencida(vencidosAPagar)}
-            carregando={lancamentos.isLoading}
+            carregando={todosOsVencidos.isLoading}
           />
         </FaixaDeNumeros>
       ) : null}
 
       <ListaDeLancamentos
         lancamentos={linhasDaLista}
+        pagina={paginaLancamentos}
+        tamanho={tamanhoLancamentos}
+        total={totalLancamentos}
+        carregando={lancamentos.isLoading}
+        erro={lancamentos.isError}
+        tentarNovamente={() => void lancamentos.refetch()}
+        ordem={ordemLancamentos}
+        onPagina={setPaginaLancamentos}
+        onTamanho={(n) => {
+          setTamanhoLancamentos(n);
+          setPaginaLancamentos(1);
+        }}
+        onOrdenar={() => {
+          setOrdemLancamentos((v) => (v === "asc" ? "desc" : "asc"));
+          setPaginaLancamentos(1);
+        }}
         contas={contas.data ?? []}
         podeLancar={podeLancar}
         titulo={tituloDaLista}

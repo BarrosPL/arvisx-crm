@@ -4,7 +4,6 @@ import * as React from "react";
 
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 
-
 import {
   addDays,
   differenceInMinutes,
@@ -30,11 +29,9 @@ import {
   type MotivoDaGradeTravada,
 } from "@/lib/agenda/grade-interativa";
 import { dividemQuemConduz } from "@/lib/agenda/responsaveis";
-import {
-  SEMANAS_NA_VISAO_DE_MES,
-  primeiroDiaDaVisaoDeMes,
-} from "@/lib/agenda/recorte-da-grade";
+import { SEMANAS_NA_VISAO_DE_MES, primeiroDiaDaVisaoDeMes } from "@/lib/agenda/recorte-da-grade";
 import type { FechamentoDaGrade } from "@/lib/agenda/fechamentos-na-grade";
+import type { BloqueioDaGrade } from "@/lib/agenda/bloqueios-na-grade";
 import { diaLocalISO, instanteDe, partesNoFuso } from "@/lib/agenda/fuso";
 import { cn } from "@/lib/utils";
 import { useT } from "@/hooks/i18n/useT";
@@ -59,10 +56,7 @@ const ALTURA_DA_HORA = 56;
 const PRIMEIRA_HORA = 7;
 const ULTIMA_HORA = 21;
 
-const HORAS = Array.from(
-  { length: ULTIMA_HORA - PRIMEIRA_HORA + 1 },
-  (_, i) => PRIMEIRA_HORA + i,
-);
+const HORAS = Array.from({ length: ULTIMA_HORA - PRIMEIRA_HORA + 1 }, (_, i) => PRIMEIRA_HORA + i);
 
 /**
  * O que transforma a grade de DESENHO em AGENDA.
@@ -237,10 +231,7 @@ function instanteDoMinuto(dia: Date, minuto: number, fuso: string): Date {
   // sem eles dá `number | undefined`. Um `Date` nunca chega aqui sem data, mas
   // o tipo não sabe — e `!` seria trocar uma mentura por outra.
   const [ano = 1970, mes = 1, d = 1] = format(dia, "yyyy-MM-dd").split("-").map(Number);
-  return instanteDe(
-    { ano, mes, dia: d, hora: Math.floor(minuto / 60), minuto: minuto % 60 },
-    fuso,
-  );
+  return instanteDe({ ano, mes, dia: d, hora: Math.floor(minuto / 60), minuto: minuto % 60 }, fuso);
 }
 
 /** Os começos de célula que a camada de marcação desenha, em minutos do dia. */
@@ -270,42 +261,57 @@ function diasDaSemanaDe(ancora: Date): Date[] {
  */
 type Posicionado = { agendamento: Agendamento; coluna: number; colunas: number };
 
-function repartirSobrepostos(agendamentos: Agendamento[]): Posicionado[] {
-  const ordenados = [...agendamentos].sort(
-    (a, b) => new Date(a.comeca).getTime() - new Date(b.comeca).getTime(),
-  );
+/**
+ * O mesmo reparto, para qualquer coisa que ocupe uma FAIXA de tempo.
+ *
+ * O algoritmo nasceu para os compromissos; a faixa de bloqueio (serviço,
+ * aparelho, agenda externa) tem o mesmo problema — três aparelhos fora no mesmo
+ * dia desenham um em cima do outro e só o último aparece. A conta é uma só, e
+ * cada chamador diz o que é começo e fim no seu eixo: milissegundos para o card,
+ * minutos do dia para a faixa.
+ */
+function repartirEmFaixas<T>(
+  itens: readonly T[],
+  comecoDe: (t: T) => number,
+  fimDe: (t: T) => number,
+): Array<{ item: T; faixa: number; faixas: number }> {
+  const ordenados = [...itens].sort((a, b) => comecoDe(a) - comecoDe(b));
 
-  const resultado: Posicionado[] = [];
-  let grupo: Array<{ agendamento: Agendamento; coluna: number }> = [];
+  const resultado: Array<{ item: T; faixa: number; faixas: number }> = [];
+  let grupo: Array<{ item: T; faixa: number }> = [];
   let fimDoGrupo = 0;
 
   const fecharGrupo = () => {
     if (grupo.length === 0) return;
-    const colunas = Math.max(...grupo.map((g) => g.coluna)) + 1;
-    for (const g of grupo) resultado.push({ ...g, colunas });
+    const faixas = Math.max(...grupo.map((g) => g.faixa)) + 1;
+    for (const g of grupo) resultado.push({ ...g, faixas });
     grupo = [];
     fimDoGrupo = 0;
   };
 
-  for (const a of ordenados) {
-    const comeca = new Date(a.comeca).getTime();
-    const termina = new Date(a.termina).getTime();
+  for (const item of ordenados) {
+    const comeca = comecoDe(item);
+    const termina = fimDe(item);
     // Começou depois de TUDO do grupo acabar: o grupo fechou.
     if (grupo.length > 0 && comeca >= fimDoGrupo) fecharGrupo();
 
-    const ocupadas = new Set(
-      grupo
-        .filter((g) => new Date(g.agendamento.termina).getTime() > comeca)
-        .map((g) => g.coluna),
-    );
-    let coluna = 0;
-    while (ocupadas.has(coluna)) coluna += 1;
+    const ocupadas = new Set(grupo.filter((g) => fimDe(g.item) > comeca).map((g) => g.faixa));
+    let faixa = 0;
+    while (ocupadas.has(faixa)) faixa += 1;
 
-    grupo.push({ agendamento: a, coluna });
+    grupo.push({ item, faixa });
     fimDoGrupo = Math.max(fimDoGrupo, termina);
   }
   fecharGrupo();
   return resultado;
+}
+
+function repartirSobrepostos(agendamentos: Agendamento[]): Posicionado[] {
+  return repartirEmFaixas(
+    agendamentos,
+    (a) => new Date(a.comeca).getTime(),
+    (a) => new Date(a.termina).getTime(),
+  ).map(({ item, faixa, faixas }) => ({ agendamento: item, coluna: faixa, colunas: faixas }));
 }
 
 /**
@@ -352,9 +358,7 @@ function CamadaDeMarcacao({
         const fim = instanteDoMinuto(dia, minuto + PASSO_DA_CELULA_MIN, fuso);
         const ocupado = agendamentosDoDia.some(
           (a) =>
-            a.situacao !== "cancelled" &&
-            new Date(a.comeca) < fim &&
-            new Date(a.termina) > inicio,
+            a.situacao !== "cancelled" && new Date(a.comeca) < fim && new Date(a.termina) > inicio,
         );
         const passado = fim.getTime() <= agora.getTime();
         const rotulo = rotuloHora(inicio, fuso);
@@ -390,7 +394,10 @@ function CamadaDeMarcacao({
                   // mouse, no cursor e no motivo escrito.
                   "cursor-default",
             )}
-            style={{ top: pixelsDe(minuto - PRIMEIRA_HORA * 60), height: pixelsDe(PASSO_DA_CELULA_MIN) }}
+            style={{
+              top: pixelsDe(minuto - PRIMEIRA_HORA * 60),
+              height: pixelsDe(PASSO_DA_CELULA_MIN),
+            }}
           />
         );
       })}
@@ -409,7 +416,7 @@ function CamadaDeMarcacao({
  * atravessar a meia-noite da grade e virar dois pedaços, um em cada coluna.
  */
 function trechoNoDia(
-  f: FechamentoDaGrade,
+  f: { comeca: string; termina: string },
   dia: Date,
   fuso: string,
 ): { de: number; ate: number } | null {
@@ -497,7 +504,87 @@ function FaixaFechada({
           style={{ backgroundColor: corDaTrilha(pessoa.trilha) }}
         />
       )}
-      <span className="ml-1 block truncate text-[10px] font-semibold leading-4 text-text-muted">
+      <span className="ml-1 block truncate text-[10px] leading-4 font-semibold text-text-muted">
+        {texto}
+        <span className="sr-only"> · {rotuloDoTrecho(trecho, t)}</span>
+      </span>
+    </div>
+  );
+}
+
+/**
+ * A FAIXA DO QUE ESTÁ FORA — bloqueio de serviço, de aparelho e agenda externa.
+ *
+ * ─── O que ela resolve ─────────────────────────────────────────────────────
+ *
+ * Clínica que loca aparelhos: no dia da locação a profissional atende todo o
+ * resto, mas aquele serviço não existe. O motor já recusava (IA e painel), a
+ * grade mostrava o dia livre, e a equipe só descobria ao tentar marcar. A faixa
+ * é a MESMA leitura do motor (`fn_agenda_bloqueios_do_servico`), desenhada onde
+ * se planeja a semana.
+ *
+ * ─── Como ela se distingue do dia fechado da PESSOA ────────────────────────
+ *
+ * `FaixaFechada` diz "Fechado · Ana · Banco": a pessoa não atende. Esta diz
+ * "Indisponível · Laser CO2 · Manutenção": o serviço/o aparelho não está lá, e
+ * a pessoa continua atendendo o resto. Três sinais, de propósito redundantes:
+ * a palavra ("Indisponível" ≠ "Fechado"), a hachura a 45° em tom de aviso (a do
+ * fechamento é neutra e a 135°) e a borda esquerda de 2px, que ocupa o lugar do
+ * filete colorido que identifica a pessoa.
+ *
+ * ⚠️ `pointer-events-none`, como a faixa fechada: marcar os OUTROS serviços no
+ * mesmo horário continua possível — é exatamente o caso de uso (o laser saiu, a
+ * limpeza de pele não).
+ */
+const HACHURA_DO_BLOQUEIO =
+  "repeating-linear-gradient(45deg, var(--color-warning) 0 1px, transparent 1px 7px), var(--color-warning-bg)";
+
+/**
+ * O texto da faixa: `Indisponível · <serviço ou aparelho> · <motivo | agenda>`.
+ *
+ * O motivo é do operador e vai como está (nunca traduzido). No caso da agenda
+ * externa não há motivo: o que nomeia a origem é o NOME DA AGENDA — nunca o
+ * título do evento, que é de terceiro e não entra nesta tela (migration 0261).
+ */
+function textoDoBloqueio(b: BloqueioDaGrade, t: (s: string) => string): string {
+  return [t("Indisponível"), b.nome, b.motivo ?? b.fonte].filter(Boolean).join(" · ");
+}
+
+function FaixaDeBloqueio({
+  bloqueio,
+  trecho,
+  faixa,
+  faixas,
+}: {
+  bloqueio: BloqueioDaGrade;
+  trecho: { de: number; ate: number };
+  /** A coluna horizontal quando dois bloqueios se sobrepõem no mesmo dia. */
+  faixa: number;
+  faixas: number;
+}) {
+  const t = useT();
+  const topo = Math.max(trecho.de, PRIMEIRA_HORA * 60);
+  const fim = Math.min(trecho.ate, (ULTIMA_HORA + 1) * 60);
+  // Todo fora da janela desenhada: não há onde pôr, e altura zero só confundiria.
+  if (fim <= topo) return null;
+  const largura = 100 / faixas;
+  const texto = textoDoBloqueio(bloqueio, t);
+
+  return (
+    <div
+      data-testid={`bloqueio-${bloqueio.id}`}
+      data-tipo={bloqueio.tipo}
+      title={texto}
+      className="pointer-events-none absolute overflow-hidden rounded-sm border-l-2 border-warning px-1.5 py-0.5"
+      style={{
+        top: pixelsDe(topo - PRIMEIRA_HORA * 60),
+        height: pixelsDe(fim - topo),
+        left: `${faixa * largura}%`,
+        width: `${largura}%`,
+        background: HACHURA_DO_BLOQUEIO,
+      }}
+    >
+      <span className="ml-1 block truncate text-[10px] leading-4 font-semibold text-warning">
         {texto}
         <span className="sr-only"> · {rotuloDoTrecho(trecho, t)}</span>
       </span>
@@ -603,7 +690,11 @@ function BlocoDeAgendamento({
       // cima da confirmação que o arraste acabou de pedir — duas perguntas na
       // tela ao mesmo tempo, e a de baixo é a que o usuário pediu.
       onClick={
-        doGoogle ? undefined : () => { if (!arraste?.moveu() && !borda?.moveu()) onAbrir?.(agendamento.id); }
+        doGoogle
+          ? undefined
+          : () => {
+              if (!arraste?.moveu() && !borda?.moveu()) onAbrir?.(agendamento.id);
+            }
       }
       onPointerDown={
         arraste && !doGoogle && !cancelado ? (e) => arraste.aoApontar(e, agendamento) : undefined
@@ -629,11 +720,11 @@ function BlocoDeAgendamento({
         // que este bloco não é só do responsável para quem lê a agenda com leitor
         // de tela (#4006, #3067).
         conduzem.length > 0 ? `, ${t("conduz com")} ${conduzem.map((p) => p.nome).join(", ")}` : ""
-      }${convidados.length > 0
-        ? `, ${t("com a equipe")} ${convidados.map((p) => p.nome).join(", ")}`
-        : ""}${
-        doGoogle ? `, ${t("ocupado na agenda externa")}` : ""
-      }`}
+      }${
+        convidados.length > 0
+          ? `, ${t("com a equipe")} ${convidados.map((p) => p.nome).join(", ")}`
+          : ""
+      }${doGoogle ? `, ${t("ocupado na agenda externa")}` : ""}`}
       className={cn(
         // Como `.ev` do protótipo: raio 8px, 6px × 8px de respiro, faixa de
         // 3px à esquerda, sem moldura; título 14px e linha da hora 12px.
@@ -644,7 +735,7 @@ function BlocoDeAgendamento({
         // `grab` só quando remarcar é possível: o cursor é a única pista de que
         // o card se move, e prometê-la num card que não se move (ocupação do
         // Google, compromisso cancelado) é o controle decorativo de novo.
-        arraste && !doGoogle && !cancelado && "cursor-grab active:cursor-grabbing touch-none",
+        arraste && !doGoogle && !cancelado && "cursor-grab touch-none active:cursor-grabbing",
         // ⚠️ CANCELADO NÃO INTERCEPTA O PONTEIRO — e isto é conserto de produto,
         // achado pela spec em tela.
         //
@@ -826,10 +917,8 @@ function FantasmaDoArraste({
         height: Math.max(pixelsDe(duracaoMin) - 2, 18),
       }}
     >
-      <span className="truncate text-[10px] font-semibold leading-4 text-text">
-        {valido
-          ? rotuloHora(new Date(proposta.instante!), fuso)
-          : t(proposta.razao)}
+      <span className="truncate text-[10px] leading-4 font-semibold text-text">
+        {valido ? rotuloHora(new Date(proposta.instante!), fuso) : t(proposta.razao)}
       </span>
     </div>
   );
@@ -864,10 +953,10 @@ function FantasmaDaDuracao({ proposta, fuso }: { proposta: PropostaDeDuracao; fu
     >
       <span
         className={cn(
-          "block text-[10px] font-semibold leading-4 tabular-nums text-text",
+          "block text-[10px] leading-4 font-semibold text-text tabular-nums",
           // O motivo da recusa QUEBRA a linha em vez de cortar: na semana a
           // coluna é estreita, e é lendo o motivo que se ajusta o gesto.
-          valido ? "truncate" : "whitespace-normal break-words",
+          valido ? "truncate" : "break-words whitespace-normal",
         )}
       >
         {textoDaPropostaDeDuracao(proposta, fuso, t)}
@@ -896,12 +985,41 @@ function diasEntre(de: string, ate: string): number {
   return Math.round((utc(ate) - utc(de)) / 86_400_000);
 }
 
+/**
+ * As faixas de bloqueio que caem NESTE dia, já repartidas quando se sobrepõem.
+ *
+ * O recorte por dia é o mesmo de `trechoNoDia` (o bloqueio que atravessa a
+ * meia-noite vira um pedaço em cada coluna), e o reparto é o mesmo dos
+ * compromissos — dois aparelhos fora no mesmo horário viram duas faixas lado a
+ * lado em vez de uma esconder a outra.
+ */
+function faixasDeBloqueioDoDia(
+  bloqueios: readonly BloqueioDaGrade[],
+  dia: Date,
+  fuso: string,
+): Array<{
+  item: { bloqueio: BloqueioDaGrade; trecho: { de: number; ate: number } };
+  faixa: number;
+  faixas: number;
+}> {
+  const trechos = bloqueios.flatMap((bloqueio) => {
+    const trecho = trechoNoDia(bloqueio, dia, fuso);
+    return trecho ? [{ bloqueio, trecho, de: trecho.de, ate: trecho.ate }] : [];
+  });
+  return repartirEmFaixas(
+    trechos,
+    (t) => t.de,
+    (t) => t.ate,
+  );
+}
+
 function ColunaDeDia({
   dia,
   agora,
   fuso,
   agendamentos,
   fechamentos,
+  bloqueios = [],
   pessoas,
   onAbrir,
   destacado,
@@ -917,6 +1035,8 @@ function ColunaDeDia({
   fuso: string;
   agendamentos: Agendamento[];
   fechamentos: FechamentoDaGrade[];
+  /** O que trava um serviço sem travar a pessoa — ausente = nenhum (a vitrine). */
+  bloqueios?: BloqueioDaGrade[];
   pessoas: Pessoa[];
   onAbrir?: (id: string) => void;
   destacado: boolean;
@@ -1029,6 +1149,18 @@ function ColunaDeDia({
             />
           ) : null;
         })}
+        {/* DEPOIS das faixas fechadas e ANTES dos cards, pela mesma razão: o que
+            está bloqueado é estado do dia; um card que caia ali continua por cima
+            e clicável. */}
+        {faixasDeBloqueioDoDia(bloqueios, dia, fuso).map(({ item, faixa, faixas }) => (
+          <FaixaDeBloqueio
+            key={item.bloqueio.id}
+            bloqueio={item.bloqueio}
+            trecho={item.trecho}
+            faixa={faixa}
+            faixas={faixas}
+          />
+        ))}
         {repartirSobrepostos(doDia).map(({ agendamento, coluna, colunas }) => (
           <BlocoDeAgendamento
             key={agendamento.id}
@@ -1083,6 +1215,7 @@ function VisaoDeMes({
   fuso,
   agendamentos,
   fechamentos,
+  bloqueios = [],
   pessoas,
 }: {
   ancora: Date;
@@ -1090,6 +1223,8 @@ function VisaoDeMes({
   fuso: string;
   agendamentos: Agendamento[];
   fechamentos: FechamentoDaGrade[];
+  /** O que trava um serviço — no mês ele vira um marcador no dia. */
+  bloqueios?: BloqueioDaGrade[];
   pessoas: Pessoa[];
 }) {
   const t = useT();
@@ -1129,7 +1264,7 @@ function VisaoDeMes({
               key={d.toISOString()}
               data-testid={`celula-mes-${format(d, "yyyy-MM-dd")}`}
               className={cn(
-                "min-h-20 border-b border-r border-border p-1",
+                "min-h-20 border-r border-b border-border p-1",
                 !doMes && "bg-surface-elevated/30",
               )}
             >
@@ -1147,7 +1282,7 @@ function VisaoDeMes({
                   {format(d, "d")}
                 </span>
                 {doDia.length > 2 && (
-                  <span className="text-[10px] tabular-nums text-text-subtle">
+                  <span className="text-[10px] text-text-subtle tabular-nums">
                     +{doDia.length - 2}
                   </span>
                 )}
@@ -1168,6 +1303,23 @@ function VisaoDeMes({
                       {trecho.de === 0 && trecho.ate === 24 * 60
                         ? t("Fechado")
                         : `${rotuloDoTrecho(trecho, t)} ${t("Fechado")}`}
+                    </div>,
+                  ];
+                })}
+                {bloqueios.flatMap((b) => {
+                  const trecho = trechoNoDia(b, d, fuso);
+                  if (!trecho) return [];
+                  const texto = textoDoBloqueio(b, t);
+                  return [
+                    <div
+                      key={`bloqueio-${b.id}`}
+                      data-testid={`bloqueio-mes-${b.id}`}
+                      data-tipo={b.tipo}
+                      title={texto}
+                      className="truncate rounded-sm border-l-2 border-warning px-1 py-0.5 text-[10px] leading-4 font-semibold text-warning"
+                      style={{ background: HACHURA_DO_BLOQUEIO }}
+                    >
+                      {texto}
                     </div>,
                   ];
                 })}
@@ -1220,6 +1372,7 @@ export function GradeDaAgenda({
   pessoas,
   agendamentos,
   fechamentos = [],
+  bloqueios = [],
   onAbrirAgendamento,
   interacao,
   diasDeAtendimento,
@@ -1252,6 +1405,16 @@ export function GradeDaAgenda({
    * pela mesma pessoa que os agendamentos. Ausente = nenhuma (a vitrine).
    */
   fechamentos?: FechamentoDaGrade[];
+  /**
+   * O que trava um SERVIÇO sem travar a pessoa: bloqueio de serviço, bloqueio
+   * de recurso (aparelho locado) e o ocupado das "Agendas que bloqueiam este
+   * serviço". Diferente de `fechamentos`, não tem pessoa — é o estado do
+   * serviço/aparelho, e por isso não passa pelo filtro de profissional.
+   *
+   * Vem da leitura do MOTOR (`fn_agenda_bloqueios_do_servico`): a grade não
+   * recalcula nada. Ausente = nenhum (a vitrine).
+   */
+  bloqueios?: BloqueioDaGrade[];
   onAbrirAgendamento?: (id: string) => void;
   /** Ausente = grade só de leitura, como a vitrine a monta. Ver `InteracaoDaGrade`. */
   interacao?: InteracaoDaGrade;
@@ -1345,7 +1508,8 @@ export function GradeDaAgenda({
           return clientX >= r.left && clientX <= r.right;
         }) ??
         corpos.reduce((melhor, el) => {
-          const d = (r: DOMRect) => Math.min(Math.abs(clientX - r.left), Math.abs(clientX - r.right));
+          const d = (r: DOMRect) =>
+            Math.min(Math.abs(clientX - r.left), Math.abs(clientX - r.right));
           return d(el.getBoundingClientRect()) < d(melhor.getBoundingClientRect()) ? el : melhor;
         });
       const chave = escolhido.dataset.corpoDoDia;
@@ -1391,7 +1555,9 @@ export function GradeDaAgenda({
         window.removeEventListener("pointerup", soltar);
         window.removeEventListener("pointercancel", soltar);
         const houve = g.moveu;
-        const p = houve ? propostaSobPonto(g.id, ev.clientX, ev.clientY - g.deslocamentoNoCard) : null;
+        const p = houve
+          ? propostaSobPonto(g.id, ev.clientX, ev.clientY - g.deslocamentoNoCard)
+          : null;
         setProposta(null);
         // A ref só zera no tique seguinte: o `click` que o `pointerup` dispara
         // ainda não aconteceu, e é ele que precisa consultar `moveu()`.
@@ -1448,7 +1614,11 @@ export function GradeDaAgenda({
         const base = atual ? atual.minutoBruto : minutoDoInstante(comeca, fuso);
         const diaAtual = new Date(`${atual?.dia ?? chaveDoDiaDoInstante(comeca, fuso)}T12:00:00`);
         setProposta(
-          montarProposta(a.id, chaveDoDia(addDays(diaAtual, e.key === "ArrowRight" ? 1 : -1)), base),
+          montarProposta(
+            a.id,
+            chaveDoDia(addDays(diaAtual, e.key === "ArrowRight" ? 1 : -1)),
+            base,
+          ),
         );
         return;
       }
@@ -1471,9 +1641,12 @@ export function GradeDaAgenda({
   // ─── A BORDA DE BAIXO: mudar a duração (#4450) ─────────────────────────
   const [propostaDeDuracao, setPropostaDeDuracao] = React.useState<PropostaDeDuracao | null>(null);
   /** O gesto da borda em curso — numa ref pelo mesmo motivo de `gesto`. */
-  const gestoDaBorda = React.useRef<{ id: string; y0: number; moveu: boolean; terminou: boolean } | null>(
-    null,
-  );
+  const gestoDaBorda = React.useRef<{
+    id: string;
+    y0: number;
+    moveu: boolean;
+    terminou: boolean;
+  } | null>(null);
   /** Há um puxar da borda EM CURSO (a ref sobrevive um tique depois de soltar, para o `click`). */
   const bordaEmCurso = () => gestoDaBorda.current !== null && !gestoDaBorda.current.terminou;
   const onMudarDuracao = interacao?.onMudarDuracao;
@@ -1518,7 +1691,8 @@ export function GradeDaAgenda({
       const dia = chaveDoDiaDoInstante(comeca, fuso);
       const inicioMin = minutoDoInstante(comeca, fuso);
       const fimOriginalMin =
-        diasEntre(dia, chaveDoDiaDoInstante(termina, fuso)) * 1440 + minutoDoInstante(termina, fuso);
+        diasEntre(dia, chaveDoDiaDoInstante(termina, fuso)) * 1440 +
+        minutoDoInstante(termina, fuso);
       const meioDia = new Date(`${dia}T12:00:00`);
       const instanteDaParada = (m: number) =>
         m === fimOriginalMin ? termina : instanteDoMinuto(meioDia, m, fuso);
@@ -1570,9 +1744,7 @@ export function GradeDaAgenda({
         duracaoMin: Math.round((fim.getTime() - geo.comeca.getTime()) / 60_000),
         base: { revision: a.revision, comeca: a.comeca, termina: a.termina },
         // Voltar ao fim original é "não mudar nada": não há o que recusar.
-        razao: original
-          ? ""
-          : razaoDoFim({ passado: fim.getTime() <= agoraNoGesto(), ocupado }),
+        razao: original ? "" : razaoDoFim({ passado: fim.getTime() <= agoraNoGesto(), ocupado }),
       };
     },
     [ocupacao, agoraNoGesto, geometriaDoFim],
@@ -1608,7 +1780,9 @@ export function GradeDaAgenda({
       // O relógio de NOVO na entrega: a prévia do teclado pode ter ficado aberta
       // enquanto o fim escolhido passava.
       const razao =
-        p.razao === "" && new Date(p.termina).getTime() <= agoraNoGesto() ? "este horário já passou" : p.razao;
+        p.razao === "" && new Date(p.termina).getTime() <= agoraNoGesto()
+          ? "este horário já passou"
+          : p.razao;
       onMudarDuracao?.({
         id: p.id,
         duracaoMin: razao === "" ? p.duracaoMin : null,
@@ -1725,7 +1899,14 @@ export function GradeDaAgenda({
       if (e.altKey && e.key.startsWith("Arrow")) setPropostaDeDuracao(null);
       aoTeclar(e, a);
     },
-    [propostaDeDuracao, podeMudarDuracao, geometriaDoFim, montarPropostaDeDuracao, entregarDuracao, aoTeclar],
+    [
+      propostaDeDuracao,
+      podeMudarDuracao,
+      geometriaDoFim,
+      montarPropostaDeDuracao,
+      entregarDuracao,
+      aoTeclar,
+    ],
   );
 
   const arrasteDoCard = interacao?.onArrastarPara
@@ -1773,6 +1954,7 @@ export function GradeDaAgenda({
           fuso={fuso}
           agendamentos={agendamentos}
           fechamentos={fechamentos}
+          bloqueios={bloqueios}
           pessoas={pessoas}
         />
       ) : (
@@ -1790,9 +1972,12 @@ export function GradeDaAgenda({
                 fuso={fuso}
                 agendamentos={agendamentos}
                 fechamentos={fechamentos}
+                bloqueios={bloqueios}
                 pessoas={pessoas}
                 onAbrir={onAbrirAgendamento}
-                destacado={visao === "semana" && chaveDoDia(d) === chaveDoDiaDoInstante(agora, fuso)}
+                destacado={
+                  visao === "semana" && chaveDoDia(d) === chaveDoDiaDoInstante(agora, fuso)
+                }
                 soNoDesktop={visao === "semana" && !isSameDay(d, ancora)}
                 interacao={interacao}
                 proposta={proposta}

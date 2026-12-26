@@ -2144,6 +2144,7 @@ export type Database = {
           credential_id: string | null;
           id: string;
           is_enabled: boolean;
+          languages: string[] | null;
           model_id: string;
           organization_id: string;
           provider: string;
@@ -2157,6 +2158,7 @@ export type Database = {
           credential_id?: string | null;
           id?: string;
           is_enabled?: boolean;
+          languages?: string[] | null;
           model_id: string;
           organization_id: string;
           provider: string;
@@ -2169,6 +2171,7 @@ export type Database = {
           credential_id?: string | null;
           id?: string;
           is_enabled?: boolean;
+          languages?: string[] | null;
           model_id?: string;
           organization_id?: string;
           provider?: string;
@@ -4333,6 +4336,7 @@ export type Database = {
           external_connection_id: string | null;
           external_id: string | null;
           external_provider: string | null;
+          google_event_uses_slot: boolean;
           id: string;
           is_active: boolean;
           location_details: string | null;
@@ -4355,6 +4359,7 @@ export type Database = {
           reminder_template_name: string | null;
           requires_confirmation: boolean;
           service_capacity: number | null;
+          teto_de_vagas_por_dia: number | null;
           service_enabled: boolean;
           service_publication_mode: string;
           service_revision: number;
@@ -4379,6 +4384,7 @@ export type Database = {
           external_connection_id?: string | null;
           external_id?: string | null;
           external_provider?: string | null;
+          google_event_uses_slot?: boolean;
           id?: string;
           is_active?: boolean;
           location_details?: string | null;
@@ -4401,6 +4407,7 @@ export type Database = {
           reminder_template_name?: string | null;
           requires_confirmation?: boolean;
           service_capacity?: number | null;
+          teto_de_vagas_por_dia?: number | null;
           service_enabled?: boolean;
           service_publication_mode?: string;
           service_revision?: number;
@@ -4424,6 +4431,7 @@ export type Database = {
           external_connection_id?: string | null;
           external_id?: string | null;
           external_provider?: string | null;
+          google_event_uses_slot?: boolean;
           id?: string;
           is_active?: boolean;
           location_details?: string | null;
@@ -4446,6 +4454,7 @@ export type Database = {
           reminder_template_name?: string | null;
           requires_confirmation?: boolean;
           service_capacity?: number | null;
+          teto_de_vagas_por_dia?: number | null;
           service_enabled?: boolean;
           service_publication_mode?: string;
           service_revision?: number;
@@ -4909,17 +4918,20 @@ export type Database = {
         Row: {
           event_type_id: string;
           organization_id: string;
+          position: number | null;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
           event_type_id: string;
           organization_id: string;
+          position?: number | null;
           user_id: string;
         };
         Update: {
           event_type_id?: string;
           organization_id?: string;
+          position?: number | null;
           user_id?: string;
         };
         Relationships: [
@@ -5806,6 +5818,8 @@ export type Database = {
           atraso_minimo_ms: number | null;
           atraso_notar_ms: number | null;
           channel_session_id: string;
+          conversas_novas_por_dia: number | null;
+          conversas_novas_por_hora: number | null;
           created_at: string;
           health_knobs: Json | null;
           jitter_max_ms: number | null;
@@ -5830,6 +5844,8 @@ export type Database = {
           atraso_minimo_ms?: number | null;
           atraso_notar_ms?: number | null;
           channel_session_id: string;
+          conversas_novas_por_dia?: number | null;
+          conversas_novas_por_hora?: number | null;
           created_at?: string;
           health_knobs?: Json | null;
           jitter_max_ms?: number | null;
@@ -5853,6 +5869,8 @@ export type Database = {
           atraso_minimo_ms?: number | null;
           atraso_notar_ms?: number | null;
           channel_session_id?: string;
+          conversas_novas_por_dia?: number | null;
+          conversas_novas_por_hora?: number | null;
           created_at?: string;
           health_knobs?: Json | null;
           jitter_max_ms?: number | null;
@@ -6136,6 +6154,9 @@ export type Database = {
       channel_session_health: {
         Row: {
           channel_session_id: string;
+          episode_drops: number;
+          episode_origin: string | null;
+          episode_started_at: string | null;
           escalated_status: string | null;
           health_held_at: string | null;
           health_hold_active: boolean;
@@ -6150,6 +6171,9 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           channel_session_id: string;
+          episode_drops?: number;
+          episode_origin?: string | null;
+          episode_started_at?: string | null;
           escalated_status?: string | null;
           health_held_at?: string | null;
           health_hold_active?: boolean;
@@ -6163,6 +6187,9 @@ export type Database = {
         };
         Update: {
           channel_session_id?: string;
+          episode_drops?: number;
+          episode_origin?: string | null;
+          episode_started_at?: string | null;
           escalated_status?: string | null;
           health_held_at?: string | null;
           health_hold_active?: boolean;
@@ -6242,6 +6269,7 @@ export type Database = {
           archived_at: string | null;
           consecutive_health_fails: number;
           conversa_nova_cria_negocio: boolean;
+          conversa_pelo_celular_cria_negocio: string;
           created_at: string;
           created_by: string | null;
           daily_message_limit: number;
@@ -6273,6 +6301,8 @@ export type Database = {
           provider: string;
           status: string;
           status_reason: string | null;
+          twilio_account_sid: string | null;
+          twilio_phone_number_sid: string | null;
           updated_at: string;
           wacalls_jid: string | null;
           wacalls_paired_at: string | null;
@@ -6293,6 +6323,7 @@ export type Database = {
           archived_at?: string | null;
           consecutive_health_fails?: number;
           conversa_nova_cria_negocio?: boolean;
+          conversa_pelo_celular_cria_negocio?: string;
           created_at?: string;
           created_by?: string | null;
           daily_message_limit?: number;
@@ -6324,6 +6355,8 @@ export type Database = {
           provider?: string;
           status?: string;
           status_reason?: string | null;
+          twilio_account_sid?: string | null;
+          twilio_phone_number_sid?: string | null;
           updated_at?: string;
           wacalls_jid?: string | null;
           wacalls_paired_at?: string | null;
@@ -6343,6 +6376,7 @@ export type Database = {
           archived_at?: string | null;
           consecutive_health_fails?: number;
           conversa_nova_cria_negocio?: boolean;
+          conversa_pelo_celular_cria_negocio?: string;
           created_at?: string;
           created_by?: string | null;
           daily_message_limit?: number;
@@ -6374,6 +6408,8 @@ export type Database = {
           provider?: string;
           status?: string;
           status_reason?: string | null;
+          twilio_account_sid?: string | null;
+          twilio_phone_number_sid?: string | null;
           updated_at?: string;
           wacalls_jid?: string | null;
           wacalls_paired_at?: string | null;
@@ -11965,6 +12001,7 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
+          marca_email: string | null;
           marca_lid: string | null;
           marca_telefone: string | null;
           organization_id: string;
@@ -11974,6 +12011,7 @@ export type Database = {
         Insert: {
           created_at?: string;
           id?: string;
+          marca_email?: string | null;
           marca_lid?: string | null;
           marca_telefone?: string | null;
           organization_id: string;
@@ -11982,6 +12020,7 @@ export type Database = {
         Update: {
           created_at?: string;
           id?: string;
+          marca_email?: string | null;
           marca_lid?: string | null;
           marca_telefone?: string | null;
           organization_id?: string;
@@ -12104,6 +12143,7 @@ export type Database = {
           latency_ms: number | null;
           legacy_invocation_id: string | null;
           model: string;
+          motivo_da_queda: string | null;
           organization_id: string;
           origem_da_chave: string;
           origem_da_escolha: string | null;
@@ -12139,6 +12179,7 @@ export type Database = {
           latency_ms?: number | null;
           legacy_invocation_id?: string | null;
           model: string;
+          motivo_da_queda?: string | null;
           organization_id: string;
           origem_da_chave?: string;
           origem_da_escolha?: string | null;
@@ -12173,6 +12214,7 @@ export type Database = {
           latency_ms?: number | null;
           legacy_invocation_id?: string | null;
           model?: string;
+          motivo_da_queda?: string | null;
           organization_id?: string;
           origem_da_chave?: string;
           origem_da_escolha?: string | null;
@@ -12409,6 +12451,7 @@ export type Database = {
       };
       messages: {
         Row: {
+          abre_conversa: boolean;
           ack: number | null;
           activity_id: string | null;
           body: string | null;
@@ -12449,6 +12492,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          abre_conversa?: boolean;
           ack?: number | null;
           activity_id?: string | null;
           body?: string | null;
@@ -12488,6 +12532,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          abre_conversa?: boolean;
           ack?: number | null;
           activity_id?: string | null;
           body?: string | null;
@@ -12653,6 +12698,7 @@ export type Database = {
           identificadores: Json;
           identificadores_exigidos: Json;
           meta_event: string;
+          meta_event_da_pagina: string | null;
           organization_id: string;
           stage_id: string;
           updated_at: string;
@@ -12668,6 +12714,7 @@ export type Database = {
           identificadores?: Json;
           identificadores_exigidos?: Json;
           meta_event: string;
+          meta_event_da_pagina?: string | null;
           organization_id: string;
           stage_id: string;
           updated_at?: string;
@@ -12681,6 +12728,7 @@ export type Database = {
           id?: string;
           identificadores?: Json;
           meta_event?: string;
+          meta_event_da_pagina?: string | null;
           organization_id?: string;
           stage_id?: string;
           updated_at?: string;
@@ -15497,6 +15545,63 @@ export type Database = {
         };
         Relationships: [];
       };
+      system_update_schedules: {
+        Row: {
+          cancelled_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          deferred_at: string | null;
+          deferred_reason: string | null;
+          id: string;
+          reason: string | null;
+          resolved_at: string | null;
+          run_id: string | null;
+          scheduled_at: string;
+          status: string;
+          to_version: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancelled_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deferred_at?: string | null;
+          deferred_reason?: string | null;
+          id?: string;
+          reason?: string | null;
+          resolved_at?: string | null;
+          run_id?: string | null;
+          scheduled_at: string;
+          status?: string;
+          to_version?: string;
+          updated_at?: string;
+        };
+        Update: {
+          cancelled_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deferred_at?: string | null;
+          deferred_reason?: string | null;
+          id?: string;
+          reason?: string | null;
+          resolved_at?: string | null;
+          run_id?: string | null;
+          scheduled_at?: string;
+          status?: string;
+          to_version?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "system_update_schedules_run_id_fkey";
+            columns: ["run_id"];
+            isOneToOne: false;
+            referencedRelation: "system_update_runs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       system_version: {
         Row: {
           agent_last_seen_at: string | null;
@@ -16984,6 +17089,10 @@ export type Database = {
       };
     };
     Functions: {
+      fn_criar_lead_com_anexos: {
+        Args: { p_anexos: Json; p_linha: Json; p_org: string };
+        Returns: Json;
+      };
       fn_create_contact_for_lead: {
         Args: { p_organization_id: string; p_lead_id: string; p_contact: Json };
         Returns: Json;
@@ -16991,6 +17100,10 @@ export type Database = {
 
       fn_enqueue_historico_analise: {
         Args: { p_importacao: string; p_limite: number; p_org: string };
+        Returns: number;
+      };
+      fn_esvaziar_conteudo_de_eventos_processados: {
+        Args: { p_limite?: number; p_retencao_dias?: number };
         Returns: number;
       };
       fn_historico_analise_candidatos: {
@@ -17007,6 +17120,27 @@ export type Database = {
       fn_historico_analise_motivo_para_pular: {
         Args: { p_contato: string; p_importacao: string; p_org: string };
         Returns: string;
+      };
+      fn_lgpd_criar_contato_fora_da_marca: {
+        Args: {
+          p_email: string | null;
+          p_nome: string | null;
+          p_org: string;
+          p_referencia: string | null;
+          p_source: string;
+          p_source_metadata: Json;
+          p_telefone: string | null;
+        };
+        Returns: string | null;
+      };
+      fn_lgpd_titular_apagado_desde: {
+        Args: {
+          p_email: string | null;
+          p_org: string;
+          p_referencia: string | null;
+          p_telefone: string | null;
+        };
+        Returns: boolean;
       };
       fn_microsoft_appointment_apply: {
         Args: {
@@ -17635,6 +17769,26 @@ export type Database = {
         };
         Returns: boolean;
       };
+      fn_conversation_return_to_ai: {
+        Args: {
+          p_conversation_id: string;
+          p_expected_assignee: string;
+          p_organization_id: string;
+          p_retomada: Json;
+          p_sem_sinal_humano_desde: string;
+        };
+        Returns: boolean;
+      };
+      fn_conversation_return_to_routing: {
+        Args: {
+          p_conversation_id: string;
+          p_entregue_em: string;
+          p_expected_assignee: string;
+          p_marca: Json;
+          p_organization_id: string;
+        };
+        Returns: boolean;
+      };
       fn_conversation_scope: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -17782,6 +17936,11 @@ export type Database = {
       fn_desfazer_fusao_de_contatos: {
         Args: { p_organization_id: string; p_registro_id: string; p_token_id: string | null };
         Returns: Json;
+      };
+      /** O dia CIVIL da organização no instante pedido (#6240): régua do caixa automático. */
+      fn_dia_civil_da_organizacao: {
+        Args: { p_instante?: string; p_org: string };
+        Returns: string;
       };
       fn_encerrar_roteiros_vencidos: { Args: { p_limite?: number }; Returns: number };
       fn_encrypt_oauth: { Args: { plaintext: string }; Returns: string };
@@ -18025,7 +18184,7 @@ export type Database = {
         Returns: number;
       };
       fn_followup_turno_descartado: { Args: { p_job: string; p_org: string }; Returns: boolean };
-      fn_gasto_de_ia_do_mes: { Args: { p_org: string }; Returns: number };
+      fn_gasto_de_ia_do_mes: { Args: { p_org: string; p_agora?: string }; Returns: number };
       fn_go_live_solta_numero_formado: { Args: Record<PropertyKey, never>; Returns: number };
       fn_google_appointment: {
         Args: { p_action: string; p_args?: Json; p_id: string; p_org: string };
@@ -18182,6 +18341,11 @@ export type Database = {
       };
       fn_meet_observe: { Args: { p_args: Json; p_id: string; p_org: string }; Returns: undefined };
       fn_member_role_in_org: { Args: { p_org: string; p_user: string }; Returns: string };
+      /** O mês de cobrança de IA da organização (#5021): a única definição do corte. */
+      fn_mes_de_custo: {
+        Args: { p_org: string; p_agora?: string };
+        Returns: { inicio: string; dia: string; fuso: string }[];
+      };
       fn_mesclar_contatos: {
         Args: {
           p_contato_principal: string;
@@ -18295,6 +18459,18 @@ export type Database = {
       fn_proposta_aloca_numero: { Args: { p_ano: number; p_org: string }; Returns: number };
       fn_proposta_gravar_edicao: {
         Args: { p_campos: Json; p_itens: Json; p_org: string; p_proposta: string; p_revisao: number };
+        Returns: number;
+      };
+      fn_proposta_substitui_itens: {
+        Args: {
+          p_campos: Json;
+          p_itens: Json;
+          p_org: string;
+          p_pricing_status: string;
+          p_proposal: string;
+          p_revision: number;
+          p_total_cents: number;
+        };
         Returns: number;
       };
       fn_proteger_modulo_provisionado: { Args: Record<PropertyKey, never>; Returns: undefined };
@@ -18660,6 +18836,7 @@ export type Database = {
         Args: { p_ator: string; p_kind: string; p_motivo: string; p_org: string };
         Returns: Json;
       };
+      fn_system_update_dispatch_schedule: { Args: { p_from_version: string }; Returns: Json };
       fn_tags_de_conversa_em_uso: {
         Args: { p_org: string };
         Returns: {
@@ -18733,6 +18910,19 @@ export type Database = {
       };
       fn_wake_channel_routing: { Args: { p_channel?: string; p_org: string }; Returns: undefined };
       midpoint: { Args: { p_next: number; p_prev: number }; Returns: number };
+      fn_yampi_gravar_pedido: {
+        Args: {
+          p_contato: string | null;
+          p_email: string | null;
+          p_external_id: string;
+          p_operacional: Json;
+          p_org: string;
+          p_pessoal: Json | null;
+          p_referencia: string | null;
+          p_telefone: string | null;
+        };
+        Returns: Json;
+      };
       retrieve_top_k_chunks: {
         Args: {
           p_embedding: string;
