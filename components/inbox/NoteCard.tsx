@@ -112,7 +112,7 @@ export function NoteCard({ note, onDelete }: Props) {
     // interna · só o time vê" FORA do balão, em âmbar, e o balão listrado de
     // borda tracejada ocupando a largura do fio.
     <div className="group flex w-full min-w-0 flex-col gap-[3px] px-4 py-[5px] lg:px-8">
-      <div className="flex items-center gap-1 px-1 text-[11px] font-semibold text-warning-fg">
+      <div className="flex items-center gap-1 px-1 text-xs font-semibold text-warning-fg">
         <NoteIcon size={14} weight="fill" aria-hidden />
         <span>{note.created_by_name ?? t("Alguém")}</span>
         <span aria-hidden>·</span>
@@ -154,7 +154,7 @@ export function NoteCard({ note, onDelete }: Props) {
             )}
           </p>
         )}
-        <div className="mt-1 text-right text-[11px] text-text-subtle">{time}</div>
+        <div className="mt-1 text-right text-xs text-text-subtle">{time}</div>
       </div>
     </div>
   );

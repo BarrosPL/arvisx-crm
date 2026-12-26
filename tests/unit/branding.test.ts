@@ -338,6 +338,14 @@ const MARCA_CONGELADA: Record<string, EntradaDeMarca> = {
   },
 
   // ─── PADRAO — o padrão do produto é a ArvisX e não cita mais a marca de origem. ───
+  // A única ocorrência que sobra em `lib/branding.ts` é o ENDEREÇO do repositório de
+  // origem (upstream, #572), que não é nome de marca exibido.
+  "lib/branding.ts": {
+    categoria: "PADRAO",
+    motivo:
+      "guarda o ENDEREÇO do repositório (ENDERECO_DO_PROJETO, que não é exportado e só sai por `enderecoDoPedidoDeEstrela`, atrás de `marcaEhADoProduto`). O nome padrão (DEFAULT_APP_NAME) é ArvisX e não conta aqui. Se a linha sumir, some o pedido de estrela — e qualquer outro arquivo com o endereço reprova no caso `PRODUTO` da catraca de host",
+    marcas: ["deskcommcrm"],
+  },
   // `lib/video/jitsi.ts` ficou DE FORA por decisão do review do #2441: ele
   // prefixa a sala do Jitsi com `sala-`, neutro. O link é repassado no chat e
   // cai na tela do cliente final de quem revende a instalação — a sala não é
@@ -828,7 +836,16 @@ type CategoriaDeHost =
    * reconhecimento sem esconder destino nenhum, porque dado nenhum vai para
    * lá. Cresce por decisão escrita, como as demais fechadas.
    */
-  | "RECONHECIMENTO";
+  | "RECONHECIMENTO"
+  /**
+   * O endereço do PRÓPRIO projeto. Só pode ser exibido atrás de
+   * `marcaEhADoProduto` — numa instalação com marca do revendedor ele não
+   * aparece, pela mesma regra que esconde o logo do produto. Mora num arquivo
+   * só (`lib/branding.ts`, constante não exportada). NÃO cresce: é uma exceção
+   * nomeada de um host, fixada por nome no caso de baixo, e não uma porta para
+   * o próximo link do produto.
+   */
+  | "PRODUTO";
 
 type EntradaDeHost = { categoria: CategoriaDeHost; motivo: string };
 
@@ -843,6 +860,12 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     categoria: "PLATAFORMA",
     motivo:
       "endereço da própria página inicial pública (`app/page.tsx`): canonical e Open Graph apontam para ela mesma, como qualquer vitrine. Neste fork o produto é o Arvisx CRM e este é o domínio dele — não é domínio de cliente nem de contribuidor. O código não chama o host.",
+  },
+  // ── o próprio projeto: exceção nomeada, um host, uma constante ──
+  "github.com": {
+    categoria: "PRODUTO",
+    motivo:
+      "repositório do produto, no pedido de estrela (pedir a estrela dentro do produto é decisão do dono, registrada no doc de decisão 572, de 21/12/2026): o produto nunca chama o host, quem abre o link é o dono da instalação. Sai só de `enderecoDoPedidoDeEstrela` (`lib/branding.ts`), que devolve `null` se a marca da instalação ou a da organização não é a do produto — o cliente de um revendedor nunca vê este endereço.",
   },
   // ── amostra de FORMATO: chega à tela como prévia, não é destino de chamada ──
   "loja.exemplo": {
@@ -1332,6 +1355,11 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "rede social reconhecida pelo host em `socials` (planilha importada e links do site): vira o rótulo `TikTok` na 1ª mensagem. Nunca chamada, nunca exibida como endereço.",
   },
+  "music.youtube.com": {
+    categoria: "RECONHECIMENTO",
+    motivo:
+      "forma de link de vídeo aceita por `extrairIdDoVideoDoYoutube` (comentários do YouTube, #5756): o host do link colado só é comparado para extrair o id. Nunca chamada, nunca exibida.",
+  },
   "wordpress.com": {
     categoria: "RECONHECIMENTO",
     motivo:
@@ -1341,6 +1369,11 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     categoria: "RECONHECIMENTO",
     motivo:
       "rede social reconhecida pelo host em `socials` (planilha importada e links do site): vira o rótulo `YouTube` na 1ª mensagem. Nunca chamada, nunca exibida como endereço.",
+  },
+  "youtube-nocookie.com": {
+    categoria: "RECONHECIMENTO",
+    motivo:
+      "forma de link de vídeo (embed sem cookie) aceita por `extrairIdDoVideoDoYoutube` (comentários do YouTube, #5756): o host só é comparado para extrair o id. Nunca chamada, nunca exibida.",
   },
 };
 
@@ -1463,6 +1496,7 @@ describe("catraca de host de terceiro no código que embarca", () => {
       "PROTOCOLO",
       "AUTORIDADE",
       "RECONHECIMENTO",
+      "PRODUTO",
     ];
     for (const [host, entrada] of Object.entries(HOSTS_DECLARADOS)) {
       expect(categorias, `${host}: categoria desconhecida`).toContain(entrada.categoria);
@@ -1546,6 +1580,11 @@ describe("catraca de host de terceiro no código que embarca", () => {
       // rede na 1ª mensagem; a tela e o prompt recebem o rótulo, nunca o host
       // como destino de chamada. Mesma classe dos três vizinhos desta lista.
       "fb.com",
+      // Decisão escrita (doc de decisão 572, de 21/12/2026, onde o dono
+      // responde se o produto pede a estrela): o repositório do produto no
+      // pedido de estrela, categoria PRODUTO. Ver o caso "PRODUTO é um host
+      // só" logo abaixo.
+      "github.com",
       // Decisão escrita (spec 24, auditoria de site): substring `google.com/maps`
       // comparada no HTML para detectar endereço/mapa — nunca chamada por causa
       // desta regra, nunca exibida.
@@ -1573,6 +1612,8 @@ describe("catraca de host de terceiro no código que embarca", () => {
       "meet.google.com",
       "meusistema.com",
       "mi-gateway.ejemplo.com",
+      // Ver a decisão escrita em `youtube-nocookie.com` (#5756).
+      "music.youtube.com",
       // Decisão escrita: a política de privacidade (`app/legal/privacy/page.tsx`) manda a
       // pessoa revogar o acesso ao Google em `/permissions`, que é onde o Google exige
       // que o texto aponte. O produto não fala com o host — quem abre o link é a pessoa
@@ -1629,10 +1670,45 @@ describe("catraca de host de terceiro no código que embarca", () => {
       // AUTORIDADE, porque não é painel, amostra nem plataforma: é o endereço
       // a que a lei manda o titular ir. País novo com lei revisada traz a sua.
       "www.cnpd.pt",
+      // Decisão escrita (#5756): o leitor de comentários do YouTube aceita o
+      // link do vídeo como a pessoa o copia, e estas são formas reais desse
+      // link. O código só compara o host para extrair o id do vídeo; quem fala
+      // com o YouTube é `www.googleapis.com`, já FORNECEDOR. Mesma classe de
+      // `youtube.com`: reconhecimento, nunca chamada.
+      "youtube-nocookie.com",
       // Ver a decisão escrita em `fb.com`: mesma classe, mesmo módulo, o rótulo
       // da rede na 1ª mensagem.
       "youtube.com",
     ]);
+  });
+
+  it("PRODUTO é um host só, e o endereço do projeto mora num arquivo só", () => {
+    // A categoria é uma exceção nomeada, não uma porta: um segundo host nela, ou
+    // o endereço copiado para outro arquivo, deixaria de passar por
+    // `enderecoDoPedidoDeEstrela` — e é essa função que esconde o endereço
+    // quando a marca não é a do produto.
+    const doProduto = Object.entries(HOSTS_DECLARADOS)
+      .filter(([, entrada]) => entrada.categoria === "PRODUTO")
+      .map(([host]) => host);
+    expect(doProduto).toEqual(["github.com"]);
+    expect(encontrados.get("github.com")).toEqual(["lib/branding.ts"]);
+
+    // `alvos` = o código que EMBARCA (sem fixture de teste): a fixture do
+    // CHANGELOG em `lib/system/changelog.test.ts` cita o repositório e já está
+    // congelada como DEV na catraca de marca.
+    const ondeEsta = alvos
+      .map((arquivo) => ({
+        arquivo,
+        vezes: linhasQueContam(fs.readFileSync(path.join(RAIZ, arquivo), "utf8")).filter((l) =>
+          /github\.com\/melgarafael\/deskcommcrm/i.test(l),
+        ).length,
+      }))
+      .filter((x) => x.vezes > 0);
+    expect(
+      ondeEsta,
+      "o endereço do repositório apareceu fora da constante de lib/branding.ts. " +
+        "Importe `enderecoDoPedidoDeEstrela` em vez de repetir o endereço.",
+    ).toEqual([{ arquivo: "lib/branding.ts", vezes: 1 }]);
   });
 
   it("o filtro de fixture e a fronteira do app/design funcionam", () => {

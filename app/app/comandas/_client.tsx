@@ -326,7 +326,14 @@ export function Comandas({
             </SheetTitle>
             <SheetDescription className="sr-only">{t("Itens, total e fechamento da comanda.")}</SheetDescription>
           </SheetHeader>
-        {!comanda ? (
+        {detalhe.isError ? (
+          <div className="space-y-2">
+            <p role="alert" className="text-sm">{t("Não consegui carregar os dados agora.")}</p>
+            <Button variant="outline" onClick={() => void detalhe.refetch()} disabled={detalhe.isFetching}>
+              {t("Tentar novamente")}
+            </Button>
+          </div>
+        ) : !comanda ? (
           <p className="text-sm text-text-muted">{t("Carregando...")}</p>
         ) : (
           <div key={comanda.id} className="flex flex-col gap-4">

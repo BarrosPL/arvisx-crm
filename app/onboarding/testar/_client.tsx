@@ -22,11 +22,9 @@ type Desfecho =
   | { tipo: "resposta"; texto: string }
   | { tipo: "erro"; mensagem: string };
 
-const EXEMPLO = "Oi! Vocês atendem hoje? Queria saber o preço.";
-
 export function TestarClient({ nome, agenteId, versaoId, ultimoEnsaio = null }: Props) {
   const t = useT();
-  const [mensagem, setMensagem] = useState(ultimoEnsaio ? "" : EXEMPLO);
+  const [mensagem, setMensagem] = useState(() => (ultimoEnsaio ? "" : t("Oi! Vocês atendem hoje? Queria saber o preço.")));
   const [desfecho, setDesfecho] = useState<Desfecho | null>(
     ultimoEnsaio ? { tipo: "resposta", texto: ultimoEnsaio.resposta } : null,
   );

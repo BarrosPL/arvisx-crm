@@ -279,6 +279,15 @@ interface Props {
    */
   acoesDoTopoAntes?: ReactNode;
   acoesDoTopoDepois?: ReactNode;
+  /**
+   * Uma ação que mora NA LINHA DA BUSCA no computador (auditoria de design,
+   * G1): «Iniciar conversa» deixou de ter faixa própria acima dos filtros — a
+   * coluna de 272 px gastava 44 px de topo num comando de uma vez por sessão.
+   *
+   * Vem de quem monta (`InboxLayout.tsx`), e não daqui, porque o componente
+   * continua sem saber de permissão nem de rota: isto é só um lugar na linha.
+   */
+  acaoDaBusca?: ReactNode;
 }
 
 export function InboxFilters({
@@ -289,6 +298,7 @@ export function InboxFilters({
   controleDaOrdem,
   acoesDoTopoAntes,
   acoesDoTopoDepois,
+  acaoDaBusca,
 }: Props) {
   const t = useT();
   const [abasDaPessoa, setAbasDaPessoa] = useState<AbaDaPessoa[]>(() => abasIniciais ?? abasPadrao());
@@ -532,6 +542,9 @@ export function InboxFilters({
     channels != null &&
     !channels.some((c) => c.id === value.channel_session_id);
   // Alternador só aparece com 2+ números — com um só não há o que alternar.
+  // O shell busca a mesma lista antes de o Inbox hidratar; `useChannelSessions`
+  // só a entrega depois de montar (`useConsultaDepoisDeMontar`), senão o seletor
+  // nasceria num render comparado com um HTML sem ele (React #418).
   const showChannelSwitch = (channels?.length ?? 0) >= 2 || filtroForaDaLista;
   /**
    * O SELETOR NÃO PODE SUMIR DEBAIXO DO MENU ABERTO — NEM COM O FILTRO
@@ -801,9 +814,9 @@ export function InboxFilters({
                           a mesma que a lista mostra ao lado — mesma razão do
                           `border-accent`, que é o que faz o filtro ativo se
                           reconhecer de relance. */}
-                      <ChipDeEtiqueta tag={etiquetas[0]!} className="h-5 px-1.5 text-[11px]" />
+                      <ChipDeEtiqueta tag={etiquetas[0]!} className="h-5 px-1.5 text-xs" />
                       {etiquetas.length > 1 && (
-                        <span className="tabular-nums text-[11px]">+{etiquetas.length - 1}</span>
+                        <span className="tabular-nums text-xs">+{etiquetas.length - 1}</span>
                       )}
                     </span>
                   ) : (
@@ -1043,6 +1056,10 @@ export function InboxFilters({
               </button>
             )}
           </div>
+          {/* Ação que quem monta põe na linha da busca (upstream, auditoria
+              G1). O ArvisX mostra o "Nova" no cabeçalho da lista e não passa
+              nada aqui; a porta fica para quem montar a barra sozinha. */}
+          {acaoDaBusca}
           {/* Botão pressionável, como o `.btn--sm` do protótipo: pressionado,
               vira o botão principal (a tinta escura). */}
           <Button
@@ -1299,7 +1316,7 @@ export function InboxFilters({
                         >
                           <span className="flex-1">{rotuloDaAba(aba)}</span>
                           {depoisDeMontar && typeof count === "number" && count > 0 && (
-                            <span className="text-[11px] tabular-nums text-text-subtle">
+                            <span className="text-xs tabular-nums text-text-subtle">
                               {truncada ? `${count}+` : count}
                             </span>
                           )}
@@ -1323,7 +1340,7 @@ export function InboxFilters({
                         <DropdownMenuRadioItem key={tab} value={tab} className="text-xs">
                           <span className="flex-1">{rotuloDaAba(tab)}</span>
                           {depoisDeMontar && typeof count === "number" && count > 0 && (
-                            <span className="text-[11px] tabular-nums text-text-subtle">{count}</span>
+                            <span className="text-xs tabular-nums text-text-subtle">{count}</span>
                           )}
                         </DropdownMenuRadioItem>
                       );

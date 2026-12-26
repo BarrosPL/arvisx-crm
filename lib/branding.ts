@@ -28,6 +28,15 @@ export const LOGO_DO_PRODUTO_SOBRE_ESCURO_URL = "https://crm.arvisx.com.br/marca
 export const SITE_DO_PRODUTO = "https://arvisx.com.br";
 export const SUPORTE_DO_PRODUTO = "suporte@arvisx.com.br";
 
+/**
+ * O endereço do repositório do produto. NÃO é exportado de propósito: a única
+ * saída é `enderecoDoPedidoDeEstrela`, logo abaixo de `marcaEhADoProduto`, então
+ * não existe caminho para ele chegar a uma tela sem passar pela marca. A catraca
+ * de `tests/unit/branding.test.ts` cobra que este seja o único arquivo varrido
+ * com o endereço (categoria de host `PRODUTO`).
+ */
+const ENDERECO_DO_PROJETO = "https://github.com/melgarafael/DeskcommCRM";
+
 export type Branding = {
   /** Nome exibido na interface e nos títulos de página. */
   name: string;
@@ -125,6 +134,28 @@ export function marcaEhADoProduto(marca: Pick<Branding, "name" | "logoUrl">): bo
  */
 function normalizarNome(nome: string): string {
   return nome.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/**
+ * O pedido de estrela no GitHub: devolve o endereço do repositório quando o
+ * pedido pode aparecer, e `null` quando não pode.
+ *
+ * Só o dono da instalação (`is_platform_admin`), e só quando a marca da
+ * instalação E a da organização são a do produto — as duas, separadamente,
+ * porque a pilha resolve por campo: uma organização que regravou o nome padrão
+ * por cima de uma instalação revendida pareceria "do produto" na pilha inteira.
+ * Quem compra de um revendedor nunca é pedido a dar estrela a um produto que
+ * nem sabe que usa.
+ */
+export function enderecoDoPedidoDeEstrela(quem: {
+  adminDaPlataforma: boolean;
+  marcaDaInstalacao: Pick<Branding, "name" | "logoUrl">;
+  marcaDaOrganizacao: Pick<Branding, "name" | "logoUrl">;
+}): string | null {
+  if (!quem.adminDaPlataforma) return null;
+  if (!marcaEhADoProduto(quem.marcaDaInstalacao)) return null;
+  if (!marcaEhADoProduto(quem.marcaDaOrganizacao)) return null;
+  return ENDERECO_DO_PROJETO;
 }
 
 export function branding(): Branding {

@@ -133,6 +133,7 @@ export {
   TelegramLogo,
   ChatText,
   TiktokLogo,
+  YoutubeLogo,
   Phone,
   PhoneIncoming,
   PhoneOutgoing,

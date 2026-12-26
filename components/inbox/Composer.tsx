@@ -12,8 +12,14 @@ import {
   type DragEvent,
   type KeyboardEvent,
 } from "react";
-import { Lock, Note, PaperPlaneTilt, Sparkle } from "@/lib/ui/icons";
+import { CaretDown, Lock, Note, PaperPlaneTilt, Sparkle } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { AttachMenu } from "@/components/inbox/composer/AttachMenu";
 import { AttachmentPreviewDialog, type AttachmentPreviewHandle } from "@/components/inbox/composer/AttachmentPreviewDialog";
 import { ContactPickerDialog } from "@/components/inbox/composer/ContactPickerDialog";
@@ -221,6 +227,14 @@ interface Props {
    * Vem de fora porque é o `InboxLayout` que conhece o canal da conversa.
    */
   recusaNotaDeVoz?: boolean;
+  /**
+   * A organização assina as mensagens dos atendentes (`assinatura_mensagens.humanos`).
+   * Só com `true` aparece o menu «Enviar sem assinatura» (#6541): com a
+   * assinatura desligada — o padrão de fábrica — nada é assinado e a opção
+   * prometeria uma diferença que não existe. Vem do servidor, pela página da
+   * Inbox; quem não passa (ligação, chat do funil) fica sem o menu.
+   */
+  assinaHumanos?: boolean;
 }
 
 export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
@@ -247,6 +261,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     usuarioId = null,
     onAbrirConversa,
     recusaNotaDeVoz = false,
+    assinaHumanos = false,
   },
   ref,
 ) {
@@ -689,7 +704,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     return restaurado;
   }
 
-  function handleSubmit() {
+  function handleSubmit(semAssinatura = false) {
     const legivel = text.trim();
     if (!legivel || (mode === "note" ? isDisabled : envioBarrado)) return;
 
@@ -782,6 +797,9 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
         type: "text",
         ...(respondendo ? { reply_to_message_id: respondendo.id } : {}),
         ...(doGrupo.mentions.length > 0 ? { mentions: doGrupo.mentions } : {}),
+        // #6541: só viaja quando o atendente escolheu a opção; o envio comum
+        // mantém o corpo de hoje byte a byte.
+        ...(semAssinatura ? { sem_assinatura: true } : {}),
       },
       {
         onSuccess: () => {
@@ -1656,12 +1674,41 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
                 // Com o microfone ao lado, o Enviar vazio sai no celular.
                 !text.trim() && mode === "reply" && active && !recusaNotaDeVoz && "max-md:hidden",
               )}
-              onClick={handleSubmit}
+              // Sem o evento como argumento: o primeiro parâmetro é o
+              // "enviar sem assinatura" (#6541).
+              onClick={() => handleSubmit()}
               disabled={(mode === "note" ? isDisabled : envioBarrado) || !text.trim()}
               aria-label={t("Enviar")}
             >
               <PaperPlaneTilt size={16} weight="fill" aria-hidden />
             </Button>
+          )}
+          {assinaHumanos && !suspenso && !gravando && mode === "reply" && Boolean(text.trim()) && (
+            /* #6541: o menu é a porta da opção "Enviar sem assinatura" no
+               botão de enviar. Fica como gatilho próprio (não dentro do
+               Enviar) porque o clique principal continua mandando a mensagem
+               com um toque; a largura de 24px + margem negativa cancela o vão
+               do grupo e cabe na linha apertada do #6134. */
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="secondary"
+                  className="-ml-2 w-6 shrink-0 px-0 lg:w-6 max-md:h-11"
+                  aria-label={t("Opções de envio")}
+                  title={t("Opções de envio")}
+                  disabled={envioBarrado || !text.trim()}
+                >
+                  <CaretDown size={14} weight="bold" aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" side="top">
+                <DropdownMenuItem onSelect={() => handleSubmit(true)}>
+                  {t("Enviar sem assinatura")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </div>
         {/* A dica do teclado, embaixo da caixa (`.composer__hint`). Some no

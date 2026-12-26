@@ -515,7 +515,10 @@ export function PipelinePageClient({
           </h1>
           {seletorDoFunil}
         </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        {/* #6562 (upstream): na faixa em que a barra lateral ainda come largura,
+            o grupo de ações pode encolher (`min-w-0`/`shrink`) e quebrar por
+            dentro; de `lg:` para cima volta o `shrink-0` de sempre. */}
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 max-lg:min-w-0 max-lg:shrink">
           {/* "Configurar" do protótipo: o botão da área, da casca. */}
           <BotaoConfigurarDaArea area="funil" className="h-10 max-lg:hidden" />
           {/* Funil arquivado abre só no quadro, e o quadro é leitura (#1298):
