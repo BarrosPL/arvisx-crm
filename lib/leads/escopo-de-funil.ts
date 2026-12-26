@@ -233,6 +233,8 @@ export const ALVO_DE_FUNIL: Record<string, AlvoDeFunil> = {
   financeiro_lancar: "sem_funil",
   financeiro_dar_baixa: "sem_funil",
   financeiro_estornar: "sem_funil",
+  financeiro_editar_pendente: "sem_funil",
+  financeiro_cancelar: "sem_funil",
   crm_save_org_memory: "sem_funil",
   crm_propose_contact_field: "sem_funil",
   // Equipe pronta v2: `crm_update_contact` (acima, #4517) grava só o cadastro

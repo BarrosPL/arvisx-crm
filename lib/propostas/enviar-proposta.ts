@@ -37,7 +37,8 @@ import { montarDocumentoDaProposta } from "@/lib/propostas/documento/documento-d
 import { alocarNumero } from "@/lib/propostas/numeracao";
 import { buscarPadroesDaOrganizacao } from "@/lib/propostas/padroes-da-organizacao";
 import { montarPdfDaProposta } from "@/lib/propostas/pdf-da-proposta";
-import { salvarPdfDaProposta } from "@/lib/propostas/storage";
+import { canalSoEnviaTexto } from "@/lib/channels/capabilities";
+import { linkDoPdfParaOCliente, salvarPdfDaProposta, validadeDoLinkDoClienteS } from "@/lib/propostas/storage";
 import { gravarValorDaPropostaNoNegocio } from "@/lib/propostas/valor-do-negocio";
 import { decidirVersao } from "@/lib/propostas/versao";
 
@@ -113,6 +114,21 @@ function motivoDaRecusa(codigo: string): string {
   if (codigo === "negocio_sem_contato") return "o negócio está sem contato vinculado";
   if (codigo === "cliente_nao_encontrado") return "o contato não foi encontrado";
   return codigo;
+}
+
+/**
+ * A mensagem do canal que só envia texto: o número da proposta (o mesmo
+ * `ano-NNN` da tela) e o link do PDF.
+ */
+export function textoDoLinkDaProposta(
+  t: (texto: string) => string,
+  numeroEAno: { numero: number; ano: number },
+  link: string,
+): string {
+  const numero = `${numeroEAno.ano}-${String(numeroEAno.numero).padStart(3, "0")}`;
+  return t("Sua proposta {numero} está pronta. Abra o PDF por este link: {link}")
+    .replace("{numero}", numero)
+    .replace("{link}", link);
 }
 
 export async function enviarProposta(
@@ -252,6 +268,18 @@ export async function enviarProposta(
         .maybeSingle();
   if (!conversa) return recusaDoEnvio("sem_conversa", "validation_failed", 422, t("Nenhuma conversa com este contato para enviar."));
 
+  // O canal da conversa decide COMO o PDF sai (teste da conta modelo,
+  // 24/12/2026): o chat no site só envia texto, e o documento voltava com
+  // `webchat_media_not_supported` — a proposta revertia a rascunho e o cliente
+  // não recebia nada. Nesses canais vai o LINK do PDF, numa mensagem de texto.
+  const { data: sessaoDoCanal } = await admin
+    .from("channel_sessions")
+    .select("provider")
+    .eq("organization_id", orgId)
+    .eq("id", conversa.channel_session_id)
+    .maybeSingle();
+  const pdfPorLink = canalSoEnviaTexto((sessaoDoCanal as { provider?: string | null } | null)?.provider);
+
   // ─── THROTTLE PRIMEIRO — antes de gastar numero ou gerar PDF (correção 1/2) ───
   const foraDaJanela = await adiarAteAJanelaAbrir(admin, orgId, conversa.channel_session_id);
   if (foraDaJanela) {
@@ -376,11 +404,32 @@ export async function enviarProposta(
 
     await espacarEnvio(conversa.channel_session_id);
 
-    mensagem = await sendMessageHandler(
-      admin,
-      { organization_id: orgId, actor: quem.actor, requestId, ...(quem.idioma ? { idioma: quem.idioma } : {}) },
-      { conversation_id: conversa.id, type: "document", media_url: signedUrl, media_mime: "application/pdf" },
-    );
+    const ctxDoEnvio = {
+      organization_id: orgId,
+      actor: quem.actor,
+      requestId,
+      ...(quem.idioma ? { idioma: quem.idioma } : {}),
+    };
+    if (pdfPorLink) {
+      // Canal só de texto: o link do PDF, valendo até depois da validade da
+      // proposta. Mesmo arquivo, mesma montagem — só muda o jeito de entregar.
+      const link = await linkDoPdfParaOCliente(admin, {
+        path: pdfPath,
+        validadeS: validadeDoLinkDoClienteS(propostaAlvo.valid_until),
+      });
+      mensagem = await sendMessageHandler(admin, ctxDoEnvio, {
+        conversation_id: conversa.id,
+        type: "text",
+        body: textoDoLinkDaProposta(t, numeroEAno, link),
+      });
+    } else {
+      mensagem = await sendMessageHandler(admin, ctxDoEnvio, {
+        conversation_id: conversa.id,
+        type: "document",
+        media_url: signedUrl,
+        media_mime: "application/pdf",
+      });
+    }
 
     // O clique no anexo depois (GET /api/v1/messages/[id]/media) só reaproveita
     // uma URL assinada quando a mensagem tem `media_storage_path` — é o único
@@ -388,12 +437,15 @@ export async function enviarProposta(
     // aqui: o PDF vive fora da conversa (bucket `propostas`, não
     // `<org>/<conversationId>/…`), e a checagem de posse dele é para arquivo
     // que UM USUÁRIO anexou de dentro da própria conversa. Por isso é uma
-    // segunda escrita, direto na linha, depois que ela já existe.
-    await admin
-      .from("messages")
-      .update({ media_storage_path: pdfPath })
-      .eq("organization_id", orgId)
-      .eq("id", mensagem.id);
+    // segunda escrita, direto na linha, depois que ela já existe. A mensagem de
+    // LINK (canal só de texto) não é anexo: fica como texto.
+    if (!pdfPorLink) {
+      await admin
+        .from("messages")
+        .update({ media_storage_path: pdfPath })
+        .eq("organization_id", orgId)
+        .eq("id", mensagem.id);
+    }
   } catch (erro) {
     const { data: revertida } = await admin
       .from("crm_proposals")
