@@ -54,6 +54,16 @@ vi.mock("@/lib/audit", () => ({
   isServiceRoleConfigured: vi.fn(() => true),
 }));
 
+// Os portões de módulo (`amigo`, encaixe) leem `platform_config` por um client
+// admin de verdade. Sem banco no unit, cada leitura esperava a rede recusar
+// (~7 s por chamada, 6 min no arquivo) para cair no mesmo "desligado". O dublê
+// devolve esse "desligado" na hora: o resultado dos casos não muda, o tempo sim.
+vi.mock("@/lib/instalacao/modulos", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/instalacao/modulos")>()),
+  moduloLigado: vi.fn(async () => false),
+  moduloLigadoComMemo: vi.fn(async () => false),
+}));
+
 const { alterarAgendamentoHandler, marcarAgendamentoHandler, podeMarcarForaDaGrade } = await import(
   "@/app/api/v1/agenda/agendamentos/_handler"
 );

@@ -96440,6 +96440,146 @@ grant execute on function public.fn_relatorio_mensal_numeros(uuid, timestamptz, 
 
 comment on function public.fn_relatorio_mensal_numeros(uuid, timestamptz, timestamptz, text, jsonb) is
   'Relatório mensal (migration 9856): números agregados do período [p_from, p_to) da organização — contatos novos, conversas e contatos atendidos pela IA, mensagens da IA, conversas da IA fora do horário (p_janelas {dow,start,end} no fuso p_fuso; nulo sem horário), mediana da 1ª resposta (geral e da IA) e agendamentos. Sem grupo. security invoker; só service_role.';
+-- ---- o Vix passa a ser medido: custo, cache, ferramentas e cartões (migration 9860) ----
+-- Espelho idempotente de supabase/migrations/20261225130000_9860_assistente_vix_medicao.sql (o porquê
+-- inteiro está no cabeçalho de lá). Cria FUNÇÃO, então mora ANTES da VARREDURA anon; depois do
+-- bloco da 9830, que cria `assistente_usos` e `assistente_acoes`.
+
+alter table public.assistente_usos
+  add column if not exists tokens_cache_leitura integer not null default 0,
+  add column if not exists tokens_cache_escrita integer not null default 0,
+  add column if not exists custo_usd_cents numeric(12, 4),
+  add column if not exists ferramentas text[] not null default '{}'::text[],
+  add column if not exists cartoes_propostos integer not null default 0;
+
+comment on column public.assistente_usos.custo_usd_cents is
+  'Custo estimado da resposta em centavos de dólar, pela tabela de preços do motor (lib/agent-engine/edge/llm/pricing.ts). NULL = desconhecido. Migration 9860.';
+comment on column public.assistente_usos.ferramentas is
+  'Os nomes das ferramentas que o modelo chamou no turno, com repetição. Nunca o conteúdo lido. Migration 9860.';
+
+create or replace function public.fn_assistente_custo_do_dia(p_org uuid)
+returns numeric
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select coalesce(sum(u.custo_usd_cents), 0)::numeric
+    from public.assistente_usos u
+   where u.organization_id = p_org
+     and u.created_at >= date_trunc('day', now());
+$$;
+
+comment on function public.fn_assistente_custo_do_dia(uuid) is
+  'Custo do Vix no dia corrente (UTC) da organização, em centavos de dólar: a régua do teto diário (VIX_TETO_DIARIO_USD_CENTS). Só o service_role executa. Migration 9860.';
+
+revoke execute on function public.fn_assistente_custo_do_dia(uuid) from public, anon, authenticated;
+grant execute on function public.fn_assistente_custo_do_dia(uuid) to service_role;
+
+create or replace function public.fn_assistente_painel_de_uso(p_desde timestamptz)
+returns table (
+  organization_id uuid,
+  mensagens integer,
+  pessoas integer,
+  conversas integer,
+  falhas integer,
+  tokens_de_entrada bigint,
+  tokens_de_saida bigint,
+  tokens_cache_leitura bigint,
+  tokens_cache_escrita bigint,
+  custo_usd_cents numeric,
+  sem_custo integer,
+  chamadas_de_ferramenta integer,
+  cartoes_propostos integer,
+  modelos text[]
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select u.organization_id,
+         count(*)::integer,
+         count(distinct u.user_id)::integer,
+         count(distinct u.conversa_id)::integer,
+         (count(*) filter (where u.falhou))::integer,
+         coalesce(sum(u.tokens_de_entrada), 0)::bigint,
+         coalesce(sum(u.tokens_de_saida), 0)::bigint,
+         coalesce(sum(u.tokens_cache_leitura), 0)::bigint,
+         coalesce(sum(u.tokens_cache_escrita), 0)::bigint,
+         coalesce(sum(u.custo_usd_cents), 0)::numeric,
+         (count(*) filter (where u.custo_usd_cents is null))::integer,
+         coalesce(sum(cardinality(u.ferramentas)), 0)::integer,
+         coalesce(sum(u.cartoes_propostos), 0)::integer,
+         coalesce(array_agg(distinct u.modelo) filter (where u.modelo is not null), '{}'::text[])
+    from public.assistente_usos u
+   where u.created_at >= p_desde
+   group by u.organization_id;
+$$;
+
+comment on function public.fn_assistente_painel_de_uso(timestamptz) is
+  'Uso do Vix desde a data, por organização: mensagens, pessoas, conversas, falhas, tokens (com cache), custo estimado, chamadas de ferramenta, cartões propostos e modelos. Para a administração da plataforma. Só o service_role executa. Migration 9860.';
+
+revoke execute on function public.fn_assistente_painel_de_uso(timestamptz) from public, anon, authenticated;
+grant execute on function public.fn_assistente_painel_de_uso(timestamptz) to service_role;
+
+create or replace function public.fn_assistente_ferramentas_de_uso(p_desde timestamptz)
+returns table (
+  ferramenta text,
+  chamadas integer,
+  organizacoes integer
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select f.ferramenta,
+         count(*)::integer,
+         count(distinct u.organization_id)::integer
+    from public.assistente_usos u
+    cross join lateral unnest(u.ferramentas) as f(ferramenta)
+   where u.created_at >= p_desde
+   group by f.ferramenta;
+$$;
+
+comment on function public.fn_assistente_ferramentas_de_uso(timestamptz) is
+  'Quantas vezes cada ferramenta do Vix foi chamada desde a data, e por quantas organizações. Só o service_role executa. Migration 9860.';
+
+revoke execute on function public.fn_assistente_ferramentas_de_uso(timestamptz) from public, anon, authenticated;
+grant execute on function public.fn_assistente_ferramentas_de_uso(timestamptz) to service_role;
+
+create or replace function public.fn_assistente_cartoes_de_uso(p_desde timestamptz)
+returns table (
+  capacidade text,
+  propostos integer,
+  executados integer,
+  recusados integer,
+  falharam integer,
+  expirados integer
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select a.capacidade,
+         count(*)::integer,
+         (count(*) filter (where a.estado = 'executada'))::integer,
+         (count(*) filter (where a.estado = 'cancelada'))::integer,
+         (count(*) filter (where a.estado = 'falhou'))::integer,
+         (count(*) filter (where a.estado = 'expirada'
+                            or (a.estado = 'proposta' and a.expira_em < now())))::integer
+    from public.assistente_acoes a
+   where a.created_at >= p_desde
+   group by a.capacidade;
+$$;
+
+comment on function public.fn_assistente_cartoes_de_uso(timestamptz) is
+  'Cartões do Vix desde a data, por capacidade: propostos, executados (aceitos), recusados (cancelados pela pessoa), que falharam e que expiraram sem clique. Só o service_role executa. Migration 9860.';
+
+revoke execute on function public.fn_assistente_cartoes_de_uso(timestamptz) from public, anon, authenticated;
+grant execute on function public.fn_assistente_cartoes_de_uso(timestamptz) to service_role;
 
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --

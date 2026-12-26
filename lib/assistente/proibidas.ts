@@ -86,7 +86,7 @@ export function campoNomeiaEmpresa(nome: string): boolean {
 export const SO_PELA_TELA: readonly { assunto: string; tela: string }[] = [
   { assunto: "chave de IA, senha, token ou código de login", tela: "/app/ai/credentials" },
   { assunto: "convidar pessoa ou mudar o papel de alguém da equipe", tela: "/app/team" },
-  { assunto: "exportar ou anonimizar dados de um contato (LGPD)", tela: "/app/lgpd/requests" },
+  { assunto: "exportar ou anonimizar dados de um contato (LGPD/RGPD, proteção de dados)", tela: "/app/lgpd/requests" },
   { assunto: "plano, cobrança e assinatura", tela: "/app/settings/billing" },
   { assunto: "conectar ou trocar canal oficial", tela: "/app/connections" },
 ];

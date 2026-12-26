@@ -157,8 +157,11 @@ export async function lerImplantacao(db: SupabaseClient, orgId: string): Promise
     feitos,
     total: obrigatorios.length,
     equipePronta,
-    // Opcional pendente não segura o "pronto" (ver PASSOS_OPCIONAIS).
-    completa: passos.every((p) => p.situacao !== "pendente" || passoEhOpcional(p.passo)),
+    // Opcional pendente não segura o "pronto" (ver PASSOS_OPCIONAIS). Obrigatório que
+    // a leitura não conseguiu conferir ("desconhecido") SEGURA: até 25/12/2026 ele
+    // contava como feito, e uma leitura que falhasse declarava a implantação
+    // terminada (análise do Vix, 3.2 #10). Na dúvida, o Vix segue conduzindo.
+    completa: passos.every((p) => p.situacao === "feito" || passoEhOpcional(p.passo)),
   };
 }
 

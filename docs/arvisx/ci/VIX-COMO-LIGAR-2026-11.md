@@ -21,7 +21,7 @@ Em Painel › Configuração, a chave `VIX_PAGADOR` aceita três valores:
 |---|---|---|
 | `desligado` | Padrão. O assistente não existe | nenhum |
 | `hermes` | O assistente raciocina no Hermes (perfil `vix-crm`, Claude, pela assinatura da plataforma) e o CRM executa tudo | tokens que o Hermes devolver, custo zero |
-| `chave_plataforma` | Chama `claude-haiku-5-5` pela chave de IA do servidor (`ANTHROPIC_API_KEY`) | tokens reais e custo real pela tabela de preços |
+| `chave_plataforma` | Chama `claude-sonnet-5-5` (desde 25/12/2026; antes `claude-haiku-5-5`) pela chave de IA do servidor (`ANTHROPIC_API_KEY`). O modelo e o esforço mudam sem deploy por `VIX_MODELO` e `VIX_ESFORCO` (tabela abaixo) | tokens reais, cache e custo real pela tabela de preços, gravados por mensagem (migration 9860) |
 
 Vazio ou qualquer outro texto vale `desligado`.
 
@@ -57,6 +57,9 @@ Protege a conta de IA compartilhada de laço ou script. Vale igual para os dois 
 |---|---|---|---|
 | `VIX_MENSAGENS_POR_MINUTO` | Mensagens por minuto, por pessoa. A empresa inteira tem dez vezes isso | 6 | 1 a 60 |
 | `VIX_TAMANHO_MAXIMO_DA_MENSAGEM` | Caracteres por mensagem. Acima disso a mensagem é recusada antes de chegar à IA | 2000 | 100 a 4000 |
+| `VIX_MODELO` | Modelo do pagador `chave_plataforma`. Fora da lista vale o padrão. Para voltar ao Haiku sem deploy: `claude-haiku-5-5` | `claude-sonnet-5-5` | `claude-sonnet-5-5`, `claude-haiku-5-5` |
+| `VIX_ESFORCO` | Quanto o modelo pensa antes de responder (o raciocínio é cobrado como saída) | `low` | `low`, `medium`, `high` |
+| `VIX_TETO_DIARIO_USD_CENTS` | Teto de custo do Vix por empresa por dia, em centavos de dólar. No teto, a empresa recebe a frase "volta amanhã" e o modelo não é chamado; se a leitura do custo falhar, recusa também (falha fechada) | 500 (US$ 5) | 1 a 999999 |
 
 Chave vazia, que não é número ou fora da faixa vale o padrão: escrever errado não desliga o freio nem o afrouxa. Também são fixos no código: 8 ferramentas por turno e 5 registros por cartão.
 

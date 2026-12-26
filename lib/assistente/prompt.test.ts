@@ -67,7 +67,9 @@ describe("o prompt do Vix", () => {
   ])("⭐ %s: conhece a Equipe pronta pelos nomes que a pessoa lê e a oferece antes do agente do zero", (_n, extra) => {
     const p = montarPrompt({ ...base, ...extra });
     expect(p).toMatch(/Equipe pronta: quatro agentes/);
-    expect(p).toMatch(/OFEREÇA a Equipe pronta ANTES/);
+    // Desde 25/12/2026 o modelo pronto do segmento vem antes da Equipe pronta.
+    expect(p).toMatch(/OFEREÇA primeiro um modelo pronto do segmento dela; se não houver modelo para o segmento, a Equipe pronta/);
+    expect(p).toMatch(/Modelos prontos: o funcionamento de um segmento/);
     expect(p).toMatch(/Nunca diga que a Equipe pronta não existe/);
     for (const botao of ["Abrir a equipe pronta", "Salvar e continuar", "Instalar a equipe", "Ativar para todos os contatos"]) {
       expect(p).toContain(`"${botao}"`);
