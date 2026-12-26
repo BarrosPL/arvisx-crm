@@ -559,6 +559,21 @@ export function canalConhecidoSemMensagem(provider: string | null | undefined): 
  * O chat no site (Spec 36) pelo mesmo motivo: só responde a quem está na página
  * e abriu a conversa; não há a quem disparar em massa.
  */
+/**
+ * Os canais que SÓ enviam texto: o adapter recusa documento, imagem e áudio
+ * (`webchat_media_not_supported`, e o Telegram da v1 pelo mesmo motivo). Quem
+ * tem um arquivo para o cliente — o PDF da proposta — manda o LINK dele em
+ * texto por esses canais, em vez de ver o envio falhar. Lista à mão, como a da
+ * campanha logo abaixo: quando um destes adapters aprender mídia, sai daqui
+ * junto com a mudança no adapter.
+ */
+const PROVIDERS_SO_TEXTO = ["telegram", "webchat"] as const satisfies readonly ProviderDeMensagem[];
+
+/** O canal só envia texto? Provider desconhecido ou nulo: `false` (segue o envio de sempre). */
+export function canalSoEnviaTexto(provider: string | null | undefined): boolean {
+  return (PROVIDERS_SO_TEXTO as readonly string[]).includes(provider ?? "");
+}
+
 const PROVIDERS_SEM_CAMPANHA = ["telegram", "webchat"] as const satisfies readonly ProviderDeMensagem[];
 
 /**

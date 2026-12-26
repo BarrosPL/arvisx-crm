@@ -33,6 +33,10 @@ const C_H2 = "dddddddd-3784-4000-8000-0000000000a4";
 const V_H2 = "dddddddd-3784-4000-8000-0000000000b4";
 const C_H3 = "dddddddd-3784-4000-8000-0000000000a5";
 const V_H3 = "dddddddd-3784-4000-8000-0000000000b5";
+/** Contato nascido pelo chat no site, com o nome provisório (teste da conta modelo, 24/12/2026). */
+const C_SITE = "dddddddd-3784-4000-8000-0000000000a6";
+const V_SITE = "dddddddd-3784-4000-8000-0000000000b6";
+const M_SITE = "dddddddd-3784-4000-8000-0000000000c6";
 
 const PORTA = process.env.TEST_DB_PORT ?? "54329";
 const pool = new pg.Pool({ connectionString: `postgres://postgres:postgres@127.0.0.1:${PORTA}/postgres`, max: 2 });
@@ -65,16 +69,19 @@ beforeAll(async () => {
     insert into public.organizations (id, slug, legal_name, display_name) values ('${OUTRA_ORG}','tri-3784-viz','Viz','Viz') on conflict do nothing;
     insert into public.contacts (id, organization_id, display_name, name) values
       ('${C_VAZIO}','${GOV_ORG}','Apelido WA',null), ('${C_CHEIO}','${GOV_ORG}','Apelido WA','Ana Humana'),
-      ('${C_H}','${GOV_ORG}','H',null), ('${C_H2}','${GOV_ORG}','H2',null), ('${C_H3}','${GOV_ORG}','H3',null) on conflict do nothing;
+      ('${C_H}','${GOV_ORG}','H',null), ('${C_H2}','${GOV_ORG}','H2',null), ('${C_H3}','${GOV_ORG}','H3',null),
+      ('${C_SITE}','${GOV_ORG}','Visitante do site','Visitante do site') on conflict do nothing;
     insert into public.conversations (id, organization_id, contact_id, channel_session_id, status) values
       ('${V_VAZIO}','${GOV_ORG}','${C_VAZIO}','${GOV_SESSION}','ai_handling'),
       ('${V_CHEIO}','${GOV_ORG}','${C_CHEIO}','${GOV_SESSION}','ai_handling'),
       ('${V_H}','${GOV_ORG}','${C_H}','${GOV_SESSION}','ai_handling'),
       ('${V_H2}','${GOV_ORG}','${C_H2}','${GOV_SESSION}','ai_handling'),
-      ('${V_H3}','${GOV_ORG}','${C_H3}','${GOV_SESSION}','ai_handling') on conflict do nothing;
+      ('${V_H3}','${GOV_ORG}','${C_H3}','${GOV_SESSION}','ai_handling'),
+      ('${V_SITE}','${GOV_ORG}','${C_SITE}','${GOV_SESSION}','ai_handling') on conflict do nothing;
     insert into public.messages (id, organization_id, conversation_id, channel_session_id, contact_id, type, direction, body, service_revision) values
       ('${M_VAZIO}','${GOV_ORG}','${V_VAZIO}','${GOV_SESSION}','${C_VAZIO}','text','inbound','Meu nome é Maria Silva',1),
-      ('${M_CHEIO}','${GOV_ORG}','${V_CHEIO}','${GOV_SESSION}','${C_CHEIO}','text','inbound','Maria Silva',1);
+      ('${M_CHEIO}','${GOV_ORG}','${V_CHEIO}','${GOV_SESSION}','${C_CHEIO}','text','inbound','Maria Silva',1),
+      ('${M_SITE}','${GOV_ORG}','${V_SITE}','${GOV_SESSION}','${C_SITE}','text','inbound','Meu nome é Carla Souza',1);
   `);
   const { rows } = await pool.query(`select service_revision from messages where id=$1`, [M_VAZIO]);
   if (rows[0]?.service_revision == null) throw new Error("sonda: messages.service_revision não ficou 1 — instrumento inválido");
@@ -119,6 +126,17 @@ describe("nome informado contra Postgres", () => {
     const r2 = await registrarNomeInformado(pool, ids(C_VAZIO, V_VAZIO, M_VAZIO), "Maria Silva", nada);
     expect(r2.aplicado).toBe(false);
     expect(await audits(C_VAZIO)).toBe(1);
+  });
+  it("nome provisório do chat no site: o nome dito o substitui, com o rótulo; só ele", async () => {
+    flag(true);
+    const r = await registrarNomeInformado(pool, ids(C_SITE, V_SITE, M_SITE), "Carla Souza", nada);
+    expect(r).toEqual({ aplicado: true, nome: "Carla Souza" });
+    const { rows } = await pool.query<{ name: string; display_name: string }>(
+      `select name, display_name from contacts where id=$1`, [C_SITE]);
+    expect(rows[0]).toEqual({ name: "Carla Souza", display_name: "Carla Souza" });
+    expect(await audits(C_SITE)).toBe(1);
+    // Trocado, é nome de gente: o replay não sobrescreve.
+    expect((await registrarNomeInformado(pool, ids(C_SITE, V_SITE, M_SITE), "Carla Souza", nada)).aplicado).toBe(false);
   });
 });
 
