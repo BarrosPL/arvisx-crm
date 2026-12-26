@@ -102,3 +102,144 @@ export async function usoDoMes(admin: SupabaseClient): Promise<UsoDaOrganizacao[
     usuarios: Number(l.usuarios ?? 0),
   }));
 }
+
+// ═══ O PAINEL DE USO DO VIX (Fase 1, decisão do dono de 25/12/2026) ═══
+//
+// Quanto o Vix custa, o que ele faz e se as pessoas aceitam o que ele propõe,
+// num período. Três leituras do servidor (migration 9860) e uma soma pura. Só
+// números e nomes de ferramenta: nenhum texto de conversa entra aqui.
+
+export const PERIODOS_DO_PAINEL = [1, 7, 30, 90] as const;
+export type PeriodoDoPainel = (typeof PERIODOS_DO_PAINEL)[number];
+
+export interface UsoDetalhadoDaOrganizacao {
+  organization_id: string;
+  mensagens: number;
+  pessoas: number;
+  conversas: number;
+  falhas: number;
+  tokens_de_entrada: number;
+  tokens_de_saida: number;
+  tokens_cache_leitura: number;
+  tokens_cache_escrita: number;
+  custo_usd_cents: number;
+  /** Mensagens sem custo conhecido (as de antes da medição, ou de modelo sem preço). */
+  sem_custo: number;
+  chamadas_de_ferramenta: number;
+  cartoes_propostos: number;
+  modelos: string[];
+}
+
+export interface UsoDeFerramenta {
+  ferramenta: string;
+  chamadas: number;
+  organizacoes: number;
+}
+
+export interface UsoDeCartao {
+  capacidade: string;
+  propostos: number;
+  executados: number;
+  recusados: number;
+  falharam: number;
+  expirados: number;
+}
+
+export interface ResumoDoPainel {
+  mensagens: number;
+  empresas: number;
+  pessoas: number;
+  custo_usd_cents: number;
+  /** Custo médio por mensagem com custo conhecido, em centavos. */
+  custo_medio_por_mensagem_usd_cents: number;
+  /** Fração da entrada que veio do cache (0 a 1). */
+  fracao_do_cache: number;
+  falhas: number;
+  cartoes_propostos: number;
+  cartoes_executados: number;
+  /** Executados sobre os que tiveram desfecho (executados + recusados + falharam + expirados). */
+  taxa_de_aceite: number | null;
+}
+
+const numero = (v: unknown) => {
+  const n = Number(v ?? 0);
+  return Number.isFinite(n) ? n : 0;
+};
+
+/** O começo do período: hoje (UTC) menos `dias - 1` dias, à meia-noite UTC. */
+export function inicioDoPeriodo(dias: PeriodoDoPainel, agora: Date = new Date()): string {
+  const d = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), agora.getUTCDate()));
+  d.setUTCDate(d.getUTCDate() - (dias - 1));
+  return d.toISOString();
+}
+
+/** Soma o resumo do painel. Pura. */
+export function resumirPainel(orgs: readonly UsoDetalhadoDaOrganizacao[], cartoes: readonly UsoDeCartao[]): ResumoDoPainel {
+  const soma = (f: (o: UsoDetalhadoDaOrganizacao) => number) => orgs.reduce((a, o) => a + f(o), 0);
+  const mensagens = soma((o) => o.mensagens);
+  const comCusto = mensagens - soma((o) => o.sem_custo);
+  const custo = soma((o) => o.custo_usd_cents);
+  const entrada = soma((o) => o.tokens_de_entrada);
+  const executados = cartoes.reduce((a, c) => a + c.executados, 0);
+  const comDesfecho = cartoes.reduce((a, c) => a + c.executados + c.recusados + c.falharam + c.expirados, 0);
+  return {
+    mensagens,
+    empresas: orgs.filter((o) => o.mensagens > 0).length,
+    pessoas: soma((o) => o.pessoas),
+    custo_usd_cents: custo,
+    custo_medio_por_mensagem_usd_cents: comCusto > 0 ? custo / comCusto : 0,
+    fracao_do_cache: entrada > 0 ? soma((o) => o.tokens_cache_leitura) / entrada : 0,
+    falhas: soma((o) => o.falhas),
+    cartoes_propostos: cartoes.reduce((a, c) => a + c.propostos, 0),
+    cartoes_executados: executados,
+    taxa_de_aceite: comDesfecho > 0 ? executados / comDesfecho : null,
+  };
+}
+
+export interface PainelDeUso {
+  organizacoes: UsoDetalhadoDaOrganizacao[];
+  ferramentas: UsoDeFerramenta[];
+  cartoes: UsoDeCartao[];
+}
+
+/** As três leituras do painel, desde `desde`. `null` = alguma falhou. */
+export async function painelDeUso(admin: SupabaseClient, desde: string): Promise<PainelDeUso | null> {
+  const [o, f, c] = await Promise.all([
+    admin.rpc("fn_assistente_painel_de_uso", { p_desde: desde }),
+    admin.rpc("fn_assistente_ferramentas_de_uso", { p_desde: desde }),
+    admin.rpc("fn_assistente_cartoes_de_uso", { p_desde: desde }),
+  ]);
+  if (o.error || f.error || c.error) return null;
+  const organizacoes = ((o.data ?? []) as Record<string, unknown>[])
+    .map((l) => ({
+      organization_id: String(l.organization_id),
+      mensagens: numero(l.mensagens),
+      pessoas: numero(l.pessoas),
+      conversas: numero(l.conversas),
+      falhas: numero(l.falhas),
+      tokens_de_entrada: numero(l.tokens_de_entrada),
+      tokens_de_saida: numero(l.tokens_de_saida),
+      tokens_cache_leitura: numero(l.tokens_cache_leitura),
+      tokens_cache_escrita: numero(l.tokens_cache_escrita),
+      custo_usd_cents: numero(l.custo_usd_cents),
+      sem_custo: numero(l.sem_custo),
+      chamadas_de_ferramenta: numero(l.chamadas_de_ferramenta),
+      cartoes_propostos: numero(l.cartoes_propostos),
+      modelos: Array.isArray(l.modelos) ? (l.modelos as unknown[]).map(String) : [],
+    }))
+    .sort((a, b) => b.custo_usd_cents - a.custo_usd_cents || b.mensagens - a.mensagens);
+  const ferramentas = ((f.data ?? []) as Record<string, unknown>[])
+    .map((l) => ({ ferramenta: String(l.ferramenta), chamadas: numero(l.chamadas), organizacoes: numero(l.organizacoes) }))
+    .sort((a, b) => b.chamadas - a.chamadas);
+  const cartoes = ((c.data ?? []) as Record<string, unknown>[])
+    .map((l) => ({
+      capacidade: String(l.capacidade),
+      propostos: numero(l.propostos),
+      executados: numero(l.executados),
+      recusados: numero(l.recusados),
+      falharam: numero(l.falharam),
+      expirados: numero(l.expirados),
+    }))
+    .sort((a, b) => b.propostos - a.propostos);
+  return { organizacoes, ferramentas, cartoes };
+}

@@ -42,6 +42,13 @@ export interface ProvedorPronto {
   provedor: string;
   modelo: string;
   model: LanguageModel;
+  /**
+   * Opções do provedor que vão em todo pedido (ex.: o esforço de raciocínio da
+   * Anthropic). Ausente = nenhuma. Juntadas às do turno em `turno.ts`.
+   */
+  opcoesDoProvedor?: { anthropic?: { effort?: "low" | "medium" | "high" } };
+  /** Tokens a mais no teto de saída de cada passo para o raciocínio do modelo. Ausente = zero. */
+  margemDeRaciocinio?: number;
   /** O custo da chamada em centavos de dólar. Hermes (assinatura da plataforma): zero. */
   custoUsdCents: (uso: UsoDeTokens) => number;
   /** Classifica um erro da chamada. */

@@ -96,6 +96,12 @@ describe("o segundo destino (llm_calls) está desligado", () => {
       modelo: "modelo-de-teste",
       tokens_de_entrada: 1234,
       tokens_de_saida: 56,
+      // Medição da Fase 1 (migration 9860): cache, custo, ferramentas e cartões.
+      tokens_cache_leitura: 0,
+      tokens_cache_escrita: 0,
+      custo_usd_cents: 0,
+      ferramentas: [],
+      cartoes_propostos: 0,
       falhou: false,
     });
   });
