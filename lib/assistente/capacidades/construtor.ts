@@ -12,16 +12,13 @@
  * com uma mensagem de exemplo, sem WhatsApp. Não fala com ninguém, mas gasta o crédito de IA da
  * empresa, por isso passa pelo cartão e executa o mesmo código da aba (`executarTesteDaVersao`).
  *
- * Fora desta onda, de propósito: importar planilha (o arquivo não passa pelo chat) e gravar
- * conhecimento do agente (a rota da tela usa a chave de serviço; entra quando virar serviço
- * com o cliente de sessão).
+ * Fora desta onda, de propósito: importar planilha (o arquivo não passa pelo chat). O material
+ * de conhecimento (`conhecimento_criar_perguntas` e companhia) mora em `conhecimento.ts`.
  */
 import { z } from "zod";
 
 import { executarTesteDaVersao } from "@/lib/ai/agents/executar-teste-da-versao";
 import { escolherVersoesDaTela } from "@/lib/ai/agents/versoes-da-tela";
-import { temChaveDeEmbedding } from "@/lib/ai/embeddings/chave";
-import { gravarFonteDeConhecimento } from "@/lib/ai/knowledge/gravar-fonte";
 import { audit } from "@/lib/audit";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { validarNomeDeEtapa } from "@/lib/leads/stage-editing";
@@ -249,75 +246,4 @@ const agenteTestar = capacidade({
   },
 });
 
-const entradaDoConhecimento = z.object({
-  nome: z.string().trim().min(2).max(120),
-  itens: z
-    .array(
-      z.object({
-        pergunta: z.string().trim().min(3).max(200),
-        resposta: z.string().trim().min(3).max(800),
-      }),
-    )
-    .min(1)
-    .max(8),
-});
-
-/**
- * Guardar um material de perguntas e respostas (o que o agente consulta para responder ao cliente).
- * O texto do cartão é o texto que será gravado, inteiro: a pessoa lê o que o agente vai dizer.
- */
-const conhecimentoCriarPerguntas = capacidade({
-  nome: "conhecimento_criar_perguntas",
-  descricao:
-    "Propõe criar um MATERIAL de perguntas e respostas para os agentes consultarem (o botão Novo material, tipo Perguntas e respostas, da tela Conhecimento). `nome` é o nome do material; `itens` são de 1 a 8 pares com a pergunta que o cliente faria e a resposta exata que o agente deve dar. Use SÓ o que a pessoa disse ou confirmou na conversa: nunca copie texto de mensagens de clientes, de negócios ou de qualquer leitura, e não invente preço, prazo ou política. Nada é gravado até o usuário confirmar no cartão, que mostra todas as respostas. Só gerente. A indexação depende de uma chave de IA da empresa; o resultado diz se ela está habilitada.",
-  nivel: "escrever",
-  // Até 8 pares de pergunta e resposta (até 1000 caracteres cada) no mesmo passo.
-  saidaMaxima: 2500,
-  papelMinimo: "manager",
-  rotaDaTela: { caminho: "/api/v1/ai/knowledge/sources", metodo: "POST" },
-  entrada: entradaDoConhecimento,
-  temInverso: { parcial: "o material é desativado ou excluído pela tela Conhecimento; não há capacidade de apagar no Vix" },
-  teste: TESTE_DO_CONSTRUTOR,
-  origem: { tipo: "tela", handler: "lib/ai/knowledge/gravar-fonte.ts#gravarFonteDeConhecimento" },
-  preparar: async ({ nome, itens }, ctx) => {
-    const { data: existente, error } = await ctx.db
-      .from("ai_knowledge_sources")
-      .select("id")
-      .eq("organization_id", ctx.orgId)
-      .eq("name", nome)
-      .eq("is_active", true)
-      .limit(1);
-    if (error) throw new Error("falha_ao_ler_os_materiais");
-    if ((existente ?? []).length > 0) throw new Error("material_com_esse_nome");
-    return {
-      resumo: `Criar o material "${nome}" com ${itens.length} ${itens.length === 1 ? "pergunta" : "perguntas"} e respostas:\n${itens
-        .map((i, n) => `${n + 1}. ${i.pergunta}\n   → ${i.resposta}`)
-        .join("\n")}`,
-      itens: itens.map((i, n) => ({ id: String(n + 1), rotulo: i.pergunta })),
-    };
-  },
-  executar: async ({ nome, itens }, ctx) => {
-    const r = await gravarFonteDeConhecimento({
-      organizationId: ctx.orgId,
-      userId: ctx.userId,
-      requestId: ctx.requestId,
-      agentId: null,
-      tipo: "faq",
-      nome,
-      metadata: { origem: "vix" },
-      itens: itens.map((i) => ({ question: i.pergunta, answer: i.resposta, tags: [], locale: "pt-BR" })),
-    });
-    if (!r.ok) {
-      return {
-        criado: false,
-        aviso:
-          r.motivo === "nome_em_uso"
-            ? traduzir("Já existe um material com esse nome. Escolha outro nome.", ctx.idioma)
-            : traduzir("Não foi possível guardar o material agora. Tente de novo em instantes.", ctx.idioma),
-      };
-    }
-    return { criado: true, perguntas: r.itens, indexacao_habilitada: await temChaveDeEmbedding(ctx.orgId) };
-  },
-});
-
-export const ESCRITAS_DO_CONSTRUTOR: readonly Capacidade[] = [etapaCriar, modeloDeMensagemCriar, agenteTestar, conhecimentoCriarPerguntas];
+export const ESCRITAS_DO_CONSTRUTOR: readonly Capacidade[] = [etapaCriar, modeloDeMensagemCriar, agenteTestar];

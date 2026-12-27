@@ -12,6 +12,12 @@
  * O que fica DE FORA de propósito (decisão do dono, 17/11/2026): número/canal
  * do assistente, credencial (chave de IA), funis e materiais — ou mexem em
  * conexão e segredo, ou têm tela própria.
+ *
+ * ⚠️ UMA EXCEÇÃO, estreita (D1 da especificação "Vix implantador", aprovada
+ * pelo dono em 27/12/2026): o Vix ACRESCENTA um material ao rascunho de um
+ * agente AVULSO no clique do cartão `conhecimento_criar_perguntas` com destino
+ * "agentes" — por `material-no-rascunho.ts`, não por aqui. Este módulo (e o
+ * MCP `crm_save_ai_agent_draft`) segue sem mexer em materiais.
  */
 import { validarParProvedorModelo } from "@/lib/ai/par-provedor-modelo";
 import { VALID_TOOL_IDS } from "@/lib/mcp/tools/catalog";

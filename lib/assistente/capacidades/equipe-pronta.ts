@@ -15,21 +15,28 @@
  *
  * Papel `admin`, como a rota de instalar. O plano é conferido pelo executor, pela
  * `rotaDaTela` (`/api/v1/ai/equipe-pronta` está em `lib/cobranca/rotas-do-plano.ts`).
+ *
+ * E `equipe_atualizar` (PR-A do "Vix implantador", 27/12/2026): reinstala a
+ * equipe que JÁ existe, sem `forcar`, para os agentes "desatualizados"
+ * ganharem a versão nova (o material ligado à equipe, as respostas do
+ * questionário). Cartão REFORÇADO sempre: ver `NIVEL_DO_CARTAO_DE_ATUALIZAR_A_EQUIPE`.
  */
 import type pg from "pg";
 import { z } from "zod";
 
 import { getRequestPool } from "@/lib/agent-engine/db/request-pool";
 import { fusoSugeridoPelaCidade } from "@/lib/ai/equipe-pronta/fusos";
+import { lerEstadoDaEquipe, type EstadoDaEquipe } from "@/lib/ai/equipe-pronta/estado";
 import { EquipeProntaError, instalarEquipePronta, type ResultadoDaInstalacao } from "@/lib/ai/equipe-pronta/instalar";
 import { TIPOS_DE_NEGOCIO } from "@/lib/ai/equipe-pronta/nichos/tipos";
 import { portasDeProducao } from "@/lib/ai/equipe-pronta/portas";
+import { portasDoEstadoDeProducao } from "@/lib/ai/equipe-pronta/portas-do-estado";
 import { audit } from "@/lib/audit";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { perfilSchema, PRIMEIROS_PASSOS, TONS_DO_ATENDENTE, type PerfilDoNegocio } from "@/lib/schemas/equipe-pronta";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-import { capacidade, type Capacidade, type ContextoDoAssistente, type RascunhoDoCartao } from "../tipos";
+import { capacidade, type Capacidade, type ContextoDoAssistente, type Nivel, type RascunhoDoCartao } from "../tipos";
 
 export const TESTE_DA_EQUIPE_PRONTA = "tests/unit/assistente-equipe-pronta-instalar.test.ts";
 
@@ -164,12 +171,15 @@ export function resumoDoCartao(p: PerfilDoNegocio, t: (s: string) => string): st
 interface Dependencias {
   pool: () => pg.Pool;
   instalar: (ctx: ContextoDoAssistente) => Promise<ResultadoDaInstalacao>;
+  /** O estado que a tela Equipe pronta mostra (agentes em dia, desatualizados ou editados à mão). */
+  estado: (ctx: ContextoDoAssistente) => Promise<EstadoDaEquipe>;
 }
 
 const dependenciasDeProducao: Dependencias = {
   pool: () => getRequestPool(),
   instalar: (ctx) =>
     instalarEquipePronta(getRequestPool(), portasDeProducao(createAdminClient()), { orgId: ctx.orgId, userId: ctx.userId }),
+  estado: (ctx) => lerEstadoDaEquipe(getRequestPool(), portasDoEstadoDeProducao(createAdminClient()), ctx.orgId),
 };
 
 let dependencias: Dependencias = dependenciasDeProducao;
@@ -271,4 +281,91 @@ const equipeProntaInstalar = capacidade({
   },
 });
 
-export const ESCRITAS_DA_EQUIPE_PRONTA: readonly Capacidade[] = [equipeProntaInstalar];
+// ───────────────────────── atualizar a equipe ─────────────────────────
+
+/**
+ * ⚠️ D3, AINDA ABERTA (especificação "Vix implantador", 27/12/2026): "atualizar
+ * a equipe em ENSAIO pode ser cartão simples, e a equipe ATIVA fica com cartão
+ * reforçado?". Enquanto o dono não decide, vale a opção conservadora:
+ * REFORÇADO SEMPRE (a pessoa digita a palavra confirmar), em ensaio ou ativa.
+ * Este é o ÚNICO ponto a trocar quando a D3 for decidida. Se ela vier "sim",
+ * o nível passa a depender do modo, e a troca é fazer o cartão nascer
+ * `escrever` em ensaio (o resumo abaixo já diz qual é o modo).
+ */
+export const NIVEL_DO_CARTAO_DE_ATUALIZAR_A_EQUIPE: Nivel = "sensivel";
+
+const AGENTE_POR_PAPEL: Record<string, string> = {
+  sdr: "Atendimento",
+  agendamento: "Agendamento",
+  proposta: "Propostas",
+  recuperacao: "Recuperação",
+};
+
+const equipeAtualizar = capacidade({
+  nome: "equipe_atualizar",
+  descricao:
+    "Propõe ATUALIZAR a Equipe pronta já instalada: gera a versão nova dos agentes que ficaram desatualizados (por exemplo, depois de um material criado com destino \"equipe\", ou de mudar as respostas da equipe) e a publica, pelo mesmo instalador da tela Equipe pronta. É assim que o material ligado à equipe chega aos agentes. Agente editado à mão não é sobrescrito: o cartão não nasce e a pessoa decide pela tela. ATENÇÃO: com a equipe ATIVA, clientes reais passam a receber as respostas da versão nova; diga isso antes. Cartão reforçado (a pessoa digita confirmar). Desfazer: voltar a versão de cada agente (agente_voltar_versao). Só administrador.",
+  nivel: NIVEL_DO_CARTAO_DE_ATUALIZAR_A_EQUIPE,
+  papelMinimo: "admin",
+  rotaDaTela: { caminho: "/api/v1/ai/equipe-pronta/instalar", metodo: "POST" },
+  entrada: z.object({}),
+  temInverso: { capacidade: "agente_voltar_versao" },
+  teste: TESTE_DA_EQUIPE_PRONTA,
+  origem: { tipo: "tela", handler: "lib/ai/equipe-pronta/instalar.ts#instalarEquipePronta" },
+  preparar: async (_e, ctx): Promise<RascunhoDoCartao> => {
+    const t = (s: string) => traduzir(s, ctx.idioma);
+    const estado = await dependencias.estado(ctx);
+    if (estado.estado !== "instalado") throw new Error("equipe_nao_instalada");
+    if (!estado.perfil_completo) throw new Error("perfil_incompleto");
+    const editados = estado.agentes.filter((a) => a.situacao === "editado_a_mao");
+    if (editados.length > 0) {
+      throw new Error(`agente_editado_a_mao: ${editados.map((a) => AGENTE_POR_PAPEL[a.papel] ?? a.nome).join(", ")} (decida pela tela Equipe pronta)`);
+    }
+    const desatualizados = estado.agentes.filter((a) => a.situacao === "desatualizado" || a.situacao === "nao_instalado");
+    if (desatualizados.length === 0) throw new Error("equipe_em_dia");
+    const nomes = desatualizados.map((a) => AGENTE_POR_PAPEL[a.papel] ?? a.nome).join(", ");
+    return {
+      resumo: [
+        `${t("Atualizar a Equipe pronta")}: ${t("versão nova de")} ${nomes}.`,
+        t("A versão nova leva o que mudou desde a última instalação (por exemplo, o material ligado à equipe)."),
+        estado.modo === "ativo"
+          ? t("ATENÇÃO: a equipe está ATIVA. A partir daqui, clientes reais recebem as respostas da versão nova.")
+          : t("A equipe está em ensaio: só os telefones de teste falam com ela."),
+        t("Para desfazer, volte a versão de cada agente (peça ao Vix ou use a tela do agente)."),
+        t("Para confirmar, digite a palavra confirmar."),
+      ].join("\n"),
+      itens: desatualizados.map((a) => ({ id: a.agent_id ?? a.papel, rotulo: AGENTE_POR_PAPEL[a.papel] ?? a.nome })),
+    };
+  },
+  executar: async (_e, ctx) => {
+    try {
+      const r = await dependencias.instalar(ctx);
+      void audit({
+        action: "ai.equipe_pronta_instalada",
+        actorUserId: ctx.userId,
+        organizationId: ctx.orgId,
+        resourceType: "equipe_pronta_perfis",
+        resourceId: ctx.orgId,
+        requestId: ctx.requestId,
+        metadata: {
+          forcar: false,
+          origem: "vix",
+          motivo: "atualizar",
+          criados: r.criados,
+          agentes: r.agentes.map((a) => ({ papel: a.papel, agent_id: a.agent_id, acao: a.acao, publicado: a.publicado })),
+        },
+      });
+      return {
+        atualizada: true,
+        agentes: r.agentes.map((a) => ({ papel: a.papel, agent_id: a.agent_id, acao: a.acao, publicado: a.publicado })),
+      };
+    } catch (erro) {
+      if (erro instanceof EquipeProntaError) {
+        return { atualizada: false, motivo: erro.codigo, aviso: erro.message };
+      }
+      throw erro;
+    }
+  },
+});
+
+export const ESCRITAS_DA_EQUIPE_PRONTA: readonly Capacidade[] = [equipeProntaInstalar, equipeAtualizar];

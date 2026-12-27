@@ -28,7 +28,15 @@ export function frasesDoResultado(capacidade: string, resultado: unknown, t: Tra
       if (r.criado !== true) return t("Feito.");
       const n = typeof r.perguntas === "number" ? r.perguntas : null;
       const base = n === null ? t("O material foi criado.") : `${t("O material foi criado com")} ${n} ${n === 1 ? t("pergunta e resposta.") : t("perguntas e respostas.")}`;
-      return r.indexacao_habilitada === false ? `${base} ${t("A busca nos materiais ainda não está ativa nesta empresa.")}` : base;
+      // O destino diz o que falta para o material chegar a quem atende (o motor só lê os
+      // materiais listados na versão do agente).
+      if (r.destino === "equipe") return `${base} ${t("Ele chega aos agentes da Equipe pronta quando você atualizar a equipe.")}`;
+      if (r.destino === "agentes") return `${base} ${t("Ele entrou no rascunho dos agentes escolhidos e vale depois que você publicar.")}`;
+      return base;
+    }
+    case "equipe_atualizar": {
+      if (r.atualizada === true) return t("A Equipe pronta foi atualizada: os agentes já usam a versão nova.");
+      return `${t("A Equipe pronta não foi atualizada.")}${avisoDe(r)}`;
     }
     case "equipe_pronta_instalar": {
       if (r.instalado === true) {
@@ -108,6 +116,16 @@ const DESFECHOS: Record<string, { campo: string; feito: string; naoFeito: string
     campo: "renomeada",
     feito: "A etiqueta foi renomeada em todos os contatos e negócios.",
     naoFeito: "A etiqueta não foi renomeada.",
+  },
+  conhecimento_desativar: {
+    campo: "desativado",
+    feito: "O material foi arquivado: os agentes deixam de consultá-lo. Ele volta pela tela Conhecimento.",
+    naoFeito: "O material não foi arquivado.",
+  },
+  conhecimento_modo: {
+    campo: "alterado",
+    feito: "O jeito de o agente consultar os materiais foi trocado. Vale a partir da próxima mensagem.",
+    naoFeito: "O modo do agente não foi trocado.",
   },
   agente_publicar: {
     campo: "publicado",
