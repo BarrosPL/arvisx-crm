@@ -10,7 +10,7 @@
  *   `hermes`                 o Vix raciocina no Hermes (perfil `vix-crm`, Claude
  *                            pela assinatura da plataforma) e o CRM executa.
  *   `chave_plataforma`       um modelo Claude pela chave de API da instalação
- *                            (`VIX_MODELO`; padrão Claude Sonnet 5.5 desde 25/12/2026).
+ *                            (`VIX_MODELO`; padrão Claude Haiku 5.5, decisão de 27/12/2026).
  *
  * Editada em Painel › Configuração, por quem administra a instalação. Um
  * pagador novo é um arquivo novo nesta pasta e um valor novo aqui.

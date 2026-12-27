@@ -10,8 +10,10 @@
  *
  * O MODELO é escolhido pela chave da instalação `VIX_MODELO` (Painel ›
  * Configuração), sem deploy, entre os da lista `MODELOS_DO_VIX`. Decisão do dono
- * de 25/12/2026: o padrão passa a ser Claude Sonnet 5.5; voltar ao Haiku é
- * trocar a chave para `claude-haiku-5-5`. Valor ausente, desconhecido ou fora
+ * de 27/12/2026 (revê a de 25/12): o padrão é Claude Haiku 5.5, porque "o segredo
+ * não é trocar o modelo, é melhorar como o Vix usa ele" (ensaios de 27/12: Sonnet
+ * 90%, Haiku 83%). Usar o Sonnet é trocar a chave para `claude-sonnet-5-5`.
+ * Valor ausente, desconhecido ou fora
  * da lista vale o padrão (uma chave mal escrita não liga um modelo sem preço).
  *
  * O ESFORÇO de raciocínio (`VIX_ESFORCO`: low, medium ou high; padrão low) vai
@@ -37,8 +39,8 @@ const PROVEDOR = "anthropic";
 export const MODELOS_DO_VIX = ["claude-sonnet-5-5", "claude-haiku-5-5"] as const;
 export type ModeloDoVix = (typeof MODELOS_DO_VIX)[number];
 
-/** O modelo padrão deste pagador (decisão do dono de 25/12/2026). */
-export const MODELO_DA_CHAVE_DA_PLATAFORMA: ModeloDoVix = "claude-sonnet-5-5";
+/** O modelo padrão deste pagador (decisão do dono de 27/12/2026). */
+export const MODELO_DA_CHAVE_DA_PLATAFORMA: ModeloDoVix = "claude-haiku-5-5";
 
 export const ESFORCOS_DO_VIX = ["low", "medium", "high"] as const;
 export type EsforcoDoVix = (typeof ESFORCOS_DO_VIX)[number];
