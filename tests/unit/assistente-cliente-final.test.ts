@@ -2,8 +2,12 @@
  * A LINHA QUE O VIX NÃO CRUZA: nada cujo efeito chegue ao cliente final.
  *
  * Decisão do dono (21/12/2026). Mede a trava em código (`lib/assistente/cliente-final.ts`,
- * aplicada no executor), a cerca sobre o catálogo inteiro e o prompt. A única exceção é
- * `agente_publicar`, com cartão reforçado (nível `sensivel`).
+ * aplicada no executor), a cerca sobre o catálogo inteiro e o prompt. As exceções são
+ * LIGAR quem fala com o cliente, só com cartão reforçado (nível `sensivel`):
+ * `agente_publicar` (21/12/2026) e, por DECISÃO DO DONO DE 25/12/2026 (Fase 1 do Vix,
+ * item 5), `agente_voltar_versao`, `equipe_ativar_para_todos` e `automacao_ligar`.
+ * Antes desta decisão este teste tratava as três como proibidas; o que segue proibido
+ * sem exceção é MANDAR: mensagem, agendamento e proposta ao cliente final.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -118,14 +122,31 @@ describe("a régua", () => {
     expect(recusadaPorAlcancarClienteFinal({ ...publicarSemReforco, nivel: "sensivel" })).toBe(false);
     expect(recusadaPorAlcancarClienteFinal(configurarTipo)).toBe(false);
   });
+
+  it("decisão do dono de 25/12/2026: ligar automação, ativar a equipe e voltar versão passam SÓ reforçados e com o alcance certo", () => {
+    const ligar = capacidade({ ...base, nome: "automacao_ligar", rotaDaTela: null, alcanceNoClienteFinal: "liga_automacao" });
+    expect(recusadaPorAlcancarClienteFinal(ligar)).toBe(true);
+    expect(recusadaPorAlcancarClienteFinal({ ...ligar, nivel: "sensivel" })).toBe(false);
+    // O alcance errado não libera: automação declarando que liga agente.
+    expect(recusadaPorAlcancarClienteFinal({ ...ligar, nivel: "sensivel", alcanceNoClienteFinal: "liga_agente" })).toBe(true);
+    for (const nome of ["equipe_ativar_para_todos", "agente_voltar_versao"]) {
+      const c = capacidade({ ...base, nome, nivel: "sensivel", rotaDaTela: null, alcanceNoClienteFinal: "liga_agente" });
+      expect(recusadaPorAlcancarClienteFinal(c), nome).toBe(false);
+    }
+    // Mandar continua proibido mesmo reforçado.
+    expect(recusadaPorAlcancarClienteFinal({ ...marcarHorario, nivel: "sensivel" })).toBe(true);
+    expect(recusadaPorAlcancarClienteFinal({ ...mandarMensagem, nivel: "sensivel" })).toBe(true);
+  });
 });
 
 describe("a cerca sobre o catálogo", () => {
-  it("nenhuma capacidade do catálogo alcança o cliente final, fora a publicação com cartão reforçado", () => {
+  it("nenhuma capacidade do catálogo alcança o cliente final, fora as que LIGAM (decisão de 25/12/2026) com cartão reforçado", () => {
+    const LIGAM = ["agente_publicar", "agente_voltar_versao", "equipe_ativar_para_todos", "automacao_ligar"];
     const alcancam = CATALOGO.filter((c) => alcancaClienteFinal(c));
+    expect(alcancam.map((c) => c.nome).sort()).toEqual([...LIGAM].sort());
     for (const c of alcancam) {
-      expect(c.nome, `${c.nome} alcança o cliente final`).toBe("agente_publicar");
-      expect(c.nivel, "a publicação exige a palavra digitada").toBe("sensivel");
+      expect(LIGAM, `${c.nome} alcança o cliente final`).toContain(c.nome);
+      expect(c.nivel, `${c.nome}: ligar exige a palavra digitada`).toBe("sensivel");
     }
     expect(CATALOGO.filter((c) => recusadaPorAlcancarClienteFinal(c)).map((c) => c.nome)).toEqual([]);
   });

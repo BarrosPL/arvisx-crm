@@ -321,3 +321,4 @@
 20261225090000_9855_cobranca_teste_agendado.sql
 20261225100000_9856_relatorio_mensal.sql
 20261225130000_9860_assistente_vix_medicao.sql
+20261225150000_9861_assistente_ficha_do_negocio.sql

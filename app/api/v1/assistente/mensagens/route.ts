@@ -58,6 +58,7 @@ import { neutralizarDelimitadores } from "@/lib/assistente/dado-nao-confiavel";
 import { descreverCartoes, lerCartoesDaConversa } from "@/lib/assistente/estado-dos-cartoes";
 import { FRASES } from "@/lib/assistente/frases";
 import { descreverCadastro, lerCadastroDaEmpresa } from "@/lib/assistente/cadastro-da-empresa";
+import { descreverFicha, lerFicha } from "@/lib/assistente/ficha";
 import { paraMensagensDoModelo } from "@/lib/assistente/historico";
 import { descreverImplantacao, lerImplantacao } from "@/lib/assistente/implantacao";
 import { montarPromptEmPartes } from "@/lib/assistente/prompt";
@@ -318,6 +319,8 @@ export async function POST(req: NextRequest): Promise<Response> {
     idioma: user.idioma,
     implantacao: emImplantacao && implantacao ? descreverImplantacao(implantacao) : null,
     cadastro: emImplantacao ? descreverCadastro(await lerCadastroDaEmpresa(admin, ctx.orgId)) : null,
+    // A ficha do negócio vai em TODA mensagem (decisão de 25/12/2026); falha de leitura = sem ficha, a conversa segue.
+    ficha: await lerFicha(admin, ctx.orgId).then(descreverFicha, () => null),
     respostaEmVoz: corpo.resposta_em_voz === true,
     nomeDoUsuario: user.full_name,
     telaAtual: corpo.tela_atual ?? null,

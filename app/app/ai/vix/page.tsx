@@ -36,7 +36,7 @@ export default async function VixPage({ searchParams }: { searchParams: Promise<
       />
       {estado.ligado ? (
         <VixClient
-          aba={aba === "missao" || aba === "resumo" ? aba : "conversas"}
+          aba={aba === "missao" || aba === "resumo" || aba === "ficha" ? aba : "conversas"}
           nome={user.full_name?.trim().split(/\s+/)[0] || null}
         />
       ) : (

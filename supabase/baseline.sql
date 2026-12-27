@@ -104869,6 +104869,57 @@ create unique index if not exists financial_entries_um_estorno_por_lancamento_ui
 comment on index public.financial_entries_um_estorno_por_lancamento_uidx is
   'Um lançamento tem no máximo um contra-lançamento. Fecha a corrida de dois estornos simultâneos (a leitura de "já estornado" não fecha). Migration 9853.';
 
+-- ---- A ficha do negócio do Vix (migration 9861) ----
+-- Espelho idempotente da 9861 (o porquê inteiro está no cabeçalho da migration).
+
+create table if not exists public.assistente_fichas (
+  organization_id uuid primary key references public.organizations(id) on delete cascade,
+  o_que_vende text not null default '',
+  para_quem text not null default '',
+  precos text not null default '',
+  horarios text not null default '',
+  tom text not null default '',
+  pode_prometer text not null default '',
+  nao_pode_prometer text not null default '',
+  quando_chamar_humano text not null default '',
+  observacoes text not null default '',
+  updated_by uuid references auth.users(id) on delete set null,
+  updated_at timestamptz not null default now(),
+  created_at timestamptz not null default now()
+);
+
+alter table public.assistente_fichas
+  drop constraint if exists assistente_fichas_tamanho_check;
+alter table public.assistente_fichas
+  add constraint assistente_fichas_tamanho_check
+  check (
+    char_length(o_que_vende) <= 1500
+    and char_length(para_quem) <= 1500
+    and char_length(precos) <= 1500
+    and char_length(horarios) <= 1500
+    and char_length(tom) <= 1500
+    and char_length(pode_prometer) <= 1500
+    and char_length(nao_pode_prometer) <= 1500
+    and char_length(quando_chamar_humano) <= 1500
+    and char_length(observacoes) <= 1500
+  );
+
+comment on table public.assistente_fichas is
+  'A ficha do negócio que o Vix lê em toda conversa: o que a empresa vende, preços, horários, tom e o que pode prometer. Uma linha por organização. Membros leem; só o servidor grava (rota da ficha para administrador e cartão ficha_atualizar). Migration 9861.';
+
+alter table public.assistente_fichas enable row level security;
+
+drop policy if exists tenant_isolation_assistente_fichas_select on public.assistente_fichas;
+create policy tenant_isolation_assistente_fichas_select on public.assistente_fichas
+  for select to authenticated
+  using (organization_id in (select public.fn_user_org_ids()));
+
+-- `ALTER DEFAULT PRIVILEGES … GRANT ALL ON TABLES TO anon` do baseline alcança
+-- toda tabela criada depois dele: sem estes revokes, a anon key leria tudo.
+revoke all on public.assistente_fichas from anon, authenticated;
+grant select on public.assistente_fichas to authenticated;
+grant all on public.assistente_fichas to service_role;
+
 -- ---- posse dos objetos de public converge de novo, no fim do arquivo (migration 9651) ----
 --
 -- A chamada de cima alinhou o que o apêndice já tinha criado até os módulos serem reaplicados.
