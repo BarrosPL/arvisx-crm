@@ -6,6 +6,10 @@
  * with a stable error code, and unknown errors to 500.
  */
 import { chaveDePlataforma } from "@/lib/ai/runtime/agent";
+import {
+  MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES,
+  versaoNoModeloDaChaveDaPlataforma,
+} from "@/lib/ai/modelo-da-chave-da-plataforma";
 import { audit } from "@/lib/audit";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PUBLISH_ERROR_CODES, type PublishErrorCode } from "./validation";
@@ -52,13 +56,47 @@ export async function publishAgentVersion(
 ): Promise<PublishResult> {
   const { data: version, error: readError } = await admin
     .from("ai_agent_versions")
-    .select("provider,credential_id,handoff_legal_enabled")
+    .select("provider,model,credential_id,operator_model,handoff_legal_enabled")
     .eq("organization_id", params.orgId)
     .eq("agent_id", params.agentId)
     .eq("id", params.versionId)
     .maybeSingle();
   if (readError || !version)
     return { ok: false, code: "version_not_found", message: "version_not_found" };
+
+  // ═══ O AGENTE PAGO PELA CHAVE DA PLATAFORMA RODA SÓ NO HAIKU ═══
+  //
+  // Decisão do dono do produto (27/12/2026), em
+  // `lib/ai/modelo-da-chave-da-plataforma.ts`. AJUSTAR, e não recusar: a tela
+  // já mostra só o Haiku, e quem chega aqui por integração, por reverter para
+  // uma versão antiga ou por um caminho automatizado recebe o agente no ar no
+  // modelo da regra — uma recusa não teria remédio além de refazer a escolha.
+  // Este é o ponto ÚNICO de publicação: nenhum caminho publica sem passar aqui.
+  const regra = versaoNoModeloDaChaveDaPlataforma(
+    {
+      provider: version.provider as string,
+      model: version.model as string,
+      credential_id: version.credential_id as string | null,
+      operator_model: (version.operator_model as string | null | undefined) ?? null,
+    },
+    chaveDePlataforma(MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.provider) !== null,
+  );
+  if (regra.ajustada) {
+    const { error: ajusteError } = await admin
+      .from("ai_agent_versions")
+      .update({
+        provider: regra.versao.provider,
+        model: regra.versao.model,
+        operator_model: regra.versao.operator_model ?? null,
+      })
+      .eq("organization_id", params.orgId)
+      .eq("agent_id", params.agentId)
+      .eq("id", params.versionId);
+    if (ajusteError) {
+      return { ok: false, code: "internal_error", message: ajusteError.message || "ajuste_do_modelo_falhou" };
+    }
+    version.provider = regra.versao.provider;
+  }
   const platform = version.credential_id === null;
   if (platform && !chaveDePlataforma(version.provider))
     return { ok: false, code: "credential_missing", message: "credential_missing" };

@@ -276,7 +276,13 @@ async function rodar(
       tenantId: ORG,
       purpose,
       model: "claude-sonnet-5",
-      llmOverride: { provider: "anthropic", credentialId: null },
+      // Sem `credentialId`: a chamada não carrega a escolha de uma VERSÃO de
+      // agente (como o roteador de intenção). Com ela nula, a chave da
+      // instalação pagaria um agente — e o agente pago pela plataforma roda só
+      // no Haiku 5.5 (decisão de 27/12/2026, coberta em
+      // `agente-na-chave-da-plataforma-roda-no-haiku.test.ts`), o que tiraria o
+      // Sonnet de onde este arquivo mede o degrau econômico e a reserva.
+      llmOverride: { provider: "anthropic" },
       messages: [{ role: "user", content: "oi" }],
     },
     { registry, log: log as never },

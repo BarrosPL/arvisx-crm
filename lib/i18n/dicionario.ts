@@ -4138,6 +4138,9 @@ export const DICIONARIO: Traducoes = {
   "Chave de acesso": { es: "Clave de acceso" },
   "Escolha uma chave": { es: "Elige una clave" },
   "A chave desta instalação": { es: "La clave de esta instalación" },
+  "Com a IA incluída no plano, o modelo é o Claude Haiku 5.5. Para usar outro modelo, cadastre a sua chave em IA › Credenciais.": {
+    es: "Con la IA incluida en el plan, el modelo es Claude Haiku 5.5. Para usar otro modelo, registre su clave en IA › Credenciales.",
+  },
   validada: { es: "validada" },
   validando: { es: "validando" },
   "não validada": { es: "no validada" },

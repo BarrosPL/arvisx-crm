@@ -1487,6 +1487,7 @@
   "Chave de acesso": "Access key",
   "Escolha uma chave": "Choose a key",
   "A chave desta instalação": "This installation's key",
+  "Com a IA incluída no plano, o modelo é o Claude Haiku 5.5. Para usar outro modelo, cadastre a sua chave em IA › Credenciais.": "With the AI included in the plan, the model is Claude Haiku 5.5. To use another model, add your own key in AI › Credentials.",
   "validada": "validated",
   "validando": "validating",
   "não validada": "not validated",

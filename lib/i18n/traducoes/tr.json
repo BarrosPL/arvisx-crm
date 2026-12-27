@@ -285,6 +285,7 @@
   "A chave de API está no painel do provedor, na conta conectada — este CRM não a exibe de volta.": "API anahtarı, sağlayıcının panelinde, bağlı hesabın içindedir — bu CRM onu tekrar göstermez.",
   "A chave de criptografia da instalação não está disponível, então o token guardado não pode ser lido. Isso é configuração do servidor.": "Kurulumun şifreleme anahtarı kullanılamıyor, bu yüzden kayıtlı belirteç okunamıyor. Bu bir sunucu yapılandırması sorunudur.",
   "A chave desta instalação": "Bu kurulumun anahtarı",
+  "Com a IA incluída no plano, o modelo é o Claude Haiku 5.5. Para usar outro modelo, cadastre a sua chave em IA › Credenciais.": "Plana dahil yapay zekâ ile model Claude Haiku 5.5'tir. Başka bir model kullanmak için anahtarınızı Yapay Zekâ › Kimlik Bilgileri bölümüne ekleyin.",
   "A chave do provedor de IA que os agentes usam para pensar.": "AI asistanlarının düşünmek için kullandığı AI sağlayıcısı anahtarı.",
   "A chave escolhida no painel de Provedores para este ponto não está utilizável (desativada, apagada ou ainda não validada). Seguindo com a próxima chave disponível.": "Bu nokta için Sağlayıcılar panelinde seçilen anahtar kullanılamıyor (devre dışı, silinmiş veya henüz doğrulanmamış). Bir sonraki kullanılabilir anahtarla devam ediliyor.",
   "A chave está sendo testada. Se esta mensagem não sumir em alguns segundos, clique em “Testar de novo”.": "Anahtar test ediliyor. Bu mesaj birkaç saniye içinde kaybolmazsa “Tekrar test et” seçeneğine tıklayın.",

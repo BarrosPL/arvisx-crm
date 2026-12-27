@@ -20,6 +20,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { codigoDoEscopo, mensagemDoEscopo, validarEscopoDaVersao } from "@/lib/ai/agents/escopo";
 import { versionCreateSchema } from "@/lib/ai/agents/validation";
 import { lerAmbiente } from "@/lib/instalacao/ambiente";
+import {
+  MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES,
+  versaoNoModeloDaChaveDaPlataforma,
+} from "@/lib/ai/modelo-da-chave-da-plataforma";
 import { traduzir } from "@/lib/i18n/dicionario";
 
 export const dynamic = "force-dynamic";
@@ -108,7 +112,13 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
       details: parsed.error.flatten(),
     });
   }
-  const v = parsed.data;
+  // O agente pago pela chave da PLATAFORMA roda só no Haiku (decisão do dono do
+  // produto, 27/12/2026 — `lib/ai/modelo-da-chave-da-plataforma.ts`): versão
+  // sem `credential_id` com outro modelo é gravada no Haiku.
+  const v = versaoNoModeloDaChaveDaPlataforma(
+    parsed.data,
+    lerAmbiente().chavesDeProvedor[MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.provider] === true,
+  ).versao;
 
   const agentCheck = await assertAgentInOrg(id, organizationId);
   if (!agentCheck.ok) {

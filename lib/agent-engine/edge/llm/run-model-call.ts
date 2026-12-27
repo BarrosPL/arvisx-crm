@@ -75,6 +75,7 @@ import {
   type ChaveDeOrcamento,
 } from './orcamento';
 import { origemDaChaveGravada } from '../../../ai/usage/origem-da-chave';
+import { MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES } from '../../../ai/modelo-da-chave-da-plataforma';
 import {
   corpoComoObjeto,
   custoInformadoPeloOpenRouter,
@@ -417,6 +418,43 @@ export interface RunModelCallInput {
    * purpose ou sem o modelo e o override do agente.
    */
   reservaDeFormato?: true;
+}
+
+/**
+ * A chamada carrega a escolha da VERSÃO do agente?
+ *
+ * Todo caminho do agente (turno, Operador, follow-up, consulta do caso e os
+ * auxiliares que herdam dele, via `aux-model-args.ts`) passa o override com a
+ * CREDENCIAL da versão — `null` quando ela usa a chave da instalação. O
+ * roteador de intenção passa só o provedor dele (`intent-classifier.ts`): a
+ * escolha ali é do roteador, não do agente, e fica de fora. O Vix (pontos do
+ * assistente) tem regra própria (`VIX_MODELO`).
+ */
+function ehChamadaDoAgente(input: RunModelCallInput, doAssistente: boolean): boolean {
+  return !doAssistente && input.llmOverride !== undefined && input.llmOverride.credentialId !== undefined;
+}
+
+/**
+ * A config que roda o modelo da chave da plataforma, ou `null` quando a regra
+ * não vale: a chave carregada é da empresa, ou a instalação não tem a chave do
+ * provedor do Haiku (forçá-lo deixaria o agente mudo — fica o que era).
+ *
+ * Quando o provedor da versão é outro, a chave passa a ser a da instalação no
+ * provedor do Haiku — nunca a da empresa: quem pagava era a plataforma, e a
+ * troca de modelo não pode virar conta na chave do cliente.
+ */
+function configNaChaveDaPlataforma(config: OrgLlmConfig, cfg: LlmEdgeConfig): OrgLlmConfig | null {
+  if (config.origemDaChave !== 'chave_da_instalacao') return null;
+  const { provider } = MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES;
+  if (config.provider === provider) return config;
+  const chaves: Record<string, string | undefined> = {
+    anthropic: cfg.anthropicApiKey,
+    openai: cfg.openaiApiKey,
+    openrouter: cfg.openrouterApiKey,
+  };
+  const chave = chaves[provider];
+  if (!chave) return null;
+  return { ...config, provider, apiKey: chave, baseUrl: null, origemDaChave: 'chave_da_instalacao' };
 }
 
 /**
@@ -1028,7 +1066,39 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
   const credencialInicial = bindingLido
     ? { provider: bindingLido.provider, credentialId: bindingLido.credential_id }
     : input.llmOverride;
-  const padrao = await resolveOrgLlmConfig(db, cfg, input.tenantId, credencialInicial);
+  let padrao = await resolveOrgLlmConfig(db, cfg, input.tenantId, credencialInicial);
+
+  // ═══ O AGENTE PAGO PELA CHAVE DA PLATAFORMA RODA SÓ NO HAIKU ═══
+  //
+  // Decisão do dono do produto (27/12/2026), em
+  // `lib/ai/modelo-da-chave-da-plataforma.ts`. A tela e a API ajustam a versão;
+  // ESTE é o ponto que leva os agentes já publicados ao Haiku sem ninguém abrir
+  // a tela. Fica ANTES da decisão do ponto de propósito: reescrevendo a escolha
+  // do agente (provedor, credencial e modelo), tudo o que deriva dela — o
+  // auxiliar que herda, o econômico do provedor, a reserva de formato — já
+  // nasce do Haiku, e o custo gravado é o do modelo que rodou.
+  //
+  // `padrao` foi resolvido COM a escolha da versão, então `origemDaChave` diz
+  // quem paga de verdade: credencial nula com chave da empresa no provedor é a
+  // empresa pagando, e a escolha segue livre.
+  const chamadaDoAgente = ehChamadaDoAgente(input, doAssistente);
+  let noModeloDaPlataforma = false;
+  if (chamadaDoAgente) {
+    const naPlataforma = configNaChaveDaPlataforma(padrao, cfg);
+    if (naPlataforma !== null) {
+      padrao = naPlataforma;
+      input = {
+        ...input,
+        model: MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.model,
+        llmOverride: {
+          ...input.llmOverride,
+          provider: MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.provider,
+          credentialId: null,
+        },
+      };
+      noModeloDaPlataforma = true;
+    }
+  }
 
   // O painel de provedores entra AQUI, e é o que faz `purpose` deixar de ser
   // só um rótulo de custo e virar decisão. Sem binding configurado, `decisao`
@@ -1106,7 +1176,12 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
     });
     throw new ParProvedorModeloInvalidoError(config.provider, model, par.motivo, purpose);
   }
-  if (config.enabledModels.length > 0 && !config.enabledModels.includes(model)) {
+  // A lista de modelos liberados é da empresa, e o modelo da chave da plataforma
+  // é decisão da plataforma: sem esta exceção, uma lista sem o Haiku deixaria o
+  // agente mudo no deploy.
+  const modeloImpostoPelaPlataforma =
+    noModeloDaPlataforma && model === MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.model;
+  if (!modeloImpostoPelaPlataforma && config.enabledModels.length > 0 && !config.enabledModels.includes(model)) {
     throw new LlmModelNotEnabledError(model);
   }
   const factory = registry[config.provider];
@@ -1723,7 +1798,7 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
       jaCaiuParaAReserva: false,
     });
     if (decisaoDaReserva === null) throw falha;
-    const fabricaDaReservaDoModelo = registry[decisaoDaReserva.provedorDeReserva];
+    let fabricaDaReservaDoModelo = registry[decisaoDaReserva.provedorDeReserva];
     // Sem fábrica para a reserva (registry de teste, provedor removido): o erro
     // original é o que interessa, e ele não muda de mão.
     if (fabricaDaReservaDoModelo === undefined) throw falha;
@@ -1743,11 +1818,33 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
       // meio do turno). Errar com o erro ORIGINAL é dizer a verdade ao operador.
       throw falha;
     }
+    let modeloDaReserva: string = decisaoDaReserva.modeloDeReserva;
+    // A reserva que a chave da PLATAFORMA paga roda no Haiku, como o principal
+    // (`lib/ai/modelo-da-chave-da-plataforma.ts`). Se o principal já era o Haiku
+    // da plataforma, repetir o mesmo par não é reserva: o erro original sobe.
+    let reservaNoModeloDaPlataforma = false;
+    if (chamadaDoAgente) {
+      const naPlataforma = configNaChaveDaPlataforma(configDaReserva, cfg);
+      if (naPlataforma !== null) {
+        const mesmoParDoPrincipal =
+          config.origemDaChave === 'chave_da_instalacao' &&
+          config.provider === naPlataforma.provider &&
+          model === MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.model;
+        if (mesmoParDoPrincipal) throw falha;
+        fabricaDaReservaDoModelo = registry[naPlataforma.provider];
+        if (fabricaDaReservaDoModelo === undefined) throw falha;
+        configDaReserva = naPlataforma;
+        modeloDaReserva = MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.model;
+        reservaNoModeloDaPlataforma = true;
+      }
+    }
     // A mesma conferência que o principal passou: modelo fora da lista que a
-    // empresa liberou não é chamado, nem como reserva.
+    // empresa liberou não é chamado, nem como reserva (o da plataforma é
+    // decisão da plataforma, como no principal).
     if (
+      !reservaNoModeloDaPlataforma &&
       configDaReserva.enabledModels.length > 0 &&
-      !configDaReserva.enabledModels.includes(decisaoDaReserva.modeloDeReserva)
+      !configDaReserva.enabledModels.includes(modeloDaReserva)
     ) {
       throw falha;
     }
@@ -1774,7 +1871,7 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
     // A troca ANTES da nova tentativa: se a reserva também falhar, a linha de
     // `llm_calls` grava o provedor/modelo que de fato falhou por último.
     config = configDaReserva;
-    model = decisaoDaReserva.modeloDeReserva;
+    model = modeloDaReserva;
     origem = 'reserva_do_modelo';
     await gateDeOrcamento(configDaReserva);
     deps.log?.warn('llm: modelo principal indisponível — chamada caiu na reserva de modelo', {
@@ -1782,7 +1879,7 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
       purpose,
       provider: configDaReserva.provider,
       modelo_principal: modeloDecidido,
-      modelo_de_reserva: decisaoDaReserva.modeloDeReserva,
+      modelo_de_reserva: modeloDaReserva,
       motivo: decisaoDaReserva.motivo,
       origem_da_escolha: origem,
     });
@@ -1858,7 +1955,18 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
           ? await chamarComRenovacaoNo401(config, factory)
           : await chamarCom(config, factory);
     } catch (falhaDoPrincipal) {
-      const reserva = await reservaParaAFalha(falhaDoPrincipal);
+      let reserva = await reservaParaAFalha(falhaDoPrincipal);
+      // A reserva da assinatura que a chave da PLATAFORMA paga roda no Haiku,
+      // como qualquer chamada do agente paga por ela. O modelo só troca junto com
+      // a config (abaixo), para nada antes disso gravar o par errado.
+      let reservaNoHaiku = false;
+      if (reserva !== null && chamadaDoAgente) {
+        const naPlataforma = configNaChaveDaPlataforma(reserva, cfg);
+        if (naPlataforma !== null) {
+          reserva = naPlataforma;
+          reservaNoHaiku = true;
+        }
+      }
       const fabricaDaReserva = reserva === null ? undefined : registry[reserva.provider];
       // Sem fábrica para a reserva (registry de teste, provedor removido):
       // o erro original é o que interessa, e ele não muda de mão. Nesse caso a
@@ -1871,6 +1979,7 @@ export async function runModelCall(db: pg.Pool, cfg: LlmEdgeConfig, input: RunMo
         // troca, e sem isto diria que a reserva recusou duas vezes.
         provedorQueCaiu = config.provider;
         config = reserva;
+        if (reservaNoHaiku) model = MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.model;
         await gateDeOrcamento(reserva);
         // #4610: a queda troca `config` pela reserva e a falha que sobe é a DELA;
         // o erro ORIGINAL da assinatura fica guardado para o registro.
