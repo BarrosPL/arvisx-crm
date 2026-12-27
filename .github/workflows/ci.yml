@@ -538,6 +538,10 @@ jobs:
         if: matrix.parte == 9
         env:
           GH_TOKEN: ${{ github.token }}
+          # ArvisX: o fork não tem release própria nem `parent` no GitHub; sem isto o
+          # passo morre em "não consegui saber qual é a última release" (mesma regra
+          # do passo do test:db, mais abaixo).
+          CONFERENCIA_KIT_REPO_PAI: ${{ github.repository != 'melgarafael/DeskcommCRM' && 'melgarafael/DeskcommCRM' || '' }}
         run: bash scripts/conferir-isolamento-do-kit.sh --prepare-releases >> "$GITHUB_ENV"
 
       # Scripts do kit self-host num repo git descartável (docker/crontab
