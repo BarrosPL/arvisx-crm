@@ -401,7 +401,7 @@ export const CATALOGO_DA_INSTALACAO: readonly ChaveDaInstalacao[] = [
     chave: "VIX_MODELO",
     rotulo: "Assistente: modelo de IA",
     explicacao:
-      "Qual modelo o assistente usa quando quem paga é a chave de IA do servidor. Valores: claude-sonnet-5-5 (o padrão) ou claude-haiku-5-5 (mais barato). Vazio ou qualquer outro valor vale claude-sonnet-5-5.",
+      "Qual modelo o assistente usa quando quem paga é a chave de IA do servidor. Valores: claude-haiku-5-5 (o padrão) ou claude-sonnet-5-5 (mais caro). Vazio ou qualquer outro valor vale claude-haiku-5-5.",
     grupo: "ia",
     natureza: "texto",
     controle: "edita",
