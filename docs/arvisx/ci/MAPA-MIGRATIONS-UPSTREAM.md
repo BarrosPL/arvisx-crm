@@ -45,7 +45,7 @@ em poucas semanas. A regra abaixo resolve cada colisão na hora da sincronizaç�
 
 | Upstream (arquivo original) | Versão | ArvisX (arquivo) | Motivo |
 |---|---|---|---|
-| `20261224180000_9802_indicacao_repasses.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261224180000_9870_indicacao_repasses.sql` | o número colide com uma migration nossa da faixa 9802-9809 |
+| `20261224180000_9802_indicacao_repasses.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261224180001_9870_indicacao_repasses.sql` | o número colide com uma migration nossa da faixa 9802-9809; o carimbo colidia com a nossa 9852 (20261224180000) e ganhou +1 s (regra 3) |
 | `20261224150000_9803_memoria_lida_pela_gestao.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261224150000_9871_memoria_lida_pela_gestao.sql` | o número colide com uma migration nossa da faixa 9802-9809 |
 | `20261224160000_9804_contato_pessoal_da_pessoa_do_cadastro.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261224160000_9872_contato_pessoal_da_pessoa_do_cadastro.sql` | o número colide com uma migration nossa da faixa 9802-9809 |
 | `20261224170000_9805_proposta_segue_o_negocio.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261224170000_9873_proposta_segue_o_negocio.sql` | o número colide com uma migration nossa da faixa 9802-9809 |
