@@ -61,6 +61,7 @@ import { TEXTOS_ASSISTENTES_CANVAS } from "./assistentes-canvas";
 import { TEXTOS_PAREAMENTO_DE_VOZ } from "./pareamento-de-voz";
 import { TEXTOS_AGENTE_DE_COMENTARIOS } from "./agente-de-comentarios";
 import { TEXTOS_MODELOS_PRONTOS } from "./modelos-prontos";
+import { TEXTOS_VIX_FICHA_E_CARTOES } from "./vix-ficha-e-cartoes";
 
 /** `pt-BR` não aparece: é a chave. Só o que DIFERE precisa de linha. */
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
@@ -351,6 +352,7 @@ export const DICIONARIO: Traducoes = {
   ...TEXTOS_PAREAMENTO_DE_VOZ,
   // Agente de comentários (entrega 4): o "Novo agente" com tipo, o editor e o Testar.
   ...TEXTOS_AGENTE_DE_COMENTARIOS,
+  ...TEXTOS_VIX_FICHA_E_CARTOES,
   ...TEXTOS_ASSISTENTES_CANVAS,
   ...TEXTOS_CADENCIAS_ORIGINAIS,
   ...TEXTOS_CADENCIAS,
@@ -25516,6 +25518,7 @@ export const DICIONARIO: Traducoes = {
   "O assistente está desligado.": { es: "El asistente está desactivado." },
   "Muitas mensagens seguidas. Tente de novo em um minuto.": { es: "Demasiados mensajes seguidos. Inténtalo de nuevo en un minuto." },
   "Não consegui concluir a resposta agora. Tente de novo em instantes.": { es: "No pude terminar la respuesta ahora. Inténtalo de nuevo en unos instantes." },
+  "O assistente atingiu o limite de uso de hoje para a sua empresa e volta amanhã. O CRM e os seus agentes de atendimento continuam funcionando normalmente.": { es: "El asistente alcanzó el límite de uso de hoy para tu empresa y vuelve mañana. El CRM y tus agentes de atención siguen funcionando con normalidad." },
   "Este cartão não está mais disponível: já foi usado, expirou ou não é seu.": { es: "Esta tarjeta ya no está disponible: ya se usó, venció o no es tuya." },
   "As ações do assistente estão desligadas.": { es: "Las acciones del asistente están desactivadas." },
   "Esta ação alteraria registros demais de uma vez. Peça ao assistente para dividir em partes menores.": { es: "Esta acción cambiaría demasiados registros de una vez. Pídele al asistente que la divida en partes más pequeñas." },
@@ -25862,6 +25865,27 @@ export const DICIONARIO: Traducoes = {
   "Assistente: quantas vezes acima das outras empresas acende o aviso": { es: "Asistente: cuántas veces por encima de las otras empresas enciende el aviso" },
   "A empresa que usar este número de vezes a mediana das empresas no mês aparece em destaque. Só vale com três empresas ou mais usando e a partir de 50 mensagens. Vazio ou inválido vale 5.": { es: "La empresa que use este número de veces la mediana de las empresas en el mes aparece destacada. Solo aplica con tres empresas o más usando y a partir de 50 mensajes. Vacío o inválido equivale a 5." },
   "Uso do assistente neste mês": { es: "Uso del asistente este mes" },
+  "* Parte das mensagens não tem custo gravado (anteriores à medição).": { es: "* Parte de los mensajes no tiene costo registrado (anteriores a la medición)." },
+  "Aceitos": { es: "Aceptados" },
+  "Cartão": { es: "Tarjeta" },
+  "Cartões": { es: "Tarjetas" },
+  "Cartões aceitos": { es: "Tarjetas aceptadas" },
+  "Custo estimado": { es: "Costo estimado" },
+  "Custo médio por mensagem": { es: "Costo medio por mensaje" },
+  "Em vigor": { es: "En vigor" },
+  "Entrada vinda do cache": { es: "Entrada desde la caché" },
+  "Expirados": { es: "Expirados" },
+  "Ferramenta": { es: "Herramienta" },
+  "Nenhum cartão no período.": { es: "Ninguna tarjeta en el período." },
+  "Nenhuma consulta no período.": { es: "Ninguna consulta en el período." },
+  "Nenhuma empresa usou o assistente neste período.": { es: "Ninguna empresa usó el asistente en este período." },
+  "Painel de uso do Vix": { es: "Panel de uso de Vix" },
+  "Propostos": { es: "Propuestos" },
+  "Quanto o Vix custa, o que ele consulta e se as pessoas aceitam os cartões. O custo é estimado pela tabela de preços do modelo.": { es: "Cuánto cuesta Vix, qué consulta y si las personas aceptan las tarjetas. El costo se estima con la tabla de precios del modelo." },
+  "Recusados": { es: "Rechazados" },
+  "esforço": { es: "esfuerzo" },
+  "pagador": { es: "pagador" },
+  "teto por empresa por dia": { es: "tope por empresa por día" },
   "Mensagens que chegaram à IA, por empresa. Não há limite por plano: o destaque é só um aviso para alguém olhar.": { es: "Mensajes que llegaron a la IA, por empresa. No hay límite por plan: el destacado es solo un aviso para que alguien mire." },
   "Não foi possível carregar o uso do assistente.": { es: "No fue posible cargar el uso del asistente." },
   "Nenhuma empresa usou o assistente neste mês.": { es: "Ninguna empresa usó el asistente este mes." },

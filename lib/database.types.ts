@@ -3023,6 +3023,63 @@ export type Database = {
           },
         ];
       };
+      assistente_fichas: {
+        Row: {
+          created_at: string;
+          horarios: string;
+          nao_pode_prometer: string;
+          o_que_vende: string;
+          observacoes: string;
+          organization_id: string;
+          para_quem: string;
+          pode_prometer: string;
+          precos: string;
+          quando_chamar_humano: string;
+          tom: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          horarios?: string;
+          nao_pode_prometer?: string;
+          o_que_vende?: string;
+          observacoes?: string;
+          organization_id: string;
+          para_quem?: string;
+          pode_prometer?: string;
+          precos?: string;
+          quando_chamar_humano?: string;
+          tom?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          horarios?: string;
+          nao_pode_prometer?: string;
+          o_que_vende?: string;
+          observacoes?: string;
+          organization_id?: string;
+          para_quem?: string;
+          pode_prometer?: string;
+          precos?: string;
+          quando_chamar_humano?: string;
+          tom?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assistente_fichas_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: true;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       assistente_mensagens: {
         Row: {
           autor: string;
@@ -3113,41 +3170,56 @@ export type Database = {
       };
       assistente_usos: {
         Row: {
+          cartoes_propostos: number;
           conversa_id: string | null;
           created_at: string;
+          custo_usd_cents: number | null;
           falhou: boolean;
+          ferramentas: string[];
           id: string;
           modelo: string | null;
           organization_id: string;
           pagador: string;
           provedor: string | null;
+          tokens_cache_escrita: number;
+          tokens_cache_leitura: number;
           tokens_de_entrada: number;
           tokens_de_saida: number;
           user_id: string | null;
         };
         ComputedFields: never;
         Insert: {
+          cartoes_propostos?: number;
           conversa_id?: string | null;
           created_at?: string;
+          custo_usd_cents?: number | null;
           falhou?: boolean;
+          ferramentas?: string[];
           id?: string;
           modelo?: string | null;
           organization_id: string;
           pagador: string;
           provedor?: string | null;
+          tokens_cache_escrita?: number;
+          tokens_cache_leitura?: number;
           tokens_de_entrada?: number;
           tokens_de_saida?: number;
           user_id?: string | null;
         };
         Update: {
+          cartoes_propostos?: number;
           conversa_id?: string | null;
           created_at?: string;
+          custo_usd_cents?: number | null;
           falhou?: boolean;
+          ferramentas?: string[];
           id?: string;
           modelo?: string | null;
           organization_id?: string;
           pagador?: string;
           provedor?: string | null;
+          tokens_cache_escrita?: number;
+          tokens_cache_leitura?: number;
           tokens_de_entrada?: number;
           tokens_de_saida?: number;
           user_id?: string | null;
@@ -17462,6 +17534,41 @@ export type Database = {
       fn_assistente_reservar_acao: {
         Args: { p_acao: string; p_org: string; p_user: string };
         Returns: Database["public"]["Tables"]["assistente_acoes"]["Row"][];
+      };
+      fn_assistente_cartoes_de_uso: {
+        Args: { p_desde: string };
+        Returns: {
+          capacidade: string;
+          executados: number;
+          expirados: number;
+          falharam: number;
+          propostos: number;
+          recusados: number;
+        }[];
+      };
+      fn_assistente_custo_do_dia: { Args: { p_org: string }; Returns: number };
+      fn_assistente_ferramentas_de_uso: {
+        Args: { p_desde: string };
+        Returns: { chamadas: number; ferramenta: string; organizacoes: number }[];
+      };
+      fn_assistente_painel_de_uso: {
+        Args: { p_desde: string };
+        Returns: {
+          cartoes_propostos: number;
+          chamadas_de_ferramenta: number;
+          conversas: number;
+          custo_usd_cents: number;
+          falhas: number;
+          mensagens: number;
+          modelos: string[];
+          organization_id: string;
+          pessoas: number;
+          sem_custo: number;
+          tokens_cache_escrita: number;
+          tokens_cache_leitura: number;
+          tokens_de_entrada: number;
+          tokens_de_saida: number;
+        }[];
       };
       fn_assistente_uso_do_mes: {
         Args: Record<PropertyKey, never>;
