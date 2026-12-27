@@ -17,13 +17,15 @@ import {
   __limparGuardaParaTeste,
   audioGuardado,
   configuracaoDaVoz,
-  resumoParaFalar,
+  falaGuardada,
+  MAXIMO_DE_CARACTERES_FALADOS,
+  PEDACO_MAXIMO,
+  pedacosDaFala,
   sintetizar,
-  TETO_ABSOLUTO_DO_TEXTO,
+  sintetizarFala,
+  textoParaFalar,
   TETO_MENSAL_PADRAO,
 } from "@/lib/assistente/voz/sintese";
-
-const AVISO = "O resto está na tela.";
 
 beforeEach(() => {
   ambiente.VIX_VOZ_CHAVE = "";
@@ -63,57 +65,82 @@ describe("configuracaoDaVoz", () => {
   });
 });
 
-describe("resumoParaFalar", () => {
-  it("resposta curta é falada inteira, sem o aviso do fim", () => {
-    const r = resumoParaFalar("Claro! Abra a tela **Conexões** e clique em **Conectar novo WhatsApp**.", AVISO);
-    expect(r).toEqual({ texto: "Claro! Abra a tela Conexões e clique em Conectar novo WhatsApp.", cortado: false });
+describe("textoParaFalar", () => {
+  it("resposta curta é falada inteira", () => {
+    expect(textoParaFalar("Claro! Abra a tela **Conexões** e clique em **Conectar novo WhatsApp**.")).toBe(
+      "Claro! Abra a tela Conexões e clique em Conectar novo WhatsApp.",
+    );
   });
 
-  it("resposta longa fala as primeiras frases INTEIRAS e manda o resto para a tela", () => {
-    const frase = "Esta é uma frase de tamanho razoável para o teste de corte.";
-    const r = resumoParaFalar(Array.from({ length: 20 }, () => frase).join(" "), AVISO)!;
-    expect(r.cortado).toBe(true);
-    expect(r.texto.endsWith(AVISO)).toBe(true);
-    expect(r.texto.length).toBeLessThanOrEqual(TETO_ABSOLUTO_DO_TEXTO);
-    // Nunca termina no meio de uma frase: tirando o aviso, cada pedaço acaba em ponto.
-    expect(r.texto.slice(0, -AVISO.length).trim().endsWith(".")).toBe(true);
+  it("resposta longa é falada INTEIRA, sem mandar o resto para a tela (Lucas, 27/12)", () => {
+    const frase = "Esta é uma frase de tamanho razoável para o teste de fala inteira.";
+    const corpo = Array.from({ length: 40 }, () => frase).join(" ");
+    const t = textoParaFalar(corpo)!;
+    expect(t).toBe(corpo);
+    expect(t).not.toMatch(/resto está na tela/i);
   });
 
   it("'1.000' e 'R$ 147,90' não quebram a frase e saem por extenso", () => {
-    const r = resumoParaFalar("Você tem mais de 1.000 contatos. O plano custa R$ 147,90 por mês.", AVISO)!;
-    expect(r.cortado).toBe(false);
-    expect(r.texto).toMatch(/^Você tem mais de mil contatos\. O plano custa cento e quarenta e sete reais e noventa centavos por mês\.$/);
+    expect(textoParaFalar("Você tem mais de 1.000 contatos. O plano custa R$ 147,90 por mês.")).toMatch(
+      /^Você tem mais de mil contatos\. O plano custa cento e quarenta e sete reais e noventa centavos por mês\.$/,
+    );
   });
 
   it("milhar com vários grupos e decimais não são confundidos", () => {
-    expect(resumoParaFalar("São 12.500 leads.", AVISO)!.texto).toBe("São doze mil e quinhentos leads.");
-    expect(resumoParaFalar("A taxa é de 1.5 por cento.", AVISO)!.texto).toContain("1.5");
+    expect(textoParaFalar("São 12.500 leads.")).toBe("São doze mil e quinhentos leads.");
+    expect(textoParaFalar("A taxa é de 1.5 por cento.")).toContain("1.5");
   });
 
   it("euros viram extenso, com centavos", () => {
-    const r = resumoParaFalar("O Start custa € 147,90 por mês e o Scale, 347,90 €.", AVISO)!;
-    expect(r.texto).not.toContain("€");
-    expect(r.texto).toMatch(/cento e quarenta e sete euros e noventa centavos/);
-    expect(r.texto).toMatch(/trezentos e quarenta e sete euros e noventa centavos/);
+    const t = textoParaFalar("O Start custa € 147,90 por mês e o Scale, 347,90 €.")!;
+    expect(t).not.toContain("€");
+    expect(t).toMatch(/cento e quarenta e sete euros e noventa centavos/);
+    expect(t).toMatch(/trezentos e quarenta e sete euros e noventa centavos/);
   });
 
   it("não fala código, títulos nem marcadores", () => {
-    const r = resumoParaFalar("## Passo 1\n- Abra o menu\n- Clique em Salvar\n```js\nconsole.log(1)\n```", AVISO)!;
-    expect(r.texto).not.toMatch(/[#`*]|console/);
-    expect(r.texto).toContain("Abra o menu.");
+    const t = textoParaFalar("## Passo 1\n- Abra o menu\n- Clique em Salvar\n```js\nconsole.log(1)\n```")!;
+    expect(t).not.toMatch(/[#`*]|console/);
+    expect(t).toContain("Abra o menu.");
   });
 
-  it("uma primeira frase maior que o limite é cortada na palavra, com o aviso", () => {
-    const longa = `${"palavra ".repeat(120)}fim.`;
-    const r = resumoParaFalar(longa, AVISO)!;
-    expect(r.cortado).toBe(true);
-    expect(r.texto.length).toBeLessThanOrEqual(TETO_ABSOLUTO_DO_TEXTO);
-    expect(r.texto.endsWith(AVISO)).toBe(true);
+  it("só um texto absurdo para no freio, sempre numa frase inteira e sem aviso", () => {
+    const frase = "Frase do teste do freio de segurança da voz.";
+    const t = textoParaFalar(Array.from({ length: 1000 }, () => frase).join(" "))!;
+    expect(t.length).toBeLessThanOrEqual(MAXIMO_DE_CARACTERES_FALADOS);
+    expect(t.endsWith(".")).toBe(true);
+    expect(t).not.toMatch(/tela/);
   });
 
   it("texto vazio ou só de código não gera fala", () => {
-    expect(resumoParaFalar("", AVISO)).toBeNull();
-    expect(resumoParaFalar("```\ncodigo\n```", AVISO)).toBeNull();
+    expect(textoParaFalar("")).toBeNull();
+    expect(textoParaFalar("```\ncodigo\n```")).toBeNull();
+  });
+});
+
+describe("pedacosDaFala", () => {
+  it("texto curto vira um pedaço só", () => {
+    expect(pedacosDaFala("Oi. Tudo bem?")).toEqual(["Oi. Tudo bem?"]);
+  });
+
+  it("texto longo é dividido em fim de frase, cada pedaço cabe no provedor, e juntos são o texto inteiro", () => {
+    const frase = "Esta é uma frase de tamanho razoável para dividir em pedaços.";
+    const texto = Array.from({ length: 200 }, () => frase).join(" ");
+    const pedacos = pedacosDaFala(texto);
+    expect(pedacos.length).toBeGreaterThan(1);
+    for (const p of pedacos) {
+      expect(p.length).toBeLessThanOrEqual(PEDACO_MAXIMO);
+      expect(p.endsWith(".")).toBe(true);
+    }
+    expect(pedacos.join(" ")).toBe(texto);
+  });
+
+  it("uma frase maior que o pedaço é dividida na palavra, sem perder nada", () => {
+    const longa = `${"palavra ".repeat(1200)}fim.`;
+    const pedacos = pedacosDaFala(longa);
+    expect(pedacos.length).toBeGreaterThan(1);
+    for (const p of pedacos) expect(p.length).toBeLessThanOrEqual(PEDACO_MAXIMO);
+    expect(pedacos.join(" ").replace(/\s+/g, " ")).toBe(longa.trim().replace(/\s+/g, " "));
   });
 });
 
@@ -142,5 +169,28 @@ describe("sintetizar", () => {
     expect(await sintetizar(pronta, "b")).toBeNull();
     vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("fetch failed"))));
     expect(await sintetizar(pronta, "c")).toBeNull();
+  });
+});
+
+describe("sintetizarFala", () => {
+  const pronta = { pronta: true as const, chave: "k", modelo: "tts-1" as const, voz: "nova" as const, tetoMensal: 10 };
+
+  it("um áudio por pedaço, em ordem, colados; depois a fala inteira vem do guardado", async () => {
+    let n = 0;
+    const fetchFalso = vi.fn(async () => new Response(new Uint8Array(200).fill(++n), { status: 200 }));
+    vi.stubGlobal("fetch", fetchFalso);
+    const audio = await sintetizarFala(pronta, ["Primeiro pedaço.", "Segundo pedaço."]);
+    expect(fetchFalso).toHaveBeenCalledTimes(2);
+    expect(audio?.length).toBe(400);
+    expect(audio?.[0]).toBe(1);
+    expect(audio?.[399]).toBe(2);
+    expect(falaGuardada(pronta, ["Primeiro pedaço.", "Segundo pedaço."])?.length).toBe(400);
+    expect(falaGuardada(pronta, ["Primeiro pedaço.", "Outro."])).toBeNull();
+  });
+
+  it("se um pedaço falha, a fala inteira é null (o painel cai na voz do navegador)", async () => {
+    let n = 0;
+    vi.stubGlobal("fetch", vi.fn(async () => (++n === 2 ? new Response("{}", { status: 500 }) : new Response(new Uint8Array(200), { status: 200 }))));
+    expect(await sintetizarFala(pronta, ["A.", "B."])).toBeNull();
   });
 });
