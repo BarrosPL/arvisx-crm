@@ -62,6 +62,7 @@ import { descreverFicha, lerFicha } from "@/lib/assistente/ficha";
 import { paraMensagensDoModelo } from "@/lib/assistente/historico";
 import { descreverImplantacao, lerImplantacao } from "@/lib/assistente/implantacao";
 import { montarPromptEmPartes } from "@/lib/assistente/prompt";
+import { descreverHoje, lerFusoDaEmpresa } from "@/lib/assistente/hoje";
 import { provedorDoVix } from "@/lib/assistente/provedor";
 import { abrirConversa, auditarVix, dependenciasReais, gravarMensagem, historicoCurto } from "@/lib/assistente/servidor";
 import { MODOS, RANK_DO_PAPEL, type ContextoDoAssistente, type PapelHumano } from "@/lib/assistente/tipos";
@@ -323,6 +324,8 @@ export async function POST(req: NextRequest): Promise<Response> {
     ficha: await lerFicha(admin, ctx.orgId).then(descreverFicha, () => null),
     respostaEmVoz: corpo.resposta_em_voz === true,
     nomeDoUsuario: user.full_name,
+    // O dia de hoje no fuso da empresa; falha de leitura = fuso padrão, a conversa segue.
+    hoje: descreverHoje(new Date(), await lerFusoDaEmpresa(admin, ctx.orgId).catch(() => null)),
     telaAtual: corpo.tela_atual ?? null,
     sobreATelaAtual: sobreATela(corpo.tela_atual ?? null),
     // O aviso de cartão não é pergunta da pessoa: não leva pista.

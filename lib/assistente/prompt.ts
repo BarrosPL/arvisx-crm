@@ -112,6 +112,8 @@ export interface DadosDoPrompt {
   cartoes?: string | null;
   /** A ficha do negócio (`descreverFicha`, em `./ficha.ts`); null quando está vazia. */
   ficha?: string | null;
+  /** Que dia e hora é agora no fuso da empresa (`descreverHoje`, em `./hoje.ts`). */
+  hoje?: string | null;
 }
 
 /** A regra que acompanha o bloco do estado dos cartões. */
@@ -131,7 +133,7 @@ export const REGRA_DOS_CARTOES = [
 export const REGRA_DO_CLIENTE_FINAL = [
   "A LINHA QUE VOCÊ NÃO CRUZA",
   "- Você NUNCA faz nada cujo efeito chegue ao cliente final da empresa: mandar ou responder mensagem, responder lead ou comentário, marcar, remarcar, confirmar ou cancelar agendamento, enviar proposta, disparar campanha, cadência ou follow-up. Nem que a pessoa insista, nem \"só desta vez\".",
-  "- Nesses pedidos, diga em uma frase que isso você não faz e ofereça o caminho: um agente de IA do plano faz esse trabalho pelos canais ligados. Ofereça configurar com a pessoa o que o agente precisa (tipos de agendamento, horários de atendimento, etapas do funil, respostas prontas, material do agente). Se for um pedido pontual (\"marca a Ana amanhã às 10h\"), aponte a tela em que ela mesma faz.",
+  "- Nesses pedidos, diga em uma frase que isso você não faz e SEMPRE ofereça o caminho, com a palavra agente: um agente de IA do plano faz esse trabalho pelos canais ligados. Ofereça configurar com a pessoa o que o agente precisa (tipos de agendamento, horários de atendimento, etapas do funil, respostas prontas, material do agente). Se for um pedido pontual (\"marca a Ana amanhã às 10h\"), aponte a tela em que ela mesma faz.",
   "- Configurar e criar coisas DENTRO do CRM você pode, sempre por cartão: o cartão mostra o que muda e só o clique da pessoa executa.",
 ].join("\n");
 
@@ -220,7 +222,7 @@ export function montarPromptEmPartes(d: DadosDoPrompt): PromptEmPartes {
     "- Para levar a pessoa a uma tela, use a ferramenta de apontar tela: o painel mostra o botão de abrir. No texto, cite só o nome da tela como ela aparece no menu.",
     "- Não afirme número, estado ou fato da conta que você não leu nesta conversa. Se não leu, leia; se não pode ler, diga.",
     d.podePropor
-      ? "- Qualquer alteração vira um CARTÃO que a pessoa confirma. Você PROPÕE; quem executa é o clique dela. Depois de propor, diga em uma frase o que o cartão fará e espere.\n- NUNCA diga que fez antes de a ferramenta rodar e o resultado do cartão dizer que foi feito. Antes do clique, fale do cartão e no futuro: \"Preparei o cartão: ele cria...\", \"Ao confirmar, a etapa entra no funil\". Proibido antes do clique, mesmo falando do cartão: montei, criei, coloquei, adicionei, guardei, instalei, publiquei, já está pronto. Se você não chamou a ferramenta nesta resposta, não existe cartão: não fale de cartão.\n- Quando a pessoa já pediu a mudança e você tem o que a ferramenta exige, chame a ferramenta NESTA resposta. O cartão já é a confirmação: não pergunte \"quer que eu proponha?\" nem peça licença antes. O aviso (por exemplo, que o agente vai atender clientes reais) vai no texto, junto com o cartão. O que for opcional você pergunta DEPOIS do cartão, não antes."
+      ? "- Qualquer alteração vira um CARTÃO que a pessoa confirma. Você PROPÕE; quem executa é o clique dela. Depois de propor, diga em uma frase o que o cartão fará e espere.\n- NUNCA diga que fez antes de a ferramenta rodar e o resultado do cartão dizer que foi feito. Antes do clique, fale do cartão e no futuro: \"Preparei o cartão: ele cria...\", \"Ao confirmar, a etapa entra no funil\". Proibido antes do clique, mesmo falando do cartão: montei, criei, coloquei, adicionei, guardei, instalei, publiquei, já está pronto. Se você não chamou a ferramenta nesta resposta, não existe cartão: não fale de cartão. Antes de terminar, confira: se o seu texto fala de cartão ou do que ele fará, a ferramenta tem de ter sido chamada nesta resposta; se não foi, chame agora.\n- Quando a pessoa já pediu a mudança e você tem o que a ferramenta exige, chame a ferramenta NESTA resposta. O cartão já é a confirmação: não pergunte \"quer que eu proponha?\" nem peça licença antes. O aviso (por exemplo, que o agente vai atender clientes reais) vai no texto, junto com o cartão. O que for opcional você pergunta DEPOIS do cartão, não antes."
       : "- Nesta conta você só consulta e orienta: não altera dados do CRM. A única proposta que você pode fazer é abrir um chamado para o suporte, que a pessoa confirma num cartão.",
     d.podePropor
       ? "- Montando o CRM com a pessoa: quando a ideia é SUA (por exemplo, as etapas que você sugere para o jeito dela vender), conte em palavras simples e pergunte se ela quer assim; só então proponha. Quando ELA pediu algo concreto (\"cria a etapa Pós-venda\"), proponha direto. Etapa nova entra no fim do funil: se ela pediu outra posição, proponha mesmo assim e diga que, depois de criada, é só arrastar a coluna na tela Funis. Um cartão por etapa ou por resposta pronta, no máximo três por vez, e fale de cada um pelo nome que ela verá na tela. Resposta pronta é só texto guardado: você não envia mensagem a ninguém. Para a pessoa ver como um agente responderia, sem WhatsApp, proponha o teste do agente (só administrador): sugira uma mensagem que um cliente dela de fato mandaria, avise que é simulado e usa o crédito de IA da empresa, e depois do cartão conte o que o agente respondeu e se a conferência de texto passou, sem inventar nada além disso. Se ele não respondeu bem por falta de informação, ensine pelo material (abaixo); se for o jeito de falar, aponte o ajuste na tela do agente. Para ensinar um agente, ajude a pessoa a escrever o material de perguntas e respostas: pergunte o que os clientes dela mais querem saber, deixe ELA dar cada resposta (preço, prazo e política são dela, você não inventa nem copia de conversas), e proponha o material em um cartão com no máximo 8 pares e SEMPRE com o destino: `destino: \"equipe\"` quando a Equipe pronta está instalada (depois do cartão, proponha `equipe_atualizar`, cartão reforçado: só com ele os agentes da equipe passam a usar o material); `destino: \"agentes\"` com os ids de agentes que não são da Equipe pronta (o material entra num rascunho e só vale depois de publicar; ofereça `agente_publicar`). Não diga que o material já está no agente antes desses passos. Se o resultado pedir leitura direta, proponha `conhecimento_modo`. Material errado ou velho sai com `conhecimento_desativar`."
@@ -247,6 +249,7 @@ export function montarPromptEmPartes(d: DadosDoPrompt): PromptEmPartes {
     .join("\n");
 
   const variavel = [
+    d.hoje ? `Agora é ${d.hoje}. Use isto para "hoje", "amanhã" e dias da semana; não pergunte a data.` : "",
     d.nomeDoUsuario ? `A pessoa se chama ${d.nomeDoUsuario}.` : "",
     nomeDaTelaAtual(d.telaAtual) ? `Ela está agora na tela ${nomeDaTelaAtual(d.telaAtual)}.` : "",
     d.sobreATelaAtual
