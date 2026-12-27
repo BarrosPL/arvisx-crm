@@ -105,13 +105,13 @@ function motivoDaRecusa(codigo: string): string {
 const agentePublicar = capacidade({
   nome: "agente_publicar",
   descricao:
-    "Propõe PUBLICAR o rascunho de um agente de IA (`agente_id` vem de crm_list_ai_agents), o mesmo que o botão Publicar da tela do agente faz. ATENÇÃO: publicado, o agente passa a responder CLIENTES REAIS, sozinho, nos canais ligados a ele. Só proponha se a pessoa pedir para publicar; antes, diga isso com clareza e sugira testar (agente_testar). O cartão é reforçado: mostra os canais e a pessoa precisa digitar a palavra confirmar. Só administrador.",
+    "Propõe PUBLICAR o rascunho de um agente de IA (`agente_id` vem de configuracao_agentes), o mesmo que o botão Publicar da tela do agente faz. ATENÇÃO: publicado, o agente passa a responder CLIENTES REAIS, sozinho, nos canais ligados a ele. Só proponha se a pessoa pedir para publicar; antes, diga isso com clareza e sugira testar (agente_testar). O cartão é reforçado: mostra os canais e a pessoa precisa digitar a palavra confirmar. Só administrador.",
   nivel: "sensivel",
   papelMinimo: "admin",
   alcanceNoClienteFinal: "liga_agente",
   rotaDaTela: { caminho: "/api/v1/ai/agents/[id]/publish", metodo: "POST" },
   entrada: z.object({ agente_id: z.string().uuid() }),
-  temInverso: { parcial: "a versão anterior volta pela tela do agente (voltar versão); o Vix não volta versão" },
+  temInverso: { capacidade: "agente_voltar_versao" },
   teste: TESTE_DA_PUBLICACAO,
   origem: { tipo: "tela", handler: "lib/ai/agents/publicar-pela-tela.ts#publicarVersaoDoAgente" },
   preparar: async ({ agente_id }, ctx) => {

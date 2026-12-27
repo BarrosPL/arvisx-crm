@@ -13,19 +13,23 @@ import { useEffect, useState } from "react";
 import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
 import { TrilhaDaImplantacao } from "@/components/assistente/MissaoDoVix";
 import { chaveDoResumoDesligado, gruposDoHistorico, type ConversaDaLista } from "@/components/assistente/PainelDoVix";
 import { escreverFoco, escreverNumero, saudacaoDaHora } from "@/components/assistente/ResumoDoDia";
 import { abrirOVix } from "@/components/assistente/presenca";
 import type { ImplantacaoDoPainel } from "@/components/assistente/contexto";
 import { useT } from "@/hooks/i18n/useT";
+import { CAMPOS_DA_FICHA, ROTULO_DO_CAMPO_DA_FICHA, TAMANHO_MAXIMO_DO_CAMPO, type FichaGravada } from "@/lib/assistente/ficha-campos";
 import type { ResumoDoDia } from "@/lib/assistente/resumo-do-dia";
 import { HEADER_ORG_DA_ABA, orgDaAba } from "@/lib/auth/org-da-aba";
-import { CaretRight, ChatCircleText, ClockCounterClockwise, Plus, Sparkle } from "@/lib/ui/icons";
+import { CaretRight, ChatCircleText, CircleNotch, ClockCounterClockwise, Plus, Sparkle } from "@/lib/ui/icons";
 import { RodapeDoCelular } from "@/components/area/RodapeDoCelular";
 import { cn } from "@/lib/utils";
 
-type Aba = "conversas" | "missao" | "resumo";
+export type Aba = "conversas" | "missao" | "resumo" | "ficha";
 
 function cabecalhos(): Record<string, string> {
   const aba = orgDaAba();
@@ -59,6 +63,7 @@ const ABAS: ReadonlyArray<{ aba: Aba; rotulo: string; href: string }> = [
   { aba: "conversas", rotulo: "Conversas anteriores", href: "/app/ai/vix" },
   { aba: "missao", rotulo: "Implantação", href: "/app/ai/vix?aba=missao" },
   { aba: "resumo", rotulo: "Resumo do dia", href: "/app/ai/vix?aba=resumo" },
+  { aba: "ficha", rotulo: "Ficha do negócio", href: "/app/ai/vix?aba=ficha" },
 ];
 
 export function VixClient({ aba, nome }: { aba: Aba; nome: string | null }) {
@@ -85,7 +90,15 @@ export function VixClient({ aba, nome }: { aba: Aba; nome: string | null }) {
           </Link>
         ))}
       </nav>
-      {aba === "conversas" ? <ConversasAnteriores /> : aba === "missao" ? <Implantacao /> : <Resumo nome={nome} />}
+      {aba === "conversas" ? (
+        <ConversasAnteriores />
+      ) : aba === "missao" ? (
+        <Implantacao />
+      ) : aba === "ficha" ? (
+        <FichaDoNegocio />
+      ) : (
+        <Resumo nome={nome} />
+      )}
     </div>
   );
 }
@@ -321,6 +334,101 @@ function Resumo({ nome }: { nome: string | null }) {
         {t("Mostrar o resumo de manhã")}
         <Switch checked={mostrarDeManha} onCheckedChange={alternar} data-testid="vix-pagina-resumo-manha" />
       </label>
+    </CartaoDoKit>
+  );
+}
+
+/**
+ * A FICHA DO NEGÓCIO (decisão do dono de 25/12/2026): o que o Vix lê em toda
+ * conversa. Qualquer membro vê; só o administrador edita. O Vix também propõe
+ * mudanças por cartão (`ficha_atualizar`).
+ */
+function FichaDoNegocio() {
+  const t = useT();
+  const [dados, setDados] = useState<{ ficha: FichaGravada; pode_editar: boolean } | null | "erro">(null);
+  const [rascunho, setRascunho] = useState<Record<string, string>>({});
+  const [salvando, setSalvando] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    void lerDados<{ ficha: FichaGravada; pode_editar: boolean }>("/api/v1/assistente/ficha").then((d) => {
+      if (!vivo) return;
+      setDados(d ?? "erro");
+      if (d) setRascunho(Object.fromEntries(CAMPOS_DA_FICHA.map(({ campo }) => [campo, d.ficha[campo]])));
+    });
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  if (dados === null) {
+    return (
+      <CartaoDoKit titulo={t("Ficha do negócio")} data-testid="vix-ficha-carregando">
+        <div className="flex flex-col gap-3" aria-busy="true">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-16 w-full" />
+          ))}
+        </div>
+      </CartaoDoKit>
+    );
+  }
+  if (dados === "erro") {
+    return (
+      <CartaoDoKit>
+        <p className="text-sm text-text-subtle">{t("Não consegui carregar a ficha agora. Tente de novo em instantes.")}</p>
+      </CartaoDoKit>
+    );
+  }
+  const mudou = CAMPOS_DA_FICHA.filter(({ campo }) => (rascunho[campo] ?? "").trim() !== dados.ficha[campo].trim());
+  const salvar = async () => {
+    setSalvando(true);
+    const corpo = Object.fromEntries(mudou.map(({ campo }) => [campo, rascunho[campo] ?? ""]));
+    const r = await fetch("/api/v1/assistente/ficha", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...cabecalhos() },
+      body: JSON.stringify(corpo),
+    }).catch(() => null);
+    const lido = r?.ok ? (((await r.json().catch(() => null)) as { data?: { ficha: FichaGravada } } | null)?.data ?? null) : null;
+    setSalvando(false);
+    if (!lido) {
+      toast.error(t("Não foi possível salvar."));
+      return;
+    }
+    setDados({ ficha: lido.ficha, pode_editar: dados.pode_editar });
+    toast.success(t("Ficha salva. O Vix usa a ficha nas próximas conversas."));
+  };
+  return (
+    <CartaoDoKit titulo={t("Ficha do negócio")} data-testid="vix-ficha">
+      <p className="mb-4 text-sm text-text-subtle">
+        {t("O Vix lê esta ficha em toda conversa, para não perguntar de novo o que você já contou. Ele também pode propor mudanças, que só valem quando um administrador confirma.")}
+      </p>
+      <div className="flex flex-col gap-4">
+        {CAMPOS_DA_FICHA.map(({ campo }) => (
+          <label key={campo} className="flex flex-col gap-1.5 text-sm font-semibold text-text">
+            {t(ROTULO_DO_CAMPO_DA_FICHA[campo])}
+            {dados.pode_editar ? (
+              <Textarea
+                value={rascunho[campo] ?? ""}
+                maxLength={TAMANHO_MAXIMO_DO_CAMPO}
+                rows={2}
+                onChange={(e) => setRascunho((r) => ({ ...r, [campo]: e.target.value }))}
+                data-testid={`vix-ficha-${campo}`}
+                className="font-normal"
+              />
+            ) : (
+              <span className="font-normal text-text-subtle">{dados.ficha[campo] || "—"}</span>
+            )}
+          </label>
+        ))}
+      </div>
+      {dados.pode_editar ? (
+        <div className="mt-4 flex justify-end">
+          <Button type="button" onClick={() => void salvar()} disabled={salvando || mudou.length === 0} data-testid="vix-ficha-salvar">
+            {salvando ? <CircleNotch size={16} className="animate-spin" aria-hidden /> : null}
+            {t("Salvar ficha")}
+          </Button>
+        </div>
+      ) : (
+        <p className="mt-4 text-xs text-text-subtle">{t("Só um administrador edita a ficha.")}</p>
+      )}
     </CartaoDoKit>
   );
 }

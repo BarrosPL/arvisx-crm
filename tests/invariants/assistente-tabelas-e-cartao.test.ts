@@ -287,14 +287,20 @@ describe("o uso é registrado sem limite, e é só contagem, tokens e data", () 
              from information_schema.columns where table_schema = 'public' and table_name = 'assistente_usos';`),
     ).toBe(
       [
+        // 9860 (medição do Vix): cartões propostos, custo, nomes das ferramentas e tokens de cache.
+        "cartoes_propostos:integer",
         "conversa_id:uuid",
         "created_at:timestamp with time zone",
+        "custo_usd_cents:numeric",
         "falhou:boolean",
+        "ferramentas:ARRAY",
         "id:uuid",
         "modelo:text",
         "organization_id:uuid",
         "pagador:text",
         "provedor:text",
+        "tokens_cache_escrita:integer",
+        "tokens_cache_leitura:integer",
         "tokens_de_entrada:integer",
         "tokens_de_saida:integer",
         "user_id:uuid",
@@ -302,6 +308,8 @@ describe("o uso é registrado sem limite, e é só contagem, tokens e data", () 
     );
     // As três colunas de texto são rótulos curtos (quem pagou, provedor, modelo), nunca conteúdo.
     expect(sql("select count(*) from public.assistente_usos where length(coalesce(pagador, '') || coalesce(provedor, '') || coalesce(modelo, '')) > 120;")).toBe("0");
+    // `ferramentas` (9860) guarda só NOMES de ferramenta, nunca o que foi lido: cada item é um rótulo curto.
+    expect(sql("select count(*) from public.assistente_usos u, unnest(u.ferramentas) f where length(f) > 80;")).toBe("0");
   });
 
   it("o uso do Vix não entra no orçamento de IA da empresa", () => {

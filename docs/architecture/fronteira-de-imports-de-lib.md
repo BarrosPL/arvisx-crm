@@ -85,6 +85,7 @@ O núcleo conhece o contrato/porta do módulo para chamá-lo quando o módulo es
 | `lib/leads/encerramento.ts` | `financeiro` | o fecho do negócio move a recorrência (`financeiro/recorrencia-do-fecho`) |
 | `lib/lgpd/export-collector.ts` | `hotelaria` | a exportação LGPD inclui a amostra de hotelaria do titular (`hotelaria/amostra-do-titular`, `hotelaria/mapeamento`) |
 | `lib/modulos/desvios-da-entrada.ts` | `ouvidoria` | o roteador de desvios da entrada chama a porta de ouvidoria (`ouvidoria/whatsapp`) |
+| `lib/relatorio-mensal/enviar.ts` | `cobranca` | o relatório mensal ao cliente (ArvisX, migration 9856) vai aos e-mails dos administradores da empresa (`cobranca/emails`) |
 | `lib/schemas/cobranca-plano.ts` | `cobranca` | o schema de plano usa o vocabulário de assinatura (`cobranca/vocabulario`) |
 | `lib/schemas/tenant-creation.ts` | `agencias` | o schema de criação de empresa valida a configuração de agência (`agencias/configuracao`) |
 | `lib/schemas/webhooks.ts` | `hotelaria` | o schema de webhooks aceita os gatilhos de hotelaria (`hotelaria/gatilhos`) |

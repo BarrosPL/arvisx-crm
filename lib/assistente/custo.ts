@@ -123,6 +123,44 @@ export async function freioDoVix(): Promise<FreioDoVix> {
   };
 }
 
+/** O teto de custo por empresa por dia, em centavos de dólar, quando a chave está vazia ou inválida. */
+export const TETO_DIARIO_USD_CENTS_PADRAO = 500;
+const TETO_DIARIO_USD_CENTS_MAXIMO = 999_999;
+
+/**
+ * O TETO DE CUSTO POR EMPRESA POR DIA (decisão do dono de 25/12/2026, junto da
+ * troca para o Sonnet 5.5): `VIX_TETO_DIARIO_USD_CENTS`, da instalação. Não é
+ * limite de plano: protege a NOSSA chave de um uso fora do normal. Valor
+ * inválido ou fora da faixa cai no padrão; não há valor que desligue o teto.
+ */
+export async function tetoDiarioUsdCents(): Promise<number> {
+  const bruto = await valorDaInstalacao("VIX_TETO_DIARIO_USD_CENTS");
+  return inteiroEntre(bruto.valor, 1, TETO_DIARIO_USD_CENTS_MAXIMO, TETO_DIARIO_USD_CENTS_PADRAO);
+}
+
+/** O custo do Vix da empresa no dia corrente (UTC), ou `null` se a leitura falhou. */
+export async function custoDoDia(admin: SupabaseClient, orgId: string): Promise<number | null> {
+  const { data, error } = await admin.rpc("fn_assistente_custo_do_dia", { p_org: orgId });
+  if (error) return null;
+  const n = Number(data ?? 0);
+  return Number.isFinite(n) ? n : null;
+}
+
+export type VereditoDoTeto = { ok: true } | { ok: false; motivo: "teto_do_dia" | "leitura_falhou" };
+
+/**
+ * A empresa ainda pode gastar hoje? Leitura que falha RECUSA (falha fechada):
+ * sem saber quanto já gastou, o Vix não chama um modelo pago pela plataforma.
+ */
+export async function conferirTetoDoDia(admin: SupabaseClient, orgId: string): Promise<VereditoDoTeto> {
+  const [gasto, teto] = await Promise.all([custoDoDia(admin, orgId), tetoDiarioUsdCents()]);
+  if (gasto === null) {
+    logger.warn("vix: custo do dia ilegível — o assistente não chama o modelo", { organization_id: orgId });
+    return { ok: false, motivo: "leitura_falhou" };
+  }
+  return gasto >= teto ? { ok: false, motivo: "teto_do_dia" } : { ok: true };
+}
+
 export interface ConfigDoVix extends FreioDoVix {
   /** Por qual porta a organização tem o assistente. */
   origem: "marca" | "assinatura_ativa";
@@ -194,14 +232,33 @@ export interface UsoDeUmaResposta {
   modelo: string;
   tokensDeEntrada: number;
   tokensDeSaida: number;
+  /** Tokens de entrada lidos do cache (já incluídos em `tokensDeEntrada`). Migration 9860. */
+  tokensCacheLeitura?: number;
+  /** Tokens de entrada gravados no cache (já incluídos em `tokensDeEntrada`). Migration 9860. */
+  tokensCacheEscrita?: number;
+  /** Os NOMES das ferramentas chamadas no turno, com repetição. Nunca o que foi lido. */
+  ferramentas?: readonly string[];
+  /** Quantos cartões o turno propôs. */
+  cartoesPropostos?: number;
   falhou: boolean;
-  /** Centavos de dólar. Assinatura: zero (mensalidade fixa). */
-  custoUsdCents: number;
+  /** Centavos de dólar. Assinatura: zero (mensalidade fixa). `null` = desconhecido. */
+  custoUsdCents: number | null;
   /** Quem pagou. A origem gravada em `llm_calls` sai daqui, por `ORIGEM_DA_CHAVE_DO_VIX`. */
   pagador: PagadorLigado;
 }
 
 const inteiro = (n: number) => Math.max(0, Math.round(Number.isFinite(n) ? n : 0));
+
+/** Custo com 4 casas (a coluna é numeric(12,4)); não finito ou negativo vira desconhecido. */
+export function custoGravavel(c: number | null): number | null {
+  if (c === null || !Number.isFinite(c) || c < 0) return null;
+  return Math.round(c * 10_000) / 10_000;
+}
+
+/** Só nomes de ferramenta (letras minúsculas, dígitos e `_`), no máximo 64 por turno. */
+export function ferramentasGravaveis(nomes: readonly string[]): string[] {
+  return nomes.filter((n) => /^[a-z0-9_]{1,64}$/.test(n)).slice(0, 64);
+}
 
 /**
  * A linha de `llm_calls` do assistente, como será gravada quando o segundo
@@ -242,6 +299,11 @@ export async function concluirUso(
         modelo: u.modelo,
         tokens_de_entrada: inteiro(u.tokensDeEntrada),
         tokens_de_saida: inteiro(u.tokensDeSaida),
+        tokens_cache_leitura: inteiro(u.tokensCacheLeitura ?? 0),
+        tokens_cache_escrita: inteiro(u.tokensCacheEscrita ?? 0),
+        custo_usd_cents: custoGravavel(u.custoUsdCents),
+        ferramentas: ferramentasGravaveis(u.ferramentas ?? []),
+        cartoes_propostos: inteiro(u.cartoesPropostos ?? 0),
         falhou: u.falhou,
       })
       .eq("id", u.usoId)

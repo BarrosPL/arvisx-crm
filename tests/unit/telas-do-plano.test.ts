@@ -59,12 +59,15 @@ describe("o que cada plano libera", () => {
     );
   });
 
-  it("Essencial (simplificada) = o preset simplificada + as portas essenciais + a página do Vix, e nada de IA", () => {
+  it("Essencial (simplificada) = o preset simplificada + as portas essenciais + as telas livres (Vix, Feegow, Loja Integrada, Yampi), e nada de IA", () => {
     const lista = destinosDoPlano(ESSENCIAL)!;
     for (const h of DESTINOS_DA_SIMPLIFICADA) expect(lista).toContain(h);
     for (const h of PORTAS_ESSENCIAIS) expect(lista).toContain(h);
-    // Decisão do dono (22/12/2026): a porta do Vix vale em todo plano, sem marcar em /admin/cobranca.
-    expect(lista.filter((h) => !DESTINOS_DA_SIMPLIFICADA.includes(h) && !(PORTAS_ESSENCIAIS as readonly string[]).includes(h))).toEqual(["/app/ai/vix"]);
+    // Decisões do dono: a porta do Vix (22/12/2026) e as integrações Feegow, Loja Integrada e Yampi
+    // (27/12/2026, atrás do módulo opcional de cada uma) valem em todo plano, sem marcar em /admin/cobranca.
+    expect(
+      lista.filter((h) => !DESTINOS_DA_SIMPLIFICADA.includes(h) && !(PORTAS_ESSENCIAIS as readonly string[]).includes(h)).sort(),
+    ).toEqual(["/app/ai/vix", "/app/integrations/feegow", "/app/integrations/loja-integrada", "/app/integrations/yampi"]);
     // ...e ela NÃO conta como "o plano tem IA": o motor lê esta pergunta.
     expect(planoIncluiGrupo(ESSENCIAL, "ia")).toBe(false);
     expect(planoIncluiIaParaOMotor(ESSENCIAL)).toBe(false);
