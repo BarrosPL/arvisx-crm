@@ -131,6 +131,7 @@ e foram declaradas no merge do DeskcommCRM 1.160.1 (26/12/2026).
 | `lib/ai/equipe-pronta/gatilhos/proposta-aprovada.ts` | `propostas` | o gatilho da Equipe pronta envia a proposta aprovada (`propostas/enviar-proposta`, `envio-pelo-agente`, `data-no-fuso`) |
 | `lib/ai/equipe-pronta/gatilhos/travas.ts` | `cobranca` | a trava da Equipe pronta confere o plano (`cobranca/equipe-pronta-no-plano`) |
 | `lib/api/auth-dual.ts` | `cobranca` | a autenticação recusa rota fora do plano (`cobranca/trava-do-plano`) |
+| `lib/assistente/capacidades/cartoes-reforcados.ts` | `hotelaria` | o cartão reforçado do Vix confere a configuração do gatilho de estadia (`hotelaria/gatilhos`); veio do #117 (Vix ficha do negócio) e virou relação vigiada quando a hotelaria passou a módulo opcional no 1.160 |
 | `lib/assistente/capacidades/proprias.ts` | `cobranca` | o Assistente esconde tela fora do plano (`cobranca/trava-do-plano`) |
 | `lib/assistente/servidor.ts` | `cobranca` | o Assistente recusa pedido fora do plano (`cobranca/trava-do-plano`) |
 | `lib/auth/require-role.ts` | `cobranca` | a guarda de papel recusa rota fora do plano (`cobranca/trava-do-plano`) |

@@ -83,7 +83,7 @@ type Excecao = `${string} -> ${string}`;
 
 /**
  * O congelamento das violações de 17/12/2026 no head base (013ff7f576).
- * ArvisX: mais 23 relações do próprio ArvisX (trava do plano em `cobranca`, Equipe de IA pronta,
+ * ArvisX: mais 24 relações do próprio ArvisX (trava do plano em `cobranca`, Equipe de IA pronta,
  * tools de proposta e de financeiro), declaradas na seção "ArvisX" da doc em 26/12/2026.
  * Os motivos de cada linha estão em `docs/architecture/fronteira-de-imports-de-lib.md`.
  * Ao limpar um arquivo (mover o utilitário para o núcleo, trocar o import), APAGUE a linha:
@@ -100,6 +100,7 @@ const EXCECOES: readonly Excecao[] = [
   "lib/ai/equipe-pronta/gatilhos/proposta-aprovada.ts -> propostas",
   "lib/ai/equipe-pronta/gatilhos/travas.ts -> cobranca",
   "lib/api/auth-dual.ts -> cobranca",
+  "lib/assistente/capacidades/cartoes-reforcados.ts -> hotelaria",
   "lib/assistente/capacidades/proprias.ts -> cobranca",
   "lib/assistente/servidor.ts -> cobranca",
   "lib/auth/provision.ts -> cobranca",
