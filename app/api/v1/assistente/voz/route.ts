@@ -26,10 +26,11 @@ import { checkRateLimit } from "@/lib/ai/dispatcher/rate-limit";
 import { comIdDaRequisicao, fail } from "@/lib/api/wrappers";
 import { estadoDoVix } from "@/lib/assistente/disponibilidade";
 import {
-  audioGuardado,
   configuracaoDaVoz,
-  resumoParaFalar,
-  sintetizar,
+  falaGuardada,
+  pedacosDaFala,
+  sintetizarFala,
+  textoParaFalar,
 } from "@/lib/assistente/voz/sintese";
 import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
@@ -73,7 +74,6 @@ export async function POST(req: NextRequest): Promise<Response> {
   const porPessoa = await checkRateLimit(`vix:voz:u:${user.id}`, FALAS_POR_MINUTO, 60);
   if (!porPessoa.allowed) return fail("rate_limited", "muitas falas", 429, { requestId });
 
-  const aviso = t("O resto está na tela.");
   let texto: string | null = null;
   if ("saudacao" in pedido) {
     texto = [
@@ -92,7 +92,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       .maybeSingle();
     const corpo = (data as { corpo: string | null } | null)?.corpo ?? null;
     if (corpo === null) return fail("not_found", "não encontrada", 404, { requestId });
-    texto = resumoParaFalar(corpo, aviso)?.texto ?? null;
+    texto = textoParaFalar(corpo);
   }
   if (texto === null || texto === "") return comIdDaRequisicao(new Response(null, { status: 204 }), requestId);
 
@@ -108,7 +108,8 @@ export async function POST(req: NextRequest): Promise<Response> {
       },
     });
 
-  const guardado = audioGuardado(voz, texto);
+  const pedacos = pedacosDaFala(texto);
+  const guardado = falaGuardada(voz, pedacos);
   if (guardado) return respostaDeAudio(guardado, "guardado");
 
   // O teto da instalação: cada fala paga é contada UMA vez, na janela de 30 dias.
@@ -118,12 +119,13 @@ export async function POST(req: NextRequest): Promise<Response> {
     return fail("voz_teto_atingido", "indisponível", 429, { requestId });
   }
 
-  const audio = await sintetizar(voz, texto);
+  const audio = await sintetizarFala(voz, pedacos);
   if (!audio) return fail("voz_falhou", "indisponível", 502, { requestId });
   logger.info("vix: voz — fala gerada", {
     requestId,
     organizationId: org.orgId,
     caracteres: texto.length,
+    pedacos: pedacos.length,
     modelo: voz.modelo,
     contagem: teto.count,
   });

@@ -47,6 +47,17 @@ vi.mock("@/lib/assistente/voz/sintese", async (original) => ({
   configuracaoDaVoz: () => sintese.config,
   audioGuardado: () => sintese.guardado,
   sintetizar: sintese.sintetizar,
+  // A rota fala a resposta inteira em pedaços: cada pedaço passa pelo mesmo `sintetizar` simulado.
+  falaGuardada: () => sintese.guardado,
+  sintetizarFala: async (c: unknown, pedacos: readonly string[]) => {
+    const audios: Buffer[] = [];
+    for (const p of pedacos) {
+      const a = await sintese.sintetizar(c, p);
+      if (!a) return null;
+      audios.push(a);
+    }
+    return Buffer.concat(audios);
+  },
 }));
 
 import { POST } from "@/app/api/v1/assistente/voz/route";
