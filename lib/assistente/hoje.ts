@@ -8,6 +8,9 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { tagDeIdioma } from "@/lib/i18n/datas";
+import { IDIOMA_PADRAO, type Idioma } from "@/lib/i18n/idiomas";
+
 const FUSO_PADRAO = "America/Sao_Paulo";
 
 /** O fuso da empresa (`organizations.timezone`). Falha vira rejeição: quem chama decide (a rota cai no padrão). */
@@ -21,19 +24,24 @@ export async function lerFusoDaEmpresa(db: SupabaseClient, orgId: string): Promi
 function fusoValido(fuso: string | null | undefined): string {
   if (!fuso) return FUSO_PADRAO;
   try {
-    new Intl.DateTimeFormat("pt-BR", { timeZone: fuso });
+    // Só valida o fuso: o idioma aqui não muda nada.
+    new Intl.DateTimeFormat(undefined, { timeZone: fuso });
     return fuso;
   } catch {
     return FUSO_PADRAO;
   }
 }
 
-/** Ex.: "sábado, 27/12/2026, 10:00 (fuso America/Sao_Paulo); amanhã é domingo, 28/12/2026". */
-export function descreverHoje(agora: Date, fuso: string | null | undefined): string {
+/**
+ * Ex.: "sábado, 27/12/2026, 10:00 (fuso America/Sao_Paulo); amanhã é domingo, 28/12/2026".
+ * A data sai no idioma de quem conversa com o Vix (`tagDeIdioma`), como o resto da interface.
+ */
+export function descreverHoje(agora: Date, fuso: string | null | undefined, idioma: Idioma = IDIOMA_PADRAO): string {
   const timeZone = fusoValido(fuso);
+  const tag = tagDeIdioma(idioma);
   const dia = (d: Date) =>
-    new Intl.DateTimeFormat("pt-BR", { timeZone, weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }).format(d);
-  const hora = new Intl.DateTimeFormat("pt-BR", { timeZone, hour: "2-digit", minute: "2-digit", hour12: false }).format(agora);
+    new Intl.DateTimeFormat(tag, { timeZone, weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }).format(d);
+  const hora = new Intl.DateTimeFormat(tag, { timeZone, hour: "2-digit", minute: "2-digit", hour12: false }).format(agora);
   const amanha = new Date(agora.getTime() + 24 * 60 * 60 * 1000);
   return `${dia(agora)}, ${hora} (fuso ${timeZone}); amanhã é ${dia(amanha)}`;
 }

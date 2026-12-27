@@ -325,7 +325,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     respostaEmVoz: corpo.resposta_em_voz === true,
     nomeDoUsuario: user.full_name,
     // O dia de hoje no fuso da empresa; falha de leitura = fuso padrão, a conversa segue.
-    hoje: descreverHoje(new Date(), await lerFusoDaEmpresa(admin, ctx.orgId).catch(() => null)),
+    hoje: descreverHoje(new Date(), await lerFusoDaEmpresa(admin, ctx.orgId).catch(() => null), user.idioma),
     telaAtual: corpo.tela_atual ?? null,
     sobreATelaAtual: sobreATela(corpo.tela_atual ?? null),
     // O aviso de cartão não é pergunta da pessoa: não leva pista.

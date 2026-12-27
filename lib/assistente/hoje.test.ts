@@ -13,6 +13,10 @@ describe("descreverHoje", () => {
     expect(descreverHoje(new Date("2026-12-28T01:30:00Z"), "America/Sao_Paulo")).toMatch(/^domingo, 27\/12\/2026, 22:30/);
   });
 
+  it("a data segue o idioma de quem conversa", () => {
+    expect(descreverHoje(agora, "Europe/Lisbon", "es")).toMatch(/^domingo, 27\/12\/2026, 12:00 .*lunes, 28\/12\/2026$/);
+  });
+
   it.each([[null], [""], ["Marte/Olympus"]])("fuso ausente ou inválido (%s): vale America/Sao_Paulo", (fuso) => {
     expect(descreverHoje(agora, fuso)).toContain("(fuso America/Sao_Paulo)");
   });
