@@ -9,9 +9,12 @@
  *
  * ## Custo
  *
- * `tts-1` cobra por caractere (US$ 15 por milhão). O Vix NÃO lê a resposta inteira: lê as
- * primeiras frases, até `MAXIMO_DE_CARACTERES_FALADOS`, e avisa que "o resto está na tela". Por
- * isso cada fala custa no máximo ~US$ 0,0063. O teto mensal de falas fica na rota.
+ * `tts-1` cobra por caractere (US$ 15 por milhão). O Vix lê a resposta INTEIRA, sem cortar no meio
+ * nem mandar "o resto para a tela" (pedido do Lucas, 27/12/2026). O provedor aceita até 4.096
+ * caracteres por chamada; a resposta é dividida em pedaços de frases inteiras
+ * (`PEDACO_MAXIMO`) e os áudios saem colados, em ordem. Uma resposta típica do Vix (~1.500
+ * caracteres) custa ~US$ 0,02. O teto mensal de falas fica na rota; `MAXIMO_DE_CARACTERES_FALADOS`
+ * só segura um texto absurdo (nunca corta no meio de uma frase).
  *
  * ## Falha
  *
@@ -31,12 +34,12 @@ export type VozDaOpenai = (typeof VOZES_DA_OPENAI)[number];
 
 export const MODELO_PADRAO: ModeloDeVoz = "tts-1";
 export const VOZ_PADRAO: VozDaOpenai = "nova";
-/** Quantas falas por mês, na instalação inteira. 1500 × 420 caracteres ≈ 630 mil ≈ US$ 9,45 no `tts-1`. */
+/** Quantas falas por mês, na instalação inteira. 1500 × ~1.500 caracteres ≈ 2,25 milhões ≈ US$ 34 no `tts-1`. */
 export const TETO_MENSAL_PADRAO = 1500;
-/** O que o Vix fala de uma resposta (sem o aviso do fim). */
-export const MAXIMO_DE_CARACTERES_FALADOS = 380;
-/** Teto absoluto do texto enviado ao provedor, aviso do fim incluído. */
-export const TETO_ABSOLUTO_DO_TEXTO = 420;
+/** Freio de segurança da fala inteira: acima disto o Vix para na última frase inteira que cabe. */
+export const MAXIMO_DE_CARACTERES_FALADOS = 12_000;
+/** O maior pedaço mandado ao provedor numa chamada (o limite dele é 4.096). */
+export const PEDACO_MAXIMO = 4_000;
 
 const TEMPO_MAXIMO_DO_PROVEDOR_MS = 20_000;
 const ENDERECO = "https://api.openai.com/v1/audio/speech";
@@ -118,36 +121,60 @@ function cortarNaPalavra(texto: string, maximo: number): string {
   return (espaco > 0 ? cortado.slice(0, espaco) : cortado).replace(/[,;:\s]+$/, "").trim();
 }
 
-export interface ResumoFalado {
-  texto: string;
-  /** `true` quando a resposta tinha mais do que o Vix falou. */
-  cortado: boolean;
-}
-
 /**
- * O resumo falado de uma resposta: as primeiras FRASES inteiras até o limite (`1.000` e `R$ 1,50`
- * não quebram a frase), e, se sobrou resposta, o aviso de que o resto está na tela.
- * Pura: sem rede nem banco. `avisoDoFim` já vem traduzido.
+ * O texto que o Vix fala de uma resposta: a resposta INTEIRA, limpa para a voz (sem código,
+ * títulos e marcadores; `1.000`, `R$ 1,50` e euros por extenso). `null` quando não sobra nada para
+ * falar. Só um texto acima de `maximo` para na última frase inteira que cabe, sem aviso.
+ * Pura: sem rede nem banco.
  */
-export function resumoParaFalar(corpo: string, avisoDoFim: string, maximo = MAXIMO_DE_CARACTERES_FALADOS): ResumoFalado | null {
+export function textoParaFalar(corpo: string, maximo = MAXIMO_DE_CARACTERES_FALADOS): string | null {
   const limpo = emFrases(milhares(euros(textoFalavel(semMarcacao(corpo), Number.POSITIVE_INFINITY))));
   if (limpo === "") return null;
-  // Fim de frase = pontuação + espaço + começo de outra frase. "1.000" e "R$ 1,50" não têm espaço depois do ponto.
-  const frases = limpo.split(/(?<=[.!?…])\s+(?=[\p{Lu}\d"«¿¡(])/u).filter(Boolean);
+  if (limpo.length <= maximo) return limpo;
   let falado = "";
-  let usadas = 0;
-  for (const f of frases) {
+  for (const f of emFrasesSeparadas(limpo)) {
     const proximo = falado === "" ? f : `${falado} ${f}`;
     if (proximo.length > maximo) break;
     falado = proximo;
-    usadas++;
   }
-  if (usadas === 0) {
-    // A primeira frase sozinha já passa do limite: fala o começo dela e manda para a tela.
-    return { texto: `${cortarNaPalavra(frases[0]!, maximo - avisoDoFim.length - 2)}. ${avisoDoFim}`.slice(0, TETO_ABSOLUTO_DO_TEXTO), cortado: true };
+  return falado === "" ? cortarNaPalavra(limpo, maximo) : falado;
+}
+
+/** Fim de frase = pontuação + espaço + começo de outra frase. "1.000" e "R$ 1,50" não têm espaço depois do ponto. */
+function emFrasesSeparadas(texto: string): string[] {
+  return texto.split(/(?<=[.!?…])\s+(?=[\p{Lu}\d"«¿¡(])/u).filter(Boolean);
+}
+
+/**
+ * Divide o texto falado em pedaços de até `maximo` caracteres, sempre em fim de frase. Uma frase
+ * sozinha maior que o pedaço é dividida na palavra. Juntos, os pedaços são o texto inteiro.
+ */
+export function pedacosDaFala(texto: string, maximo = PEDACO_MAXIMO): string[] {
+  const pedacos: string[] = [];
+  let atual = "";
+  const fechar = () => {
+    if (atual !== "") pedacos.push(atual);
+    atual = "";
+  };
+  for (const frase of emFrasesSeparadas(texto)) {
+    let resto = frase;
+    while (resto.length > maximo) {
+      fechar();
+      const parte = cortarNaPalavra(resto, maximo);
+      pedacos.push(parte);
+      resto = resto.slice(parte.length).trim();
+    }
+    if (resto === "") continue;
+    const proximo = atual === "" ? resto : `${atual} ${resto}`;
+    if (proximo.length > maximo) {
+      fechar();
+      atual = resto;
+    } else {
+      atual = proximo;
+    }
   }
-  if (usadas === frases.length) return { texto: falado, cortado: false };
-  return { texto: `${falado} ${avisoDoFim}`.slice(0, TETO_ABSOLUTO_DO_TEXTO), cortado: true };
+  fechar();
+  return pedacos;
 }
 
 // ─────────────────────────── o áudio ───────────────────────────
@@ -201,4 +228,30 @@ export async function sintetizar(c: Extract<ConfiguracaoDaVoz, { pronta: true }>
     logger.warn("vix: voz — falha de rede", { motivo: erro instanceof Error ? erro.name : "desconhecido" });
     return null;
   }
+}
+
+/** Todos os pedaços já estão guardados? Então a fala inteira sai sem nova cobrança. */
+export function falaGuardada(c: Extract<ConfiguracaoDaVoz, { pronta: true }>, pedacos: readonly string[]): Buffer | null {
+  const audios: Buffer[] = [];
+  for (const p of pedacos) {
+    const a = audioGuardado(c, p);
+    if (!a) return null;
+    audios.push(a);
+  }
+  return audios.length === 0 ? null : Buffer.concat(audios);
+}
+
+/**
+ * A fala INTEIRA: um áudio por pedaço, em ordem, colados num mp3 só (quadros mp3 concatenados
+ * tocam em sequência). Se um pedaço falhar, `null`, e o painel cai na voz do navegador, que também
+ * lê a resposta inteira.
+ */
+export async function sintetizarFala(c: Extract<ConfiguracaoDaVoz, { pronta: true }>, pedacos: readonly string[]): Promise<Buffer | null> {
+  const audios: Buffer[] = [];
+  for (const p of pedacos) {
+    const a = audioGuardado(c, p) ?? (await sintetizar(c, p));
+    if (!a) return null;
+    audios.push(a);
+  }
+  return audios.length === 0 ? null : Buffer.concat(audios);
 }
