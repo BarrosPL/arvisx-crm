@@ -39,7 +39,7 @@ const entradaDaEtapa = z.object({
 const etapaCriar = capacidade({
   nome: "etapa_criar",
   descricao:
-    "Propõe criar UMA etapa nova no fim de um funil (`funil_id` vem de `crm_list_pipelines`). O nome é o que aparece no topo da coluna do quadro. `duracao_horas` é opcional: quanto tempo um negócio pode ficar parado ali antes de aparecer como esfriando. Nada é criado até o usuário confirmar no cartão. Para várias etapas, proponha um cartão por etapa.",
+    "Propõe criar UMA etapa nova no fim de um funil (`funil_id` vem de `crm_list_pipelines`). O nome é o que aparece no topo da coluna do quadro. `duracao_horas` é opcional: quanto tempo um negócio pode ficar parado ali antes de aparecer como esfriando. Nada é criado até o usuário confirmar no cartão. Para várias etapas, proponha um cartão por etapa. Se a pessoa pediu outra posição (\"depois de Fechado\"), proponha mesmo assim e diga que depois é só arrastar a coluna na tela Funis.",
   nivel: "escrever",
   papelMinimo: "manager",
   rotaDaTela: { caminho: "/api/v1/pipelines", metodo: "POST" },
