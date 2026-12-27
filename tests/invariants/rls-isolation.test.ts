@@ -718,6 +718,12 @@ beforeAll(() => {
           insert into public.assistente_usos (organization_id, pagador) values (v_org, 'rls-invariant');
         end if;
 
+        -- migration 9861 -- a ficha do negocio do Vix: UMA linha por organizacao
+        -- (PK = organization_id). Leitura por qualquer membro da empresa; a
+        -- sessao so tem select (a escrita e do servidor).
+        insert into public.assistente_fichas (organization_id, o_que_vende)
+          values (v_org, 'rls invariant') on conflict (organization_id) do nothing;
+
         -- migration 9312 (#3509, degrau 1) -- o recebimento do cliente final
         -- registrado na conversa. A semente usa v_conv (a policy de leitura confere
         -- o par conversa/organizacao) e o estado 'pendente', unico que nao exige
@@ -1022,6 +1028,9 @@ export const TABLES = [
   "assistente_estado_da_empresa",
   "assistente_progresso",
   "assistente_usos",
+  // migration 9861 — a ficha do negócio do Vix (uma linha por organização).
+  // Leitura por qualquer membro da empresa; a sessão não escreve.
+  "assistente_fichas",
   // migration 9449 (#5087) — a venda registrada no negócio ou no contato: valor,
   // dia, tags e observação (texto livre sobre o cliente). Vazar entrega ao
   // vizinho quanto e quando a outra empresa vendeu. Leitura org-scoped sem gate

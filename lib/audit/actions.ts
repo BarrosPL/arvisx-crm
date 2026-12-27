@@ -1905,6 +1905,8 @@ export const AUDIT_ACTIONS = [
   "assistente.segredo_bloqueado",
   "assistente.chamado_aberto",
   "assistente.configuracao_alterada",
+  // A ficha do negócio do Vix mudou (rota da tela IA › Vix ou cartão ficha_atualizar). Só os NOMES dos campos.
+  "assistente.ficha_alterada",
   "assistente.chamado_visto",
   "assistente.chamado_resolvido",
   // O usuário avaliou uma resposta do Vix (boa/ruim, com um motivo de uma lista fixa). Nunca leva texto.

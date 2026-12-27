@@ -42,16 +42,26 @@ export const PAGINAS_LIVRES: Readonly<Record<string, string>> = {
   "/app": "início: só redireciona para a primeira tela que a pessoa vê",
   "/app/fora-do-plano": "a própria tela de 'isso não está no seu plano'",
   "/app/settings/atualizacao": "do dono do servidor (platform admin), não da empresa; tem gate próprio",
+  "/app/settings/recados":
+    "recados do upstream: do dono do servidor, não da empresa; tem gate próprio (podeVerRecados) e no nosso deploy o canal fica desligado (RECADOS_GERAL)",
   "/app/settings/canal-oficial": "rota antiga: só redireciona para Conexões, que o plano decide",
   "/app/settings/templates": "rota antiga: só redireciona para Conexões, que o plano decide",
   "/app/ai/vix": "a página do Vix: quem decide se o assistente vale para a empresa é a trava dele (estadoDoVix), como no 'Perguntar ao Vix' do menu",
   "/app/mais": "tela 'Mais' do celular: só lista as portas do menu, cada uma com a trava da própria tela",
+  "/app/integrations/feegow":
+    "integração Feegow: entra em todo plano (decisão do dono, 27/12/2026); quem decide é o módulo opcional `feegow`, desligado por padrão",
+  "/app/integrations/loja-integrada":
+    "integração Loja Integrada: entra em todo plano (decisão do dono, 27/12/2026); quem decide é o módulo opcional `loja_integrada`, desligado por padrão",
+  "/app/integrations/yampi":
+    "integração Yampi: entra em todo plano (decisão do dono, 27/12/2026); quem decide é o módulo opcional `yampi`, desligado por padrão",
 };
 
 /**
- * As telas do CATÁLOGO que também são livres (hoje só a página do Vix): o plano
- * não decide, então elas entram em todo plano (`destinosDoPlano`) e não aparecem
- * para marcar no editor de planos em /admin/cobranca. Decisão do dono, 22/12/2026.
+ * As telas do CATÁLOGO que também são livres (a página do Vix e as integrações
+ * Feegow, Loja Integrada e Yampi): o plano não decide, então elas entram em todo
+ * plano (`destinosDoPlano`) e não aparecem para marcar no editor de planos em
+ * /admin/cobranca. Decisões do dono: Vix em 22/12/2026; as três integrações em
+ * 27/12/2026 (continuam atrás do módulo opcional de cada uma, desligado por padrão).
  */
 export const TELAS_LIVRES_DO_CATALOGO: readonly NavDestinationId[] = NAV_CATALOG.map((d) => d.href).filter(
   (h) => h in PAGINAS_LIVRES,

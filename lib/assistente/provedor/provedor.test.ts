@@ -132,16 +132,34 @@ describe("chave_plataforma", () => {
     config.VIX_PAGADOR = "chave_plataforma";
   });
 
-  it("pronta: modelo pequeno fixo pela chave de plataforma, com origem própria (controle positivo)", async () => {
+  it("pronta: Sonnet 5.5 por padrão pela chave de plataforma, esforço baixo, com origem própria (controle positivo)", async () => {
     const p = await provedorDoVix();
     expect(p).toMatchObject({
       disponivel: true,
       pagador: "chave_plataforma",
       provedor: "anthropic",
-      modelo: "claude-haiku-5-5",
+      modelo: "claude-sonnet-5-5",
+      opcoesDoProvedor: { anthropic: { effort: "low" } },
     });
     expect(chaveDePlataforma).toHaveBeenCalledWith("anthropic");
+    expect(buildModel).toHaveBeenCalledWith("anthropic", CHAVE_FALSA, "claude-sonnet-5-5");
+  });
+
+  it("VIX_MODELO volta ao Haiku sem deploy (decisão do dono de 25/12/2026)", async () => {
+    config.VIX_MODELO = " claude-haiku-5-5 ";
+    config.VIX_ESFORCO = "medium";
+    const p = await provedorDoVix();
+    expect(p).toMatchObject({ modelo: "claude-haiku-5-5", opcoesDoProvedor: { anthropic: { effort: "medium" } } });
     expect(buildModel).toHaveBeenCalledWith("anthropic", CHAVE_FALSA, "claude-haiku-5-5");
+    if (!p.disponivel) throw new Error("devia estar disponível");
+    expect(p.margemDeRaciocinio).toBe(2048);
+  });
+
+  it.each([["claude-opus-5-5"], ["gpt-5"], [""]])("modelo fora da lista (%s): vale o padrão, nunca um modelo arbitrário", async (valor) => {
+    config.VIX_MODELO = valor;
+    config.VIX_ESFORCO = "max";
+    const p = await provedorDoVix();
+    expect(p).toMatchObject({ modelo: "claude-sonnet-5-5", opcoesDoProvedor: { anthropic: { effort: "low" } } });
   });
 
   it("não toca o Hermes", async () => {

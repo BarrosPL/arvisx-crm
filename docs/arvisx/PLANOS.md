@@ -37,6 +37,10 @@ nem texto de plano escrito. A exceção é a oferta fixa da página
 - A página do Vix vale em todo plano e não aparece no seletor de telas (decisão do
   dono em 22/12/2026: o cartão dele aparece no hub de IA de todo plano; quem decide
   se o assistente vale é a trava do Vix, e ele não liga o motor de IA).
+- As integrações Feegow, Loja Integrada e Yampi (vindas do Deskcomm 1.146+) valem
+  em todo plano e não aparecem no seletor de telas (decisão do dono em 27/12/2026).
+  Quem decide se aparecem é o módulo opcional de cada uma, que nasce desligado:
+  qualquer plano pode ligar.
 - Nenhum plano marca "Inclui os agentes de IA feitos sob medida": os Agentes
   Arvisx são contratados fora do plano.
 - Sem garantia de reembolso: a página não anuncia garantia (decisão do dono em

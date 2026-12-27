@@ -55,7 +55,11 @@ export const STANDARD_A_MAIS = [
   "/app/settings/relatorio-mensal", // Organização › Envio do relatório mensal (configura a tela acima)
 ] as const;
 
-/** PREMIUM — mais 45: vender, prospectar, medir, integrar e IA avançada (total 87). */
+/**
+ * PREMIUM — mais 45: vender, prospectar, medir, integrar e IA avançada (total 87).
+ * Feegow, Loja Integrada e Yampi (1.146+) não estão aqui: valem em todo plano
+ * (telas livres do catálogo, decisão do dono de 27/12/2026), atrás do módulo opcional.
+ */
 export const PREMIUM_A_MAIS = [
   // Vender
   "/app/proposals", // CRM › Propostas
@@ -98,9 +102,6 @@ export const PREMIUM_A_MAIS = [
   "/app/webhooks", // Canais › Webhooks
   "/app/integrations/nuvemshop", // Canais › Nuvemshop
   "/app/integrations/amigo", // CRM › Amigo (integração com o sistema de clínicas)
-  "/app/integrations/feegow", // CRM › Feegow (integração com o sistema de clínicas, veio na 1.146+)
-  "/app/integrations/loja-integrada", // Canais › Loja Integrada (e-commerce, veio na 1.146+)
-  "/app/integrations/yampi", // Canais › Yampi (e-commerce, veio na 1.146+)
   "/app/hotelaria", // CRM › Hotelaria (módulo de hotéis, veio na 1.145)
   "/app/hotelaria/hoteis", // CRM › Hotéis (módulo de hotéis, veio na 1.145)
   "/app/settings/hotelaria", // Organização › Configurar hotelaria (veio na 1.145)

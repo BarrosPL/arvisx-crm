@@ -50,7 +50,7 @@ em poucas semanas. A regra abaixo resolve cada colisão na hora da sincronizaç�
 | `20261224160000_9804_contato_pessoal_da_pessoa_do_cadastro.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261224160000_9872_contato_pessoal_da_pessoa_do_cadastro.sql` | o número colide com uma migration nossa da faixa 9802-9809 |
 | `20261224170000_9805_proposta_segue_o_negocio.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261224170000_9873_proposta_segue_o_negocio.sql` | o número colide com uma migration nossa da faixa 9802-9809 |
 | `20261224163500_9806_contagens_do_inbox_sem_jit.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261224163500_9874_contagens_do_inbox_sem_jit.sql` | o número colide com uma migration nossa da faixa 9802-9809 |
-| `20261225100000_9807_faturacao_do_negocio.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261225100000_9875_faturacao_do_negocio.sql` | o número colide com uma migration nossa da faixa 9802-9809 |
+| `20261225100000_9807_faturacao_do_negocio.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261225100001_9875_faturacao_do_negocio.sql` | o número colide com uma migration nossa da faixa 9802-9809; o carimbo colidia com a nossa 9856 (20261225100000) e ganhou +1 s (regra 3) |
 | `20261225100100_9808_faturacao_do_negocio_na_anonimizacao.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261225100100_9876_faturacao_do_negocio_na_anonimizacao.sql` | o número colide com uma migration nossa da faixa 9802-9809 |
 | `20261225100200_9809_faturacao_acompanha_a_troca_de_funil.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261225100200_9877_faturacao_acompanha_a_troca_de_funil.sql` | o número colide com uma migration nossa da faixa 9802-9809 |
 

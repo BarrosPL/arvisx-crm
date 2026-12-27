@@ -23,6 +23,8 @@ export interface EstadoDoBanco {
   /** `ligado` da empresa. `null` = sem linha (ligado). */
   ligadoNaEmpresa: boolean | null;
   usadasNoMes: number;
+  /** Custo do dia da empresa em centavos de dólar (`fn_assistente_custo_do_dia`); `null` = a leitura falha. */
+  custoDoDia: number | null;
   tabelas: Record<string, Linha[]>;
   /** Toda tabela que recebeu insert ou update, na ordem. */
   escritas: { tabela: string; operacao: "insert" | "update"; linha: Linha }[];
@@ -35,6 +37,7 @@ export function novoBanco(sobre: Partial<EstadoDoBanco> = {}): EstadoDoBanco {
     falhaAoRegistrar: false,
     ligadoNaEmpresa: null,
     usadasNoMes: 0,
+    custoDoDia: 0,
     tabelas: { assistente_conversas: [], assistente_mensagens: [], assistente_acoes: [], assistente_usos: [] },
     escritas: [],
     rpcs: [],
@@ -148,6 +151,10 @@ export function clienteFalso(banco: EstadoDoBanco) {
         return { data: banco.acesso, error: null };
       case "fn_assistente_mensagens_do_mes":
         return { data: banco.usadasNoMes, error: null };
+      case "fn_assistente_custo_do_dia":
+        return banco.custoDoDia === null
+          ? { data: null, error: { message: "banco fora" } }
+          : { data: banco.custoDoDia, error: null };
       case "fn_assistente_registrar_mensagem": {
         if (banco.falhaAoRegistrar) return { data: null, error: { message: "banco fora" } };
         banco.usadasNoMes += 1;

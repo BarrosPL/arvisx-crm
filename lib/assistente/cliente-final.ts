@@ -14,11 +14,22 @@
  * cerca do catálogo (`tests/unit/assistente-cliente-final.test.ts`) e o turno
  * (a orientação que volta ao modelo junto da recusa).
  *
- * UMA EXCEÇÃO, declarada pelo nome: publicar um agente de IA. Publicar faz o
- * agente começar a responder clientes reais, e o dono decidiu que o Vix pode
- * fazê-lo, mas só com o cartão REFORÇADO (nível `sensivel`: a pessoa digita a
- * palavra de confirmação). Qualquer outra capacidade que alcance o cliente
- * final é recusada, mesmo que alguém a declare no catálogo.
+ * EXCEÇÕES, declaradas pelo nome: LIGAR quem fala com o cliente. O Vix não
+ * manda a mensagem; ele liga a CONFIGURAÇÃO (um agente, uma regra automática,
+ * a equipe) que depois manda, e quem decide ligar é o dono, no cartão
+ * REFORÇADO (nível `sensivel`: a pessoa digita a palavra de confirmação).
+ *
+ *   - `agente_publicar` (decisão de 21/12/2026);
+ *   - `agente_voltar_versao`, `equipe_ativar_para_todos` e `automacao_ligar`
+ *     (DECISÃO DO DONO DE 25/12/2026, Fase 1 do Vix, item 5: "o Vix LIGA a
+ *     configuração; o agente ou a automação é que manda a mensagem, decidido
+ *     pelo dono no cartão reforçado").
+ *
+ * Mandar mensagem, marcar, remarcar ou cancelar agendamento e enviar proposta
+ * ao cliente final CONTINUAM proibidos, sem exceção. Qualquer outra capacidade
+ * que alcance o cliente final é recusada, mesmo que alguém a declare no
+ * catálogo: a exceção exige o nome nesta lista, o alcance certo E o nível
+ * `sensivel`.
  */
 
 /** Ferramentas (pelo nome do MCP) cujo efeito chega ao cliente final. */
@@ -70,11 +81,23 @@ export const ROTAS_QUE_ALCANCAM_O_CLIENTE_FINAL: readonly RegExp[] = [
   /^\/api\/v1\/ai\/agents\/[^/]+\/(publish|rollback)(\/|$)/,
 ];
 
+/** O que a capacidade liberada LIGA: um agente de IA ou uma regra automática. */
+export type AlcanceNoClienteFinal = "liga_agente" | "liga_automacao";
+
 /**
- * A ÚNICA exceção: publicar agente, só com cartão reforçado. O nome da
- * capacidade é a chave; declarar `alcanceNoClienteFinal` em outra não libera.
+ * As exceções, só com cartão reforçado, e o alcance que cada uma TEM de
+ * declarar. O nome da capacidade é a chave; declarar `alcanceNoClienteFinal`
+ * em outra não libera. As três últimas entraram por DECISÃO DO DONO DE
+ * 25/12/2026 (antes só `agente_publicar` passava).
  */
-export const LIBERADAS_COM_CARTAO_REFORCADO = ["agente_publicar"] as const;
+export const ALCANCE_DAS_LIBERADAS = {
+  agente_publicar: "liga_agente",
+  agente_voltar_versao: "liga_agente",
+  equipe_ativar_para_todos: "liga_agente",
+  automacao_ligar: "liga_automacao",
+} as const satisfies Record<string, AlcanceNoClienteFinal>;
+
+export const LIBERADAS_COM_CARTAO_REFORCADO = Object.keys(ALCANCE_DAS_LIBERADAS) as readonly (keyof typeof ALCANCE_DAS_LIBERADAS)[];
 
 /** O mínimo de uma capacidade que a régua precisa ver. */
 export interface AlvoDaRegua {
@@ -83,7 +106,7 @@ export interface AlvoDaRegua {
   rotaDaTela: { caminho: string; metodo: string } | null;
   origem: { tipo: string; ferramenta?: string };
   /** A capacidade declara que o efeito dela chega ao cliente final. */
-  alcanceNoClienteFinal?: "liga_agente";
+  alcanceNoClienteFinal?: AlcanceNoClienteFinal;
 }
 
 /** A rota, no método dado, alcança o cliente final? */
@@ -108,10 +131,8 @@ export function alcancaClienteFinal(c: AlvoDaRegua): boolean {
  */
 export function recusadaPorAlcancarClienteFinal(c: AlvoDaRegua): boolean {
   if (!alcancaClienteFinal(c)) return false;
-  const liberada =
-    (LIBERADAS_COM_CARTAO_REFORCADO as readonly string[]).includes(c.nome) &&
-    c.nivel === "sensivel" &&
-    c.alcanceNoClienteFinal === "liga_agente";
+  const esperado = (ALCANCE_DAS_LIBERADAS as Record<string, AlcanceNoClienteFinal>)[c.nome];
+  const liberada = esperado !== undefined && c.nivel === "sensivel" && c.alcanceNoClienteFinal === esperado;
   return !liberada;
 }
 
@@ -120,7 +141,7 @@ export function recusadaPorAlcancarClienteFinal(c: AlvoDaRegua): boolean {
  * insistir nem inventar que fez.
  */
 export const ORIENTACAO_AO_MODELO_SOBRE_CLIENTE_FINAL =
-  "Recusado: o efeito desta ação chegaria ao cliente final da empresa (mensagem, agendamento, proposta, campanha ou follow-up), e isso você nunca faz. Diga isso em uma frase, sem culpa, e ofereça o caminho: um agente de IA do plano faz esse trabalho pelos canais ligados. Ofereça configurar com a pessoa o que o agente precisa (tipos de agendamento e horários, etapas do funil, respostas prontas, material do agente) e, se for um pedido pontual, aponte a tela em que ela mesma faz.";
+  "Recusado: o efeito desta ação chegaria ao cliente final da empresa (mensagem, agendamento, proposta, campanha ou follow-up), e isso você nunca faz. Diga isso em uma frase, sem culpa, e ofereça o caminho: um agente de IA do plano faz esse trabalho pelos canais ligados. Você pode, por cartão reforçado, LIGAR quem fala com o cliente (publicar ou voltar versão de agente, ativar a Equipe pronta para todos, ligar uma regra automática), nunca mandar a mensagem você mesmo. Ofereça configurar com a pessoa o que o agente precisa (tipos de agendamento e horários, etapas do funil, respostas prontas, material do agente) e, se for um pedido pontual, aponte a tela em que ela mesma faz.";
 
 /** O que a PESSOA lê quando um cartão é recusado por esta regra (chave do dicionário). */
 export const FRASE_DA_RECUSA_POR_CLIENTE_FINAL =

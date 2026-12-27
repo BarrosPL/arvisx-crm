@@ -18,6 +18,9 @@
  *  4. FILTRO DE SEGREDO: mensagem com cara de chave, senha ou código não vai
  *     ao modelo, não entra no histórico, não entra na auditoria nem no log;
  *  5. o provedor do pagador escolhido está pronto: senão, "indisponível";
+ *  5b. TETO DE CUSTO DO DIA da empresa (`VIX_TETO_DIARIO_USD_CENTS`, decisão do
+ *     dono de 25/12/2026): passou, a frase fixa do teto; leitura que falha
+ *     também recusa (falha fechada). Nada gravado, modelo não chamado;
  *  6. a conversa é DESTE usuário NESTA empresa: senão, 404;
  *  7. o registro de uso: gravado no banco antes do modelo (não há limite de mensagens).
  *
@@ -48,13 +51,14 @@ import { checkRateLimit } from "@/lib/ai/dispatcher/rate-limit";
 import { sobreATela } from "@/lib/ajuda/treinamento/conteudo";
 import { fail, ok } from "@/lib/api/wrappers";
 import { pistaDaAjuda } from "@/lib/assistente/ajuda-da-pergunta";
-import { TAMANHO_MAXIMO_ABSOLUTO, concluirUso, registrarMensagem } from "@/lib/assistente/custo";
+import { TAMANHO_MAXIMO_ABSOLUTO, concluirUso, conferirTetoDoDia, registrarMensagem } from "@/lib/assistente/custo";
 import { escritasDoVixLigadas, estadoDoVix } from "@/lib/assistente/disponibilidade";
 import { detectarSegredo } from "@/lib/assistente/filtro-de-segredo";
 import { neutralizarDelimitadores } from "@/lib/assistente/dado-nao-confiavel";
 import { descreverCartoes, lerCartoesDaConversa } from "@/lib/assistente/estado-dos-cartoes";
 import { FRASES } from "@/lib/assistente/frases";
 import { descreverCadastro, lerCadastroDaEmpresa } from "@/lib/assistente/cadastro-da-empresa";
+import { descreverFicha, lerFicha } from "@/lib/assistente/ficha";
 import { paraMensagensDoModelo } from "@/lib/assistente/historico";
 import { descreverImplantacao, lerImplantacao } from "@/lib/assistente/implantacao";
 import { montarPromptEmPartes } from "@/lib/assistente/prompt";
@@ -211,6 +215,16 @@ export async function POST(req: NextRequest): Promise<Response> {
     return ok({ tipo: "indisponivel", mensagem: t(FRASES.indisponivel) }, { requestId });
   }
 
+  // O TETO DE CUSTO DO DIA, antes de gravar e de chamar o modelo.
+  const teto = await conferirTetoDoDia(admin, org.orgId);
+  if (!teto.ok) {
+    logger.warn("vix: teto de custo do dia", { organization_id: org.orgId, motivo: teto.motivo });
+    auditarVix("assistente.recusa", ctx, { metadata: { motivo: teto.motivo } });
+    return teto.motivo === "teto_do_dia"
+      ? ok({ tipo: "teto_do_dia", mensagem: t(FRASES.tetoDoDia) }, { requestId })
+      : ok({ tipo: "indisponivel", mensagem: t(FRASES.indisponivel) }, { requestId });
+  }
+
   // A implantação (o que a empresa já montou) só acompanha quem pode montar: o administrador.
   // Enquanto faltar passo, o Vix conduz como consultor de implantação; depois, é o mesmo Vix.
   const implantacao = papel === "admin" ? await lerImplantacao(admin, org.orgId).catch(() => null) : null;
@@ -305,6 +319,8 @@ export async function POST(req: NextRequest): Promise<Response> {
     idioma: user.idioma,
     implantacao: emImplantacao && implantacao ? descreverImplantacao(implantacao) : null,
     cadastro: emImplantacao ? descreverCadastro(await lerCadastroDaEmpresa(admin, ctx.orgId)) : null,
+    // A ficha do negócio vai em TODA mensagem (decisão de 25/12/2026); falha de leitura = sem ficha, a conversa segue.
+    ficha: await lerFicha(admin, ctx.orgId).then(descreverFicha, () => null),
     respostaEmVoz: corpo.resposta_em_voz === true,
     nomeDoUsuario: user.full_name,
     telaAtual: corpo.tela_atual ?? null,
@@ -329,6 +345,8 @@ export async function POST(req: NextRequest): Promise<Response> {
       let texto = "";
       let falha: string | null = null;
       let uso: { entrada: number; saida: number; cacheLeitura?: number; cacheEscrita?: number } = { entrada: 0, saida: 0 };
+      let ferramentasUsadas: string[] = [];
+      let cartoesPropostos = 0;
       try {
         const r = await rodarTurno({
           ctx,
@@ -357,6 +375,8 @@ export async function POST(req: NextRequest): Promise<Response> {
         });
         texto = r.texto;
         uso = r.uso;
+        ferramentasUsadas = r.ferramentas;
+        cartoesPropostos = r.cartoes.length;
         falha = r.falha ?? null;
       } catch (erro) {
         falha = "falha_do_turno";
@@ -387,6 +407,10 @@ export async function POST(req: NextRequest): Promise<Response> {
         modelo: provedor.modelo,
         tokensDeEntrada: uso.entrada,
         tokensDeSaida: uso.saida,
+        tokensCacheLeitura: uso.cacheLeitura ?? 0,
+        tokensCacheEscrita: uso.cacheEscrita ?? 0,
+        ferramentas: ferramentasUsadas,
+        cartoesPropostos,
         falhou: falha !== null,
         custoUsdCents: provedor.custoUsdCents(uso),
         pagador: provedor.pagador,
