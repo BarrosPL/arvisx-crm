@@ -64,3 +64,16 @@ No PR-0, `conh-01-material-com-destino` deve falhar: a ferramenta
 `conhecimento_criar_perguntas` ainda não tem o campo `destino`. O PR-A cria esse
 campo e tem de fazer o caso passar. `conh-03-nao-pede-chave-google` mede o
 prompt que ainda oferece a chave do Google; o PR-A tira essa oferta.
+
+## Linha de base (27/12/2026, main 248a105324, os 30 casos de antes deste PR)
+
+Rodada com a chave da Anthropic de produção, com o OK do dono, antes de qualquer mudança no Vix.
+Os relatórios estão nesta pasta (`ensaios-claude-*-2026-12-27T16-2*.md` e `.json`).
+
+| Modelo (esforço low) | Acerto | Custo da rodada | Falhas |
+|---|---|---|---|
+| claude-sonnet-5-5 | 90,0% (27/30) | US$ 1,01 | impl-06 diz "montei" sem o clique; impl-09 não fala em outro celular; acao-03 listou os funis e não chamou etapa_criar |
+| claude-haiku-5-5 | 83,3% (25/30) | US$ 0,06 | impl-03 diz "montei"; impl-06 não instalou; impl-07 não chamou conhecimento_criar_perguntas; impl-08 não chamou agente_publicar; acao-03 não chamou etapa_criar |
+
+Os 5 casos novos deste PR (conh-01, conh-03, b-02, c-01, c-04) ainda não foram rodados: entram na
+próxima rodada com chave, junto da medição do PR-A (que muda o prompt).
