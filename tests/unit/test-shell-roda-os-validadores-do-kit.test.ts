@@ -20,10 +20,11 @@ describe("test:shell", () => {
     ["", "https://github.com/example/upstream.git"],
   ])("prepares both kit tags before workers start with local release %s", (local, remote) => {
     const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+    // ArvisX: o passo também leva CONFERENCIA_KIT_REPO_PAI (o fork não tem release nem `parent`).
     const kitStep = ci.indexOf("- name: Kit self-host (bash)");
     expect(kitStep).toBeGreaterThan(0);
     expect(ci.slice(0, kitStep)).toMatch(
-      /if: matrix\.parte == 9\s+env:\s+GH_TOKEN: \$\{\{ github\.token \}\}\s+run: bash scripts\/conferir-isolamento-do-kit\.sh --prepare-releases >> "\$GITHUB_ENV"/,
+      /if: matrix\.parte == 9\s+env:\s+GH_TOKEN: \$\{\{ github\.token \}\}(?:\s+#[^\n]*|\s+CONFERENCIA_KIT_REPO_PAI: [^\n]*)*\s+run: bash scripts\/conferir-isolamento-do-kit\.sh --prepare-releases >> "\$GITHUB_ENV"/,
     );
 
     // Simulate a shallow checkout with neither tag and no network access.
