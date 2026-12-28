@@ -32,10 +32,6 @@ jobs:
       pull-requests: read
     steps:
       - uses: actions/checkout@v7
-        with:
-          sparse-checkout: |
-            scripts/ci-area-do-pr.sh
-          sparse-checkout-cone-mode: false
 
       # CI rápido por área (fork ArvisX): em PR o build só roda quando a área é
       # `completo` ou alcança a TELA (app, components, hooks…). O JOB não é
@@ -61,10 +57,6 @@ jobs:
           fi
           echo "build=${build}" >> "$GITHUB_OUTPUT"
           echo "build=${build}"
-
-      # O build precisa do repositório inteiro (o checkout acima é só o script).
-      - uses: actions/checkout@v7
-        if: steps.alcance.outputs.build == 'sim'
 
       - uses: ./.github/actions/preparar-node
         if: steps.alcance.outputs.build == 'sim'
