@@ -53,14 +53,14 @@ const COM_TOKEN =
 const NA_TELA: Record<string, string> = {
   crm_publish_ai_agent_version:
     "publicar_e_na_tela: esta conexão prepara e testa o rascunho; publicar é feito por uma pessoa na tela Agentes " +
-    "(menu Agente de IA): abrir o assistente e usar o botão Publicar. O rascunho continua salvo. " +
+    "(menu Agentes de IA): abrir o assistente e usar o botão Publicar. O rascunho continua salvo. " +
     COM_TOKEN,
   crm_rollback_ai_agent:
-    "voltar_versao_e_na_tela: voltar a uma versão anterior é feito por uma pessoa na tela Agentes (menu Agente de " +
-    "IA): abrir o assistente, aba Desempenho, Histórico de versões, botão Reverter. " +
+    "voltar_versao_e_na_tela: voltar a uma versão anterior é feito por uma pessoa na tela Agentes (menu Agentes de " +
+    "IA): abrir o assistente, aba Histórico, Histórico de versões, botão Reverter. " +
     COM_TOKEN,
   crm_save_org_memory:
-    "aprendizado_e_na_tela: anotar aprendizado é feito por uma pessoa na tela Memória (Agente de IA › Ver tudo em " +
+    "aprendizado_e_na_tela: anotar aprendizado é feito por uma pessoa na tela Memória (Agentes de IA › Ver tudo em " +
     "IA), botão Novo aprendizado. " +
     COM_TOKEN,
 };
@@ -95,7 +95,7 @@ export function recusaDeConfiguracao(
     if (tool.foraDaConexao) {
       return (
         NA_TELA[tool.name] ??
-        `feito_na_tela: esta ação é feita por uma pessoa na tela do CRM, no menu Agente de IA. ${COM_TOKEN}`
+        `feito_na_tela: esta ação é feita por uma pessoa na tela do CRM, no menu Agentes de IA. ${COM_TOKEN}`
       );
     }
     return semEscopo(tool.requiresScope);

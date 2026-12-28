@@ -410,13 +410,13 @@ describe("servidor MCP — a conexão por autorização lê com mcp:read e prepa
 
   // Cada recusa nomeia a tela pelo que a tela mostra: o texto cai junto com o rótulo.
   it.each([
-    ["crm_publish_ai_agent_version", "tela Agentes (menu Agente de IA)", "lib/navigation/catalogo.ts", 'label: "Agentes"'],
+    ["crm_publish_ai_agent_version", "tela Agentes (menu Agentes de IA)", "lib/navigation/catalogo.ts", 'label: "Agentes"'],
     ["crm_publish_ai_agent_version", "botão Publicar", "app/app/ai/agents/[id]/_components/AgentForm.tsx", 't("Publicar")'],
-    ["crm_rollback_ai_agent", "tela Agentes (menu Agente de IA)", "lib/navigation/catalogo.ts", 'label: "Agente de IA"'],
-    ["crm_rollback_ai_agent", "aba Desempenho", "app/app/ai/agents/[id]/_components/AgentTabs.tsx", 't("Desempenho")'],
+    ["crm_rollback_ai_agent", "tela Agentes (menu Agentes de IA)", "lib/navigation/catalogo.ts", 'label: "Agentes de IA"'],
+    ["crm_rollback_ai_agent", "aba Histórico", "app/app/ai/agents/[id]/_components/AgentTabs.tsx", 't("Histórico")'],
     ["crm_rollback_ai_agent", "Histórico de versões", "app/app/ai/agents/[id]/_components/AgentTabs.tsx", 't("Histórico de versões")'],
     ["crm_rollback_ai_agent", "botão Reverter", "app/app/ai/agents/[id]/_components/VersionHistory.tsx", 't("Reverter")'],
-    ["crm_save_org_memory", "tela Memória (Agente de IA › Ver tudo em IA)", "lib/navigation/catalogo.ts", 'label: "Memória"'],
+    ["crm_save_org_memory", "tela Memória (Agentes de IA › Ver tudo em IA)", "lib/navigation/catalogo.ts", 'label: "Memória"'],
     ["crm_save_org_memory", "Ver tudo em IA", "lib/navigation/catalogo.ts", 'label: "Ver tudo em IA"'],
     ["crm_save_org_memory", "botão Novo aprendizado", "app/app/ai/memory/_client.tsx", 't("Novo aprendizado")'],
   ])("%s: a recusa cita «%s», e %s mostra esse rótulo", (nome, trecho, arquivo, rotulo) => {
@@ -556,7 +556,9 @@ const TABELAS_DE_INSTRUCAO = [
 
 const tocaInstrucao = (fonte: string): boolean =>
   TABELAS_DE_INSTRUCAO.some((tabela) => new RegExp(`["'\`]${tabela}["'\`]`).test(fonte)) ||
-  /["']@\/lib\/ai\/agents\/edicao["']/.test(fonte);
+  /["']@\/lib\/ai\/agents\/edicao["']/.test(fonte) ||
+  // ArvisX: a rota de publicar delega a leitura de `ai_agent_versions` ao mesmo caminho do Vix.
+  /["']@\/lib\/ai\/agents\/publicar-pela-tela["']/.test(fonte);
 
 /** Porta que cita tabela de instrução, aceita token e não cobra a dupla, com o motivo. */
 const ROTAS_SEM_A_DUPLA: Readonly<Record<string, string>> = {
