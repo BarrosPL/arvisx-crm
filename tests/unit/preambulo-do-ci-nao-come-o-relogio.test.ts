@@ -68,6 +68,17 @@ const TETOS: Record<string, { minutos: number; razao: string }> = {
       "que custava 649s de unit num verde. 15 é guarda de travamento; quem denuncia crescimento " +
       "é o passo `Orçamento de tempo do verify-parte` (12 min por parte, medido em 19/09)",
   },
+  // CI rápido por área (fork ArvisX, 27/12/2026): o `verify` do PR de código ou
+  // de docs. Cada frente roda menos que uma parte (typecheck + lint, ou cercas +
+  // metade dos testes relacionados, com teto de 1200 relacionados no PR — acima
+  // disso o PR vai para o completo). Mesmo teto das partes, pela mesma razão.
+  "ci.yml::verify-rapido": {
+    minutos: 15,
+    razao:
+      "mesma guarda de travamento das partes: a frente `tipos` é o typecheck (~190 s) + lint " +
+      "(~140 s) da parte 10, e as frentes de teste rodam no máximo 600 arquivos relacionados " +
+      "cada, menos que uma parte de unit (~750)",
+  },
   // O agregado `invariants` NÃO tem teto de propósito: ele não roda a suíte, só
   // lê o desfecho de `needs`. O teto que denuncia a suíte crescendo vive na perna
   // que a roda.

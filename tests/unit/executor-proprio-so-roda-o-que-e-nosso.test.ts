@@ -103,6 +103,7 @@ const SO_PR =
 
 const ESPERADO: Record<string, string> = {
   "ci.yml::verify-parte": TODOS,
+  "ci.yml::verify-rapido": TODOS,
   "e2e.yml::e2e-parte": TODOS,
   "perf.yml::build-and-size": TODOS,
   "publish-image.yml::imagem-do-app-sobe": SO_PR,

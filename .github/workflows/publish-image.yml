@@ -105,7 +105,9 @@ jobs:
       - uses: actions/checkout@v7
         if: github.event_name == 'pull_request'
         with:
-          sparse-checkout: scripts/pr-mexe-na-imagem.sh
+          sparse-checkout: |
+            scripts/pr-mexe-na-imagem.sh
+            scripts/ci-area-do-pr.sh
           sparse-checkout-cone-mode: false
 
       # `sim` constrói; `nao` pula os builds e o `imagens-ok` aceita o pulo.
@@ -135,6 +137,18 @@ jobs:
             resposta=$(printf '%s\n' "$arquivos" | bash scripts/pr-mexe-na-imagem.sh) || resposta=sim
           fi
           [ "$resposta" = "nao" ] || resposta=sim
+          # CI rápido por área (fork ArvisX): em PR as imagens só são
+          # construídas quando a área é `completo` (Dockerfile, compose,
+          # dependência, configuração de build, scripts…). Código e docs não
+          # mudam o empacotamento; a `main` constrói e publica sempre.
+          if [ "$resposta" = sim ] && [ "$n" -lt 3000 ]; then
+            if area=$(printf '%s\n' "$arquivos" | bash scripts/ci-area-do-pr.sh); then
+              if printf '%s\n' "$area" | grep -qxE 'area=(codigo|docs)'; then
+                resposta=nao
+                echo "área sem empacotamento → imagem=nao (scripts/ci-area-do-pr.sh)"
+              fi
+            fi
+          fi
           echo "imagem=${resposta}" >> "$GITHUB_OUTPUT"
           echo "${n} arquivo(s) no PR → imagem=${resposta}"
 
@@ -388,6 +402,39 @@ jobs:
             manifesto_tem_plataforma "$tag" linux/amd64
             manifesto_tem_plataforma "$tag" linux/arm64
           done <<< "$TAGS"
+
+      # OS DIGESTS DESTE COMMIT, para o deploy automático (fork ArvisX).
+      #
+      # A tag `main` acabou de ser unida acima, neste mesmo job — e o grupo de
+      # concorrência deste job é um por ref, então nenhum outro run a move
+      # entre a união e a leitura. O digest do índice (amd64 + arm64) é o que a
+      # VPS puxa; ele vai para o artefato `digests-imagens` deste run, que o
+      # `.github/workflows/deploy-automatico.yml` baixa pelo SHA do commit.
+      # Só na `main`: tag de versão não é deploy desta instalação.
+      - name: Guardar os digests deste commit (deploy automático)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          dono=$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
+          mkdir -p "$RUNNER_TEMP/digests"
+          arquivo="$RUNNER_TEMP/digests/digests.env"
+          echo "COMMIT=${GITHUB_SHA}" > "$arquivo"
+          for par in APP_DIGEST:deskcommcrm WORKER_DIGEST:deskcomm-worker SCHEDULER_DIGEST:deskcomm-scheduler; do
+            var=${par%%:*}; imagem=${par#*:}
+            d=$(docker buildx imagetools inspect "${{ env.REGISTRY }}/${dono}/${imagem}:main" --format '{{json .Manifest}}' | jq -r .digest)
+            [[ "$d" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::digest inválido para ${imagem}: ${d}"; exit 1; }
+            echo "${var}=${d}" >> "$arquivo"
+            echo "${imagem}@${d:0:19}"
+          done
+
+      - name: Publicar o artefato dos digests
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: digests-imagens
+          path: ${{ runner.temp }}/digests/digests.env
+          retention-days: 90
+          if-no-files-found: error
 
   # A imagem do app CONSTRÓI e MORRE ao subir? Este job existe porque isso
   # aconteceu: `next@16.3.1` passou a resolver `@swc/helpers` por ESM, o file

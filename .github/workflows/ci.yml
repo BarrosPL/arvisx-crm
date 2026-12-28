@@ -258,7 +258,39 @@ jobs:
   # typecheck, máx 7,5 hoje): somado job a job dá mediana 8,9, máx 10,1 min na
   # 10. O #6018 confirmou o novo estouro (13 min, com 6.016 unit tests verdes);
   # lint movido em 11/12/2026. Custo: nenhum job novo.
+  # ── CI RÁPIDO POR ÁREA (fork ArvisX, 27/12/2026) ──────────────────────────
+  #
+  # Em pull_request, o PR roda só o que a área mexida alcança: `completo`
+  # (workflow, infra, dependência, scripts, caminho desconhecido) roda tudo como
+  # antes; `codigo` troca as 10 partes por `verify-rapido` (cercas, auditorias,
+  # typecheck, lint e os testes unitários RELACIONADOS aos arquivos); `docs` roda
+  # só as cercas. `invariants-majors` só roda se o PR alcança o banco. Fora de
+  # pull_request a resposta é SEMPRE `completo`: a `main` mede tudo, e é esse
+  # verde que libera o deploy automático (docs/arvisx/ci/DEPLOY-AUTOMATICO.md).
+  # A regra: .github/actions/area-do-pr e scripts/ci-area-do-pr.sh.
+  area:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      area: ${{ steps.area.outputs.area }}
+      banco: ${{ steps.area.outputs.banco }}
+      tela: ${{ steps.area.outputs.tela }}
+      relacionados: ${{ steps.area.outputs.relacionados }}
+      quantos: ${{ steps.area.outputs.quantos }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Que área este PR alcança?
+        id: area
+        uses: ./.github/actions/area-do-pr
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
   verify-parte:
+    needs: [area]
+    # Só no CI completo (sempre na `main`; no PR, quando a área é `completo`).
+    if: needs.area.outputs.area == 'completo'
     # Guarda de travamento. O DETECTOR de crescimento é o passo `Orçamento de
     # tempo` no fim de cada parte; a medição que justifica o número está em
     # `TETOS`, em tests/unit/preambulo-do-ci-nao-come-o-relogio.test.ts.
@@ -659,22 +691,124 @@ jobs:
           echo "::error::O conserto é mais uma parte em \`verify-parte\` (matrix, e --shard se for a suíte unitária), não subir este número."
           exit 1
 
+  # O `verify` do PR que NÃO é completo (área `codigo` ou `docs`). Três frentes
+  # em paralelo, cada uma bem abaixo do orçamento das partes:
+  #   tipos     typecheck + lint                       (só em `codigo`)
+  #   testes-1  cercas + auditorias + colisão de migration + metade dos
+  #             testes unitários relacionados             (cercas sempre)
+  #   testes-2  a outra metade dos relacionados          (só em `codigo`)
+  # "Relacionados" = os arquivos de teste que importam, direta ou
+  # transitivamente, algum arquivo do PR (scripts/testes-relacionados.mjs). O
+  # que o grafo de import não enxerga, a `main` enxerga: lá a suíte é inteira.
+  verify-rapido:
+    needs: [area]
+    if: needs.area.result == 'success' && needs.area.outputs.area != 'completo'
+    timeout-minutes: 15
+    runs-on: ${{ vars.EXECUTOR_PROPRIO == 'ligado' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && 'deskcomm-proprio' || 'ubuntu-latest' }}
+    concurrency:
+      group: ${{ github.workflow }}-verify-rapido-${{ matrix.frente }}-${{ github.event.pull_request.number || github.ref }}${{ github.event_name == 'pull_request' && github.run_attempt != '1' && format('-reentrada-{0}', github.event.pull_request.head.sha) || '' }}${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt != '1' && format('-reentrada-{0}', github.sha) || '' }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        frente: [tipos, testes-1, testes-2]
+    env:
+      AREA: ${{ needs.area.outputs.area }}
+      RELACIONADOS: ${{ needs.area.outputs.relacionados }}
+      QUANTOS: ${{ needs.area.outputs.quantos }}
+    steps:
+      - name: O que esta frente roda?
+        id: frente
+        run: |
+          set -euo pipefail
+          roda=nao
+          case "${{ matrix.frente }}" in
+            testes-1) roda=sim ;;
+            tipos) [ "$AREA" = codigo ] && roda=sim ;;
+            testes-2) [ "$AREA" = codigo ] && [ "${QUANTOS:-0}" -gt 0 ] && roda=sim ;;
+          esac
+          echo "roda=${roda}" >> "$GITHUB_OUTPUT"
+          echo "área ${AREA}, frente ${{ matrix.frente }}: roda=${roda} (${QUANTOS:-0} testes relacionados no PR)"
+
+      - uses: actions/checkout@v7
+        if: steps.frente.outputs.roda == 'sim'
+
+      - uses: ./.github/actions/preparar-node
+        if: steps.frente.outputs.roda == 'sim'
+        timeout-minutes: 5
+
+      - name: Cercas estruturais (rápido)
+        if: steps.frente.outputs.roda == 'sim' && matrix.frente == 'testes-1'
+        run: pnpm cercas
+
+      - name: Auditorias de canal e de papel (rápido)
+        if: steps.frente.outputs.roda == 'sim' && matrix.frente == 'testes-1' && env.AREA == 'codigo'
+        run: |
+          pnpm lint:channels
+          pnpm lint:role-rank
+
+      - name: Colisão de número de migration (rápido)
+        if: steps.frente.outputs.roda == 'sim' && matrix.frente == 'testes-1'
+        run: pnpm checar:colisao-de-migration
+
+      - name: Typecheck (rápido)
+        if: steps.frente.outputs.roda == 'sim' && matrix.frente == 'tipos'
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+        run: pnpm typecheck
+
+      - name: Lint (rápido)
+        if: ${{ !cancelled() && steps.frente.outputs.roda == 'sim' && matrix.frente == 'tipos' }}
+        run: pnpm lint
+
+      - name: Testes unitários relacionados (metade ${{ matrix.frente == 'testes-1' && '1' || '2' }}/2)
+        if: ${{ !cancelled() && steps.frente.outputs.roda == 'sim' && env.AREA == 'codigo' && startsWith(matrix.frente, 'testes') }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$RELACIONADOS" | grep . > "$RUNNER_TEMP/relacionados.txt" || true
+          n=$(grep -c . "$RUNNER_TEMP/relacionados.txt" || true)
+          if [ "${n:-0}" -eq 0 ]; then
+            echo "nenhum teste unitário importa os arquivos deste PR — nada a rodar"
+            exit 0
+          fi
+          echo "${n} teste(s) relacionado(s); esta frente roda a metade ${{ matrix.frente == 'testes-1' && '1' || '2' }}/2"
+          mapfile -t arquivos < "$RUNNER_TEMP/relacionados.txt"
+          pnpm exec vitest run --project produto --passWithNoTests \
+            --shard=${{ matrix.frente == 'testes-1' && '1' || '2' }}/2 "${arquivos[@]}"
+
   # O NOME DESTE JOB É O CHECK OBRIGATÓRIO `verify` — o agregado das partes,
   # mesmo padrão do `invariants` abaixo (a razão do nome está lá). Sem grupo de
   # concurrency, de propósito: ver o cabeçalho deste arquivo.
   verify:
     if: always()
-    needs: [verify-parte]
+    needs: [area, verify-parte, verify-rapido]
     runs-on: ubuntu-latest
     # Nenhuma permissão: este job só lê o resultado de `needs`.
     permissions: {}
     steps:
       - name: Falhar se qualquer parte não passou
+        env:
+          EVENTO: ${{ github.event_name }}
+          PORTAO: ${{ needs.area.result }}
+          AREA: ${{ needs.area.outputs.area }}
+          PARTES: ${{ needs.verify-parte.result }}
+          RAPIDO: ${{ needs.verify-rapido.result }}
         run: |
-          echo "verify-parte: ${{ needs.verify-parte.result }}"
+          set -euo pipefail
+          echo "evento=${EVENTO} area=${PORTAO}/${AREA:-<vazio>} verify-parte=${PARTES} verify-rapido=${RAPIDO}"
+          # A pergunta da área tem de ter sido RESPONDIDA.
+          [ "$PORTAO" = "success" ]
           # `success` só com TODAS as partes verdes; `skipped` e `cancelled`
-          # reprovam — parte que não rodou não mediu nada.
-          [ "${{ needs.verify-parte.result }}" = "success" ]
+          # reprovam — parte que não rodou não mediu nada. O único pulo aceito
+          # é o do PR que não é completo: aí quem mede é o `verify-rapido`.
+          if [ "$EVENTO" = "pull_request" ] && { [ "$AREA" = "codigo" ] || [ "$AREA" = "docs" ]; }; then
+            [ "$PARTES" = "skipped" ]
+            [ "$RAPIDO" = "success" ]
+          else
+            [ "$AREA" = "completo" ]
+            [ "$PARTES" = "success" ]
+            [ "$RAPIDO" = "skipped" ]
+          fi
 
   # Gate de isolamento multi-tenant + invariantes de governança.
   # Job separado de propósito: roda em paralelo ao verify (não atrasa o feedback
@@ -789,7 +923,10 @@ jobs:
     # ser cancelados e reexecutados). Para desfazer de vez: `runs-on: ubuntu-latest`
     # aqui e ajustar tests/unit/executor-proprio-so-roda-o-que-e-nosso.test.ts.
     runs-on: ${{ vars.RUNNER_PROPRIO == 'ligado' && !endsWith(github.actor, '[bot]') && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","deskcomm-vps"]') || 'ubuntu-latest' }}
-    needs: [invariants-alcance]
+    needs: [invariants-alcance, area]
+    # Só quando o PR alcança o banco (sempre fora de pull_request: a área é
+    # `completo` e `banco=sim`). O agregador `invariants` aceita o pulo só aí.
+    if: needs.area.outputs.banco == 'sim'
     concurrency:
       group: ${{ github.workflow }}-invariants-majors-pg${{ matrix.pg }}-${{ github.event.pull_request.number || github.ref }}${{ github.event_name == 'pull_request' && github.run_attempt != '1' && format('-reentrada-{0}', github.event.pull_request.head.sha) || '' }}${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt != '1' && format('-reentrada-{0}', github.sha) || '' }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
@@ -882,7 +1019,7 @@ jobs:
   # sempre um check que nenhum run produz, e NENHUM PR mergearia.
   invariants:
     if: always()
-    needs: [invariants-alcance, invariants-majors]
+    needs: [invariants-alcance, area, invariants-majors]
     runs-on: ubuntu-latest
     # Nenhuma permissão: este job só lê o resultado de `needs`.
     permissions: {}
@@ -892,17 +1029,28 @@ jobs:
           EVENTO: ${{ github.event_name }}
           PORTAO: ${{ needs.invariants-alcance.result }}
           PISO: ${{ needs.invariants-alcance.outputs.piso }}
+          AREA: ${{ needs.area.result }}
+          BANCO: ${{ needs.area.outputs.banco }}
           MAJORS: ${{ needs.invariants-majors.result }}
         run: |
           set -euo pipefail
-          echo "evento=${EVENTO} invariants-alcance=${PORTAO} piso=${PISO:-<vazio>}"
+          echo "evento=${EVENTO} invariants-alcance=${PORTAO} piso=${PISO:-<vazio>} area=${AREA} banco=${BANCO:-<vazio>}"
           echo "invariants-majors: ${MAJORS}"
           # A pergunta tem de ter sido RESPONDIDA: portão que falhou deixa a
           # matriz `skipped`, e isso não pode ler como aprovação.
           [ "$PORTAO" = "success" ]
-          # Fora de pull_request o piso é OBRIGATÓRIO: a `main` mede as duas.
+          [ "$AREA" = "success" ]
+          # Fora de pull_request o piso e o banco são OBRIGATÓRIOS: a `main`
+          # mede as duas majors, sempre.
           if [ "$EVENTO" != "pull_request" ]; then
             [ "$PISO" = "sim" ]
+            [ "$BANCO" = "sim" ]
+          fi
+          # CI rápido: PR que não alcança o banco pula a matriz — único pulo aceito.
+          if [ "$EVENTO" = "pull_request" ] && [ "$BANCO" = "nao" ]; then
+            [ "$MAJORS" = "skipped" ]
+            echo "PR não alcança o banco — invariantes puladas (scripts/ci-area-do-pr.sh)" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+            exit 0
           fi
           # `success` é o único desfecho aceito: o agregado de uma matrix só é
           # `success` com TODAS as pernas verdes, então uma major sozinha

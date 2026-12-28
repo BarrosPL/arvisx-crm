@@ -151,7 +151,9 @@ jobs:
       - uses: actions/checkout@v7
         if: github.event_name == 'pull_request'
         with:
-          sparse-checkout: scripts/pr-alcanca-o-e2e.sh
+          sparse-checkout: |
+            scripts/pr-alcanca-o-e2e.sh
+            scripts/ci-area-do-pr.sh
           sparse-checkout-cone-mode: false
 
       - name: O PR alcança o que o e2e mede?
@@ -174,6 +176,19 @@ jobs:
             resposta=$(printf '%s\n' "$arquivos" | bash scripts/pr-alcanca-o-e2e.sh) || resposta=sim
           fi
           [ "$resposta" = "nao" ] || resposta=sim
+          # CI rápido por área (fork ArvisX): fora de `completo`, o e2e só roda
+          # quando o PR alcança a TELA (app, components, hooks, specs…). PR só
+          # de `lib/` fica com typecheck + lint + unit relacionados; a `main`
+          # roda o e2e inteiro antes de qualquer deploy. Falha do classificador
+          # não muda nada (fica a resposta de cima).
+          if [ "$resposta" = sim ] && [ "$n" -lt 3000 ]; then
+            if area=$(printf '%s\n' "$arquivos" | bash scripts/ci-area-do-pr.sh); then
+              if printf '%s\n' "$area" | grep -qxE 'area=(codigo|docs)' && printf '%s\n' "$area" | grep -qx 'tela=nao'; then
+                resposta=nao
+                echo "área sem tela → e2e=nao (scripts/ci-area-do-pr.sh)"
+              fi
+            fi
+          fi
           echo "e2e=${resposta}" >> "$GITHUB_OUTPUT"
           echo "${n} arquivo(s) no PR → e2e=${resposta}"
 
