@@ -147,7 +147,9 @@ async function chamar(args: {
 /** As colunas de `llm_calls` que esta regra precisa provar. */
 function linhaGravada(insercoes: unknown[][]) {
   const p = insercoes[0]!;
-  return { provider: p[5], model: p[6], cost_cents: p[11], origem_da_chave: p[23] };
+  // `origem_da_chave` é o $25 (índice 24): a 1.160.1 do upstream pôs
+  // `motivo_da_queda` ($24) antes dela, e o `preview_run_id` segue o último.
+  return { provider: p[5], model: p[6], cost_cents: p[11], origem_da_chave: p[24] };
 }
 
 describe("a regra pura (a constante única)", () => {
