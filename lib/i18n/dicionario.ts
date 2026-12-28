@@ -23301,6 +23301,7 @@ export const DICIONARIO: Traducoes = {
   "Cancelada, acesso até": { es: "Cancelada, acceso hasta" },
   "Novo plano a partir de": { es: "Nuevo plan a partir del" },
   "Modo de teste: nenhum pagamento aqui é real.": { es: "Modo de prueba: ningún pago aquí es real." },
+  "Teste grátis. Você escolhe o plano quando quiser.": { es: "Prueba gratuita. Eliges el plan cuando quieras." },
   "Assinar": { es: "Suscribirse" },
   "Assinar de novo": { es: "Suscribirse de nuevo" },
   "Já paguei": { es: "Ya pagué" },
