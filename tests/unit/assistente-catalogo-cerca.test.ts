@@ -222,6 +222,8 @@ describe("quem pode executar e o que o assistente alcança", () => {
         "a ficha do negócio só aceita escrita do servidor (migration 9861, sem policy de escrita); grava no clique do administrador, com a organização da sessão no filtro",
       "lib/assistente/capacidades/cartoes-reforcados.ts":
         "ativar e pausar a Equipe pronta, voltar versão de agente e gravar Propostas pelas MESMAS funções da tela (ativarEquipePronta, reverterParaVersao, a escrita de /api/v1/settings/proposals), que usam a chave de serviço; conferir o módulo Propostas da empresa (moduloLigado lê platform_config); só no clique, com a palavra confirmar, na empresa da sessão",
+      "lib/assistente/capacidades/conhecimento.ts":
+        "arquivar material, trocar o modo de consulta do agente e ligar o material ao RASCUNHO de agente avulso pelas MESMAS escritas da tela (arquivarMaterial do DELETE /api/v1/ai/knowledge/sources/[id], o PATCH de config de /api/v1/ai/agents/[id] e salvarRascunhoDaVersao), que usam a chave de serviço; o cartão lê com a sessão e só grava no clique, com a organização da sessão no filtro",
       "lib/assistente/capacidades/publicacao.ts":
         "publica o agente pela MESMA função da rota /api/v1/ai/agents/[id]/publish (lib/ai/agents/publicar-pela-tela.ts), que sempre publicou com a chave de serviço; o cartão lê com a sessão e só publica no clique do administrador, com a palavra de confirmação digitada, na empresa da sessão",
     };
