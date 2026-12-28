@@ -30,6 +30,8 @@ const CITA_FRAGMENTO = /\.changes(?:\/|["'`]\s*,\s*["'`])[\w.-]+\.md\b/;
 // lista só encolhe: entrada nova exige justificativa, e a entrada que deixa de
 // citar reprova até sair (caso "não guarda entrada morta", abaixo).
 const PERMITIDOS: Record<string, string> = {
+  "tests/unit/ci-area-do-pr.test.ts":
+    "o nome é só uma string numa lista de caminhos alterados, entrada do script que decide a área do CI rápido (ArvisX)",
   "tests/unit/guarda-da-release-confere-identidade.test.ts":
     "cria e apaga fragmentos num repositório git TEMPORÁRIO (mkdtemp) para exercitar a guarda da release",
   "tests/unit/guarda-da-release-reconhece-o-corte.test.ts":
