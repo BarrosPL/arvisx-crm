@@ -69,6 +69,7 @@ import { oQueSegura } from "@/lib/campanhas/o-que-segura";
 
 import { AvisoDeModoDeTeste } from "../_components/AvisoDeModoDeTeste";
 import { ModeloDaCampanhaNoDetalhe } from "../_components/ModeloDaCampanhaNoDetalhe";
+import { JanelaDeEnvio, janelaIncompleta, type HorasDeEnvio } from "../_components/JanelaDeEnvio";
 import {
   VelocidadeDaCampanha,
   minutosParaEnviar,
@@ -89,6 +90,7 @@ export function DetalheDaCampanha({ id }: { id: string }) {
   const acao = useAcaoDeCampanha(id);
   const [confirmando, setConfirmando] = useState<AcaoDeCampanha | null>(null);
   const [testando, setTestando] = useState(false);
+  const [edicao, setEdicao] = useState<{ id: string; janela: HorasDeEnvio } | null>(null);
   // O número que a campanha usa, pelo nome que a pessoa reconhece na Central de
   // Conexões: a frase do modo de teste precisa apontar para AQUELE número, não
   // para "um número qualquer" (issue #5386). Hook ANTES dos retornos de
@@ -118,6 +120,14 @@ export function DetalheDaCampanha({ id }: { id: string }) {
   }
 
   const c = campanha.data;
+  const janela = edicao?.id === id
+    ? edicao.janela
+    : { inicio: texto(c.janela_inicio_hora), fim: texto(c.janela_fim_hora) };
+  // Start and resume use the saved hours, even while a correction is being saved.
+  const envioBloqueado =
+    janelaIncompleta(janela) ||
+    numero(janela.inicio) !== (c.janela_inicio_hora ?? null) ||
+    numero(janela.fim) !== (c.janela_fim_hora ?? null);
   const m = metricas.data;
   const linhas = destinatarios.data?.pages.flatMap((p) => p.data) ?? [];
   // Campanha de e-mail não tem número (`channel_session_id` nulo, baseline
@@ -169,7 +179,7 @@ export function DetalheDaCampanha({ id }: { id: string }) {
                 {doMenu.map((a) => (
                   <ItemDoMenuDaSubtela
                     key={a}
-                    disabled={acao.isPending}
+                    disabled={acao.isPending || (envioBloqueado && (a === "iniciar" || a === "retomar"))}
                     onClick={() => {
                       if (a === "iniciar") setConfirmando(a);
                       else acao.mutate({ acao: a });
@@ -234,6 +244,7 @@ export function DetalheDaCampanha({ id }: { id: string }) {
                   {doMenu.map((a) => (
                     <DropdownMenuItem
                       key={a}
+                      disabled={envioBloqueado && (a === "iniciar" || a === "retomar")}
                       onSelect={() => {
                         // Iniciar mexe com gente de verdade: confirmação
                         // explícita (PRD §34). As outras não pedem cerimônia.
@@ -271,6 +282,12 @@ export function DetalheDaCampanha({ id }: { id: string }) {
         </div>
       )}
 
+      {envioBloqueado && (c.status === "ready" || c.status === "paused") && (
+        <p role="alert" className="text-sm text-warning-fg">
+          {t("Antes de enviar, confira e salve os horários em “Ritmo desta campanha”.")}
+        </p>
+      )}
+
       {/* O aviso do modo de teste fica ao lado dos botões, não depois do clique:
           quem vai apertar "Iniciar envio" precisa saber ANTES que a fila inteira
           vai falhar por causa do número (#5386, saída 2). */}
@@ -303,7 +320,7 @@ export function DetalheDaCampanha({ id }: { id: string }) {
           <AlertDialogFooter>
             <AlertDialogCancel>{t("Voltar")}</AlertDialogCancel>
             <AlertDialogAction
-              disabled={acao.isPending}
+              disabled={acao.isPending || (envioBloqueado && confirmando === "iniciar")}
               className={confirmando === "cancelar" ? "bg-error-fg text-bg hover:bg-error-fg/90" : undefined}
               onClick={() => {
                 if (confirmando) acao.mutate({ acao: confirmando });
@@ -549,7 +566,11 @@ export function DetalheDaCampanha({ id }: { id: string }) {
         <NumerosDaCampanha campanha={c} />
       </div>
 
-      <RitmoDaCampanha campanha={c} />
+      <RitmoDaCampanha
+        campanha={c}
+        janela={janela}
+        onJanelaChange={(horas) => setEdicao({ id, janela: horas })}
+      />
     </div>
   );
 }
@@ -764,14 +785,20 @@ function OQueSeguraOEnvio({
  * andando rápido demais tem de poder desacelerá-la agora, não duplicá-la. Em
  * branco herda o número — que é onde mora a proteção de envio da conexão.
  */
-function RitmoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
+function RitmoDaCampanha({
+  campanha,
+  janela,
+  onJanelaChange,
+}: {
+  campanha: CampanhaDetalhada;
+  janela: HorasDeEnvio;
+  onJanelaChange: (horas: HorasDeEnvio) => void;
+}) {
   const t = useT();
   const editar = useEditarCampanha(campanha.id);
   const [intervalo, setIntervalo] = useState(texto(campanha.intervalo_segundos));
   const [tetoDia, setTetoDia] = useState(texto(campanha.teto_diario));
   const [tetoHora, setTetoHora] = useState(texto(campanha.teto_horario));
-  const [inicio, setInicio] = useState(texto(campanha.janela_inicio_hora));
-  const [fim, setFim] = useState(texto(campanha.janela_fim_hora));
   const [velocidade, setVelocidade] = useState<Velocidade>(campanha.velocidade ?? "gradual");
   const [emBaloes, setEmBaloes] = useState(campanha.split_messages === true);
   const ehOficial = campanha.message_mode === "template";
@@ -846,18 +873,7 @@ function RitmoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
         )}
         {/* Na rápida, sem o intervalo, os tetos já ocupam a linha inteira. */}
         {velocidadeEfetiva === "gradual" && <div />}
-        <CampoDeRitmo
-          id="r-inicio"
-          rotulo={t("Enviar só a partir das (hora)")}
-          valor={inicio}
-          onChange={setInicio}
-        />
-        <CampoDeRitmo
-          id="r-fim"
-          rotulo={t("Parar de enviar às (hora)")}
-          valor={fim}
-          onChange={setFim}
-        />
+        <JanelaDeEnvio prefixo="r" valor={janela} onChange={onJanelaChange} />
       </div>
       {/* Modelo aprovado sai como a plataforma aprovou: nunca se divide. */}
       {!ehOficial && (
@@ -876,7 +892,7 @@ function RitmoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
       <div className="flex items-center gap-3">
         <Button
           size="sm"
-          disabled={editar.isPending || broadcastTravado}
+          disabled={editar.isPending || broadcastTravado || janelaIncompleta(janela)}
           onClick={() =>
             editar.mutate({
               // Na rápida o intervalo não vale: a rajada tem o próprio espaçamento.
@@ -886,8 +902,8 @@ function RitmoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
               ...(ehOficial && !listaEntregue ? { velocidade: velocidadeEfetiva } : {}),
               teto_diario: emBroadcast ? null : numero(tetoDia),
               teto_horario: emBroadcast ? null : numero(tetoHora),
-              janela_inicio_hora: numero(inicio),
-              janela_fim_hora: numero(fim),
+              janela_inicio_hora: numero(janela.inicio),
+              janela_fim_hora: numero(janela.fim),
               ...(ehOficial ? {} : { split_messages: emBaloes }),
             })
           }

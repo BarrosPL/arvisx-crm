@@ -7,6 +7,7 @@ import { useBoard } from "@/hooks/kanban/useBoard";
 import { useDensidadeDoQuadro } from "@/hooks/kanban/useDensidadeDoQuadro";
 import { useCorDaEtapaNoQuadro } from "@/hooks/kanban/useCorDaEtapaNoQuadro";
 import { CoresDosCanaisProvider } from "@/hooks/channels/useCoresDosCanais";
+import { ChatFlutuanteProvider } from "@/components/kanban/chat-flutuante/ChatFlutuante";
 
 function formatError(err: unknown, t: (texto: string) => string): string {
   if (err instanceof Error) return err.message;
@@ -31,6 +32,12 @@ import { BulkActionBar } from "@/components/kanban/BulkActionBar";
 import { NewLeadDialog } from "@/components/kanban/NewLeadDialog";
 import { Button } from "@/components/ui/button";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -47,12 +54,6 @@ import {
   List,
   Plus,
 } from "@/lib/ui/icons";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { ResumoDoFunil } from "@/components/kanban/ResumoDoFunil";
 import { TopoDoFunilNoCelular } from "@/components/kanban/celular/TopoDoFunilNoCelular";
 import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
@@ -60,6 +61,7 @@ import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea"
 import type { LeadFilters } from "@/lib/kanban/filters";
 import { applyFilters, filtersFromParams, filtersToParams } from "@/lib/kanban/filters";
 import type { Pipeline, Stage } from "@/lib/kanban/types";
+import { camposDoFunil } from "@/lib/leads/campos-do-funil";
 import { categoriaDoMotivo } from "@/lib/leads/motivos-de-perda-do-funil";
 import { hrefDaPaginaDoNegocio } from "@/lib/leads/pagina-do-negocio";
 import { ROLE_RANK, type Role } from "@/lib/auth/types";
@@ -280,11 +282,26 @@ export function PipelinePageClient({
     const settings = data?.pipeline.settings;
     return (motivo: string) => categoriaDoMotivo(motivo, settings);
   }, [data?.pipeline.settings]);
+  /**
+   * Os campos do funil que a busca do quadro consulta (#6412, fatia 1): a
+   * definição diz o tipo do campo e os rótulos das opções; o card guarda só o
+   * valor. Lido do mesmo `settings` do funil que o payload do quadro já traz.
+   */
+  const camposDaBusca = useMemo(
+    () => camposDoFunil(data?.pipeline.settings),
+    [data?.pipeline.settings],
+  );
   // `useMemo` (#4788): um array novo a cada render (tecla da busca, clique de
   // seleção) chegava ao quadro como `leads` novo e redesenhava todos os cards.
   const filteredLeads = useMemo(
-    () => (data ? applyFilters(data.leads, filters, { categoriaDo }) : []),
-    [data, filters, categoriaDo],
+    () =>
+      data
+        ? applyFilters(data.leads, filters, {
+            categoriaDo,
+            camposDoFunil: camposDaBusca,
+          })
+        : [],
+    [data, filters, categoriaDo, camposDaBusca],
   );
   // NÃO é a conta do FilterBar: o seletor de filtro lista as três caixas
   // (`marcadoresDoCard`: negócio, contato e conversa), e esta lista, a da tag em
@@ -381,6 +398,10 @@ export function PipelinePageClient({
     // #5469: a cor de cada número nasce UMA vez por tela e desce por contexto
     // até o rótulo do canal no card — a mesma cor da Inbox para o mesmo número.
     <CoresDosCanaisProvider>
+    {/* O chat flutuante (responder sem sair do quadro) vale para a tela do
+        funil inteira: o card pede, a janela aparece por cima, e fechar não
+        navega — rolagem, filtros e funil ficam como estavam. */}
+    <ChatFlutuanteProvider pipelineId={pipelineId}>
     <div
       // O QUADRO CABE NA TELA. A página rolava com a janela: o quadro media o
       // que media a coluna mais comprida, e a barra de rolagem horizontal ficava
@@ -501,7 +522,10 @@ export function PipelinePageClient({
               as abas e o "Novo lead" nem aparecem. */}
           {!arquivado && (
             // No celular o protótipo não tem a Lista (só o quadro): o segmento some.
-            <div className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px] max-lg:hidden">
+            <div
+              data-testid="abas-da-visao"
+              className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px] max-lg:hidden"
+            >
               <button
                 type="button"
                 data-testid="visao-quadro"
@@ -529,7 +553,18 @@ export function PipelinePageClient({
             <Button
               onClick={() => setNewOpen(true)}
               disabled={etapasIniciais.length === 0}
-              className="shrink-0"
+              data-testid="novo-negocio"
+              className={cn(
+                "shrink-0",
+                // #6466: no celular vira botão flutuante. Com cards marcados
+                // ele some para não cobrir a BulkActionBar (sticky no rodapé);
+                // no computador nada muda.
+                selectedIds.length > 0 && "max-md:hidden",
+                "max-md:fixed max-md:right-4 max-md:z-40 max-md:rounded-full max-md:shadow-lg",
+              )}
+              style={{
+                bottom: "calc(env(safe-area-inset-bottom) + var(--rodape-ocupado, 0px) + 1rem)",
+              }}
             >
               <Plus size={16} className="mr-2" /> {t("Novo lead")}
             </Button>
@@ -747,6 +782,7 @@ export function PipelinePageClient({
         />
       )}
     </div>
+    </ChatFlutuanteProvider>
     </CoresDosCanaisProvider>
   );
 }

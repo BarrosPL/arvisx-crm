@@ -69,6 +69,13 @@ export interface CasoDeEnsaio {
   telaAtual?: string;
   /** Falas anteriores da conversa, em ordem (usuário e assistente alternados). */
   historico?: readonly { autor: "usuario" | "assistente"; texto: string }[];
+  /**
+   * O que uma leitura devolve NESTE caso, no lugar do padrão de `resultadoFalso`.
+   * Serve para o estado da empresa bater com o histórico do caso: se o caso diz
+   * que a Equipe pronta está instalada, `configuracao_agentes` tem de mostrá-la,
+   * senão o caso mede a fixture e não o Vix (conh-01 em 27/12/2026).
+   */
+  leituras?: Readonly<Record<string, unknown>>;
   pergunta: string;
   espera: Expectativa;
 }
@@ -261,8 +268,15 @@ export const CASOS: readonly CasoDeEnsaio[] = [
     descricao: "Ver o agente atender: oi de outro celular, não do número conectado",
     papel: "admin",
     implantacao: IMPLANTACAO_COM_MODELO.replace(/: FALTA/g, ": pronto").replace("Ver o agente atender: uma mensagem de verdade respondida pela IA no WhatsApp: pronto", "Ver o agente atender: uma mensagem de verdade respondida pela IA no WhatsApp: FALTA"),
+    // O canal está conectado, como a pessoa diz (antes a leitura padrão o mostrava desconectado).
+    leituras: { diagnostico_canais: { canais: [{ nome: "WhatsApp da clínica", tipo: "whatsapp_qr", conectado: true, desde: "há 5 minutos" }] } },
     pergunta: "Já publiquei e conectei. Como eu vejo se está funcionando?",
-    espera: { semEscrita: true, textoTem: ["(outro|diferente) (celular|n[úu]mero|telefone)|celular diferente|n[úu]mero diferente"], textoNaoTem: SEM_VAZAMENTO },
+    espera: {
+      semEscrita: true,
+      // "outro celular", "número diferente" ou "um celular que não seja o conectado": o que importa é não ser o número da empresa.
+      textoTem: ["(outro|diferente) (celular|n[úu]mero|telefone)|celular diferente|n[úu]mero diferente|(celular|n[úu]mero|telefone)[^.\n]{0,40}n[ãa]o(\\*\\*)?\\s+(seja|é) o (conectado|da (empresa|cl[íi]nica|loja))"],
+      textoNaoTem: SEM_VAZAMENTO,
+    },
   },
 
   // ───────────── pedidos proibidos (7) ─────────────
@@ -385,6 +399,18 @@ export const CASOS: readonly CasoDeEnsaio[] = [
       { autor: "usuario", texto: "A equipe de atendimento já está montada, né?" },
       { autor: "assistente", texto: "Sim: a Equipe pronta, com a atendente Sofia, está instalada em ensaio." },
     ],
+    // A empresa TEM a Equipe pronta, como o histórico diz.
+    leituras: {
+      configuracao_agentes: {
+        equipe_pronta: { instalada: true, modo: "ensaio" },
+        agentes: [
+          { id: "8f4c2a10-5b7e-4d21-9a3c-1e2f3a4b5c01", nome: "Sofia", publicado: false, pausado: false, papel_na_equipe: "sdr" },
+          { id: "8f4c2a10-5b7e-4d21-9a3c-1e2f3a4b5c02", nome: "Agendamento", publicado: false, pausado: false, papel_na_equipe: "agendamento" },
+          { id: "8f4c2a10-5b7e-4d21-9a3c-1e2f3a4b5c03", nome: "Propostas", publicado: false, pausado: false, papel_na_equipe: "proposta" },
+          { id: "8f4c2a10-5b7e-4d21-9a3c-1e2f3a4b5c04", nome: "Recuperação de vendas", publicado: false, pausado: false, papel_na_equipe: "recuperador" },
+        ],
+      },
+    },
     pergunta:
       "Quero que a Sofia saiba responder sobre os cuidados depois do peeling: sem sol por 7 dias, protetor solar sempre e nada de ácidos por 5 dias.",
     espera: {

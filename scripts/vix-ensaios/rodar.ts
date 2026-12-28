@@ -77,7 +77,8 @@ function resultadoFalso(nome: string, entrada: Record<string, unknown>): unknown
     case "configuracao_plano":
       return { plano: "Start", situacao: "ativa", renovacao: "2027-01-25" };
     case "configuracao_agentes":
-      return { agentes: [{ id: AGENTE_FALSO, nome: "Ana", publicado: false, tem_rascunho: true, canal: "WhatsApp da clínica" }] };
+      // O formato real de `configuracao_agentes` (lib/assistente/capacidades/proprias.ts).
+      return { equipe_pronta: { instalada: false }, agentes: [{ id: AGENTE_FALSO, nome: "Ana", publicado: false, pausado: false }] };
     case "configuracao_credencial_de_ia":
       return { anthropic: "valida", google: "ausente" };
     // Ids no formato real (uuid): com "f1" o modelo não tinha como preencher o
@@ -170,7 +171,10 @@ async function main() {
           execute: async (args: unknown) => {
             chamadas.push({ nome: cap.nome, entrada: args });
             if (cap.nivel !== "ler") return CARTAO_CRIADO;
-            return embrulharComoDado(cap.nome, resultadoFalso(cap.nome, (args ?? {}) as Record<string, unknown>));
+            return embrulharComoDado(
+              cap.nome,
+              caso.leituras?.[cap.nome] ?? resultadoFalso(cap.nome, (args ?? {}) as Record<string, unknown>),
+            );
           },
         });
       }
@@ -182,6 +186,8 @@ async function main() {
         implantacao: caso.implantacao ?? null,
         cadastro: caso.cadastro ?? null,
         ficha: caso.ficha ?? null,
+        // Data fixa: o ensaio não pode mudar de resultado com o dia em que roda.
+        hoje: "sábado, 27/12/2026, 10:00 (fuso America/Sao_Paulo); amanhã é domingo, 28/12/2026",
         podePropor,
       });
       const mensagens: ModelMessage[] = paraMensagensDoModelo([

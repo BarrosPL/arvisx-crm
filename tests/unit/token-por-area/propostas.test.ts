@@ -219,6 +219,37 @@ const ITEM_MANUAL = {
   position: 1,
 };
 
+function trocarItensAtomicamente(args: Record<string, unknown>) {
+  const propostas = falso.linhas.crm_proposals ?? [];
+  const alvo = propostas.find(
+    (linha) =>
+      linha.organization_id === args.p_org &&
+      linha.id === args.p_proposal &&
+      linha.status === "rascunho" &&
+      Number(linha.revision) === Number(args.p_revision),
+  );
+  if (!alvo) return { data: null, error: null };
+
+  const campos = (args.p_campos ?? {}) as Record<string, unknown>;
+  Object.assign(alvo, campos, {
+    total_cents: args.p_total_cents,
+    pricing_status: args.p_pricing_status,
+    revision: Number(args.p_revision) + 1,
+  });
+
+  const itens = falso.linhas.crm_proposal_items ?? [];
+  falso.linhas.crm_proposal_items = itens.filter(
+    (linha) => !(linha.organization_id === args.p_org && linha.proposal_id === args.p_proposal),
+  );
+  const novos = ((args.p_itens ?? []) as Array<Record<string, unknown>>).map((item) => ({
+    ...item,
+    organization_id: args.p_org,
+    proposal_id: args.p_proposal,
+  }));
+  falso.linhas.crm_proposal_items.push(...novos);
+  return { data: alvo.revision, error: null };
+}
+
 function novoFalso() {
   // ArvisX (migration 9815): a edição da proposta grava campos, CAS da revisão e
   // itens numa transação só, pela RPC `fn_proposta_gravar_edicao`
@@ -248,6 +279,10 @@ function novoFalso() {
         }
         return { data: proposta.revision };
       },
+      // Upstream (9748): a troca de itens também é atômica pela RPC
+      // `fn_proposta_substitui_itens`. As duas ficam no dublê enquanto as duas
+      // existirem no banco; cada rota chama a sua.
+      fn_proposta_substitui_itens: trocarItensAtomicamente,
     },
   });
   return novo;

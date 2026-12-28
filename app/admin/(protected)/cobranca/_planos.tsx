@@ -4,6 +4,7 @@ import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
+import { CopiarLinkDeCadastroDePlano } from "@/components/cobranca/CopiarLinkDeCadastroDePlano";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { BotaoMaisAcoes } from "@/components/area/FolhaDeOpcoes";
 import { Button } from "@/components/ui/button";
@@ -493,6 +494,10 @@ export function PlanosDaInstalacao({ planos, stripeConectada = false }: { planos
                     botões, Editar e o do cadastro ficam lado a lado e os outros dois
                     vão para "Mais ações (2)". Plano arquivado tem só 2: nada muda. */}
                 <div className={cn("flex flex-wrap gap-2", !p.arquivado_em && "max-lg:grid max-lg:w-full max-lg:grid-cols-2 max-lg:[&>button]:w-full")}>
+                  {/* O cadastro só aceita plano oferecido e não arquivado
+                      (`lerPlanosDoCadastro`); o link de outro plano cai no
+                      aviso "O plano deste link não está disponível". */}
+                  {p.oferecido_ao_cliente && !p.arquivado_em && <CopiarLinkDeCadastroDePlano planoId={p.id} />}
                   <Button size="sm" variant="outline" onClick={() => { setEditando(p.id); setCampos(camposDe(p)); }}>
                     {t("Editar")}
                   </Button>

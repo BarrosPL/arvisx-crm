@@ -8,6 +8,7 @@ import { RedesSociaisClient } from "./RedesSociaisClient";
 import { CanalBotClient } from "./CanalBotClient";
 import { CanalChatClient } from "./CanalChatClient";
 import { CanalGraphParceiroClient } from "./CanalGraphParceiroClient";
+import { CanalSmsClient } from "./CanalSmsClient";
 import { CanalOficialClient } from "./CanalOficialClient";
 import { CanalVozClient } from "./CanalVozClient";
 import { ConnectionsClient } from "./ConnectionsClient";
@@ -16,6 +17,7 @@ import { TemplatesParceiroClient } from "./TemplatesParceiroClient";
 import { TelefoniaClient } from "./TelefoniaClient";
 import { useT } from "@/hooks/i18n/useT";
 import { rotaDeTemplates } from "@/lib/channels/templates-fonte";
+import type { AceiteDoRiscoNoQrNaTela } from "@/lib/instalacao/aceite-do-risco-no-qr";
 
 /**
  * Conexões — TODOS os canais em um lugar só.
@@ -51,11 +53,14 @@ export function ConexoesShell({
   podeCriarAgenteDeVoz,
   graphParceiro = null,
   bot = null,
+  sms = false,
   chat = null,
+  aceiteDoRiscoNoQr,
 }: {
   wahaConfigured: boolean;
   wacallsConfigured: boolean;
   podeCriarAgenteDeVoz: boolean;
+  aceiteDoRiscoNoQr?: AceiteDoRiscoNoQrNaTela;
   /**
    * O canal parceiro que espelha a Cloud API (recorte do #1130) é OPCIONAL DA
    * INSTALAÇÃO e nasce desligado (decisão do dono, doc 54). `null` = a
@@ -68,6 +73,12 @@ export function ConexoesShell({
    * doc 216): desligado = `null`, e a aba nem é montada, nem por `?aba=`.
    */
   bot?: { label: string } | null;
+  /**
+   * O canal de SMS (#4415) é MÓDULO OPCIONAL da instalação (`canal_sms`, no
+   * molde do `canal_bot`): desligado = `false`, e a aba nem é montada, nem por
+   * `?aba=sms`.
+   */
+  sms?: boolean;
   /**
    * O chat no site (spec 36, F2) é MÓDULO OPCIONAL da instalação (`canal_webchat`): desligado =
    * `null`, e a aba nem é montada, nem por `?aba=`. O rótulo vem do servidor pelo mesmo motivo.
@@ -87,13 +98,15 @@ export function ConexoesShell({
         ? "telefonia"
         : abaParam === "voz"
           ? "voz"
-          : abaParam === "graph" && graphParceiro
-            ? "graph"
-            : abaParam === "bot" && bot
-              ? "bot"
-              : abaParam === "chat" && chat
-                ? "chat"
-                : "numeros";
+          : abaParam === "sms" && sms
+            ? "sms"
+            : abaParam === "graph" && graphParceiro
+              ? "graph"
+              : abaParam === "bot" && bot
+                ? "bot"
+                : abaParam === "chat" && chat
+                  ? "chat"
+                  : "numeros";
   // `?aba=parceiro` não é mais uma aba (decisão do dono, 12/11/2026: o cliente não
   // vê a conexão do WhatsApp por parceiro). Cai na aba padrão, como qualquer valor
   // desconhecido, para os links antigos e a volta de `app/auth/partner-return`
@@ -131,6 +144,7 @@ export function ConexoesShell({
             dele); o rótulo diz o que a aba conecta: Messenger e Instagram, direto
             pela Meta. */}
         <TabsTrigger value="sociais">{t("Facebook / Instagram")}</TabsTrigger>
+        {sms && <TabsTrigger value="sms">{t("SMS")}</TabsTrigger>}
         <TabsTrigger value="voz">{t("Chamada de voz")}</TabsTrigger>
         {graphParceiro && <TabsTrigger value="graph">{graphParceiro.label}</TabsTrigger>}
         {bot && <TabsTrigger value="bot">{bot.label}</TabsTrigger>}
@@ -168,10 +182,13 @@ export function ConexoesShell({
         {/* `?qr=<id>` abre o pareamento direto: é o destino da faixa de conexão
             caída quando o estado é SCAN_QR_CODE — o clique que diz "Escanear o
             QR" tem que mostrar o QR, não a lista. */}
-        <ConnectionsClient wahaConfigured={wahaConfigured} qrInicial={qrDaUrl(params.get("qr"))}
+        <ConnectionsClient
+          wahaConfigured={wahaConfigured}
+          qrInicial={qrDaUrl(params.get("qr"))}
           aoFecharQrInicial={() => irPara(aba, sub)}
           novoInicial={params.get("novo") === "whatsapp"}
           aoAbrirNovoInicial={() => irPara(aba, sub)}
+          aceiteDoRiscoNoQr={aceiteDoRiscoNoQr}
         />
       </TabsContent>
 
@@ -179,6 +196,11 @@ export function ConexoesShell({
         <TelefoniaClient podeCriarAgente={podeCriarAgenteDeVoz} />
       </TabsContent>
       <TabsContent value="sociais" className="mt-0"><RedesSociaisClient /></TabsContent>
+      {sms && (
+        <TabsContent value="sms" className="mt-0">
+          <CanalSmsClient />
+        </TabsContent>
+      )}
 
       <TabsContent value="voz" className="mt-0">
         <CanalVozClient wacallsConfigured={wacallsConfigured} />

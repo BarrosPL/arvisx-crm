@@ -38,6 +38,7 @@ import { MOEDA_PADRAO } from "@/lib/money";
 import { LoseLeadDialog } from "./LoseLeadDialog";
 import { WinLeadDialog } from "./WinLeadDialog";
 import { MoveToOtherPipelineDialog } from "./MoveToOtherPipelineDialog";
+import { useChatFlutuante } from "./chat-flutuante/contexto";
 import { EditLeadDialog } from "./EditLeadDialog";
 import { RetomarComoNovoNegocioDialog } from "./RetomarComoNovoNegocioDialog";
 import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
@@ -109,6 +110,8 @@ export function KanbanCardActions({
 }: KanbanCardActionsProps) {
   const t = useT();
   const qc = useQueryClient();
+  // Na tela do funil há o chat flutuante (`ChatFlutuanteProvider`); fora dela, `null`.
+  const chat = useChatFlutuante();
   const [folhaAcoes, setFolhaAcoes] = useState(false);
   const [folhaDoTopo, setFolhaDoTopo] = useState(false);
   const [folhaMover, setFolhaMover] = useState(false);
@@ -703,10 +706,28 @@ export function KanbanCardActions({
               {t("Levar para outro funil")}
             </DropdownMenuItem>
           )}
-          {/* "Abrir conversa" do protótipo: a conversa mais recente do contato no Inbox. */}
-          {lead.conversa && (
+          {/* "Abrir conversa" do protótipo: a conversa mais recente do contato.
+              ArvisX: o cartão Órbita não tem a prévia da última mensagem do
+              upstream (ela mora na gaveta, ver docs/arvisx/visual/PLANO.md), então
+              o chat flutuante do upstream (v1.160) entra por AQUI: no funil o item
+              abre a janela por cima do quadro, sem navegar; fora dele (sem o
+              provider) segue o elo para o Inbox de sempre. */}
+          {lead.conversa && chat && (
+            <DropdownMenuItem
+              data-abre="chat-flutuante"
+              title={t("Abrir esta conversa aqui, sem sair do funil")}
+              onSelect={() => {
+                if (lead.conversa) chat.abrir(lead.conversa.id);
+              }}
+            >
+              {t("Abrir conversa")}
+            </DropdownMenuItem>
+          )}
+          {lead.conversa && !chat && (
             <DropdownMenuItem asChild>
-              <Link href={`/app/inbox?id=${lead.conversa.id}`}>{t("Abrir conversa")}</Link>
+              <Link href={`/app/inbox?id=${lead.conversa.id}`} data-abre="inbox">
+                {t("Abrir conversa")}
+              </Link>
             </DropdownMenuItem>
           )}
           {canAssign && (

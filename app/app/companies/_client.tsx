@@ -3,7 +3,7 @@
 import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 import { BuscaDoKit } from "@/components/ui/kit-do-prototipo";
 import { VazioDoKit, useDataCurta } from "@/components/crm-b2b/kit-da-ficha";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle, Plus } from "@/lib/ui/icons";
@@ -11,6 +11,7 @@ import { FormPessoaComContato } from "@/components/crm-b2b/FormPessoaComContato"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
+import { Paginacao } from "@/components/ui/paginacao";
 import {
   Table,
   TableBody,
@@ -58,6 +59,13 @@ export function CompaniesListClient() {
   const celular = useTelaDeCelular();
   const [rows, setRows] = useState<CompanyRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [pagina, setPagina] = useState(1);
+  const [tamanho, setTamanho] = useState(20);
+  const [total, setTotal] = useState(0);
+  const [ordem, setOrdem] = useState<"updated_at" | "legal_name">("updated_at");
+  const [direcao, setDirecao] = useState<"asc" | "desc">("desc");
+  const [erroLista, setErroLista] = useState(false);
+  const sequencia = useRef(0);
   const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -83,21 +91,56 @@ export function CompaniesListClient() {
   const [aviso, setAviso] = useState<string | null>(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => setSearch(searchInput), 250);
+    if (searchInput === search) return;
+    const timer = setTimeout(() => {
+      setPagina(1);
+      setSearch(searchInput);
+    }, 250);
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, search]);
 
   const load = useCallback(async () => {
+    const id = ++sequencia.current;
+    await Promise.resolve();
+    if (id !== sequencia.current) return;
     setLoading(true);
-    const qs = search ? `?search=${encodeURIComponent(search)}` : "";
-    const res = await fetch(`/api/v1/companies${qs}`);
-    const json = await res.json();
-    setRows(Array.isArray(json.data) ? json.data : []);
-    setLoading(false);
-  }, [search]);
+    setErroLista(false);
+    const qs = new URLSearchParams({
+      page: String(pagina),
+      limit: String(tamanho),
+      order_by: ordem,
+      order_dir: direcao,
+    });
+    if (search) qs.set("search", search);
+    try {
+      const res = await fetch(`/api/v1/companies?${qs.toString()}`);
+      if (!res.ok) throw new Error("Falha na lista");
+      const json = await res.json();
+      if (id !== sequencia.current) return;
+      const n = Number(json.meta?.total ?? 0);
+      const ultima = Math.max(1, Math.ceil(n / tamanho));
+      if (pagina > ultima) {
+        setPagina(ultima);
+        return;
+      }
+      setTotal(n);
+      setRows(Array.isArray(json.data) ? json.data : []);
+    } catch {
+      if (id === sequencia.current) setErroLista(true);
+    } finally {
+      if (id === sequencia.current) setLoading(false);
+    }
+  }, [search, pagina, tamanho, ordem, direcao]);
+
+  function ordenar(coluna: "updated_at" | "legal_name") {
+    setDirecao(ordem === coluna && direcao === "asc" ? "desc" : "asc");
+    setOrdem(coluna);
+    setPagina(1);
+  }
 
   useEffect(() => {
-    void load();
+    void Promise.resolve().then(load);
+    return () => { sequencia.current += 1; };
   }, [load]);
 
   /**
@@ -273,7 +316,7 @@ export function CompaniesListClient() {
 
       <BuscaDoKit rotulo={t("Buscar por nome ou CNPJ")} valor={searchInput} aoMudar={setSearchInput} />
 
-      {!loading && rows.length === 0 ? (
+      {!loading && !erroLista && rows.length === 0 ? (
         <VazioDoKit
           titulo={search ? t("Nada encontrado.") : t("Nenhuma empresa ainda.")}
           acao={
@@ -286,10 +329,27 @@ export function CompaniesListClient() {
           <TableHeader>
             <TableRow>
               <TableHead>{t("Nome fantasia")}</TableHead>
-              <TableHead>{t("Razão social")}</TableHead>
+              <TableHead
+                aria-sort={
+                  ordem === "legal_name" ? (direcao === "asc" ? "ascending" : "descending") : "none"
+                }
+              >
+                <button type="button" onClick={() => ordenar("legal_name")}>
+                  {t("Razão social")}{" "}
+                  {ordem === "legal_name" ? (direcao === "asc" ? "↑" : "↓") : "↕"}
+                </button>
+              </TableHead>
               <TableHead>{t("Cidade/UF")}</TableHead>
               <TableHead>{t("Situação")}</TableHead>
-              <TableHead>{t("Atualizado")}</TableHead>
+              <TableHead
+                aria-sort={
+                  ordem === "updated_at" ? (direcao === "asc" ? "ascending" : "descending") : "none"
+                }
+              >
+                <button type="button" onClick={() => ordenar("updated_at")}>
+                  {t("Atualizado")} {ordem === "updated_at" ? (direcao === "asc" ? "↑" : "↓") : "↕"}
+                </button>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -297,6 +357,15 @@ export function CompaniesListClient() {
               <TableRow>
                 <TableCell colSpan={5} className="text-muted-foreground">
                   {t("Carregando…")}
+                </TableCell>
+              </TableRow>
+            ) : erroLista ? (
+              <TableRow>
+                <TableCell colSpan={5}>
+                  <span role="alert">{t("Não foi possível carregar as empresas.")}</span>{" "}
+                  <Button variant="outline" size="sm" onClick={() => void load()}>
+                    {t("Tentar novamente")}
+                  </Button>
                 </TableCell>
               </TableRow>
             ) : (
@@ -343,6 +412,20 @@ export function CompaniesListClient() {
       </Card>
       )}
       </>
+      )}
+      {!erroLista && (total > 0 || loading) && (
+        <Paginacao
+          pagina={pagina}
+          totalDePaginas={Math.max(1, Math.ceil(total / tamanho))}
+          total={total}
+          tamanho={tamanho}
+          onPagina={setPagina}
+          onTamanho={(n) => {
+            setTamanho(n);
+            setPagina(1);
+          }}
+          carregando={loading}
+        />
       )}
 
       <Dialog

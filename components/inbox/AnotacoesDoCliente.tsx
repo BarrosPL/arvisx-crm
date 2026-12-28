@@ -54,7 +54,7 @@ interface Props {
 
 export function AnotacoesDoCliente({ contactId, usuarioId, podeEditar, noPainel = false }: Props) {
   const t = useT();
-  const { data, isLoading } = useContact(contactId);
+  const { data, isLoading, refetch } = useContact(contactId);
   const atualizar = useUpdateContact(contactId);
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState("");
@@ -129,6 +129,13 @@ ${nova.trim()}` : nova.trim();
 
   const corpo = isLoading ? (
         <Skeleton className="mt-2 h-14 w-full" />
+      ) : !data?.data ? (
+        <div className="mt-2 space-y-2">
+          <p role="alert" className="text-xs text-error-fg">{t("Erro ao carregar contato.")}</p>
+          <Button type="button" size="sm" variant="outline" onClick={() => void refetch()}>
+            {t("Tentar novamente")}
+          </Button>
+        </div>
       ) : editando ? (
         <div className="mt-2 space-y-2">
           <Textarea

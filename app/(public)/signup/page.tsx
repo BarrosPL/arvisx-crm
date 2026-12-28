@@ -60,9 +60,9 @@ export const generateMetadata = () => tituloDaTelaPublica((t) => t("Criar conta"
 export default async function SignupPage({
   searchParams,
 }: {
-  searchParams: Promise<{ invite?: string; plano?: string | string[]; moeda?: string | string[] }>;
+  searchParams: Promise<{ invite?: string; plano?: string | string[]; moeda?: string | string[]; indica?: string }>;
 }) {
-  const { invite, plano, moeda } = await searchParams;
+  const { invite, plano, moeda, indica } = await searchParams;
   const planoPedido = Array.isArray(plano) ? plano[0] : plano;
   const payload = invite ? verifyInviteToken(invite) : null;
   const convite = invite && payload ? { token: invite, email: payload.email } : undefined;
@@ -177,6 +177,7 @@ export default async function SignupPage({
             planos={planos}
             planoInicial={selecao.planoInicial}
             diasDeTesteGratis={cadastro?.diasDeTesteSemEscolha ?? null}
+            indicacao={indica}
           />
           {/* O convite atravessa o Google na URL de retorno: sem ele, quem foi
               convidado e cria a conta com Google ganharia uma empresa própria.

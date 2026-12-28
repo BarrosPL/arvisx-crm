@@ -4,6 +4,11 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { amigoOperations, isAmigoMutation } from "@/lib/amigo/contracts";
+import {
+  ferramentaCatalogoFeegow,
+  permissoesCatalogoFeegow,
+  permissoesDeAtendimentoFeegow,
+} from "@/lib/feegow/permissoes";
 import { TOOL_CATALOG } from "@/lib/mcp/tools/catalogo";
 
 /**
@@ -64,6 +69,43 @@ interface Definicao {
   arquivo: string;
 }
 
+function definicoesEstaticas(blocos: string[], arquivo: string): Definicao[] {
+  return blocos.flatMap((corpo) => {
+    const name = /name:\s*"([^"]+)"/.exec(corpo)?.[1];
+    const category = /category:\s*"(\w+)"/.exec(corpo)?.[1];
+    return name && category ? [{ name, category, corpo, arquivo }] : [];
+  });
+}
+
+function definicoesFeegow(texto: string, arquivo: string): Definicao[] {
+  const catalogo = texto.indexOf("const ferramentasCatalogo:");
+  const atendimento = texto.indexOf("function leituraFeegow");
+  const lista = texto.indexOf("export const feegowTools:");
+  if (catalogo < 0 || atendimento <= catalogo || lista <= atendimento) {
+    throw new Error("A varredura não encontrou as fábricas e a lista de ferramentas do Feegow.");
+  }
+
+  // A segunda fábrica recebe callbacks. Inclua seus corpos na varredura.
+  const fabricas = [
+    { corpo: texto.slice(catalogo, atendimento), permissoes: permissoesCatalogoFeegow },
+    { corpo: texto.slice(atendimento, lista), permissoes: permissoesDeAtendimentoFeegow },
+  ];
+  const geradas = fabricas.flatMap(({ corpo, permissoes }) => {
+    const category = /category:\s*"(\w+)"/.exec(corpo)?.[1];
+    if (!category) return [];
+    return permissoes.map(([operacao]) => ({
+      name: ferramentaCatalogoFeegow(operacao),
+      category,
+      corpo,
+      arquivo,
+    }));
+  });
+  return [
+    ...geradas,
+    ...definicoesEstaticas(texto.slice(lista).split(/^ {2}(?=\{\s*name:)/m), arquivo),
+  ];
+}
+
 function definicoesDeTool(): Definicao[] {
   const achadas: Definicao[] = [];
   for (const arquivo of readdirSync(DIR)) {
@@ -71,11 +113,10 @@ function definicoesDeTool(): Definicao[] {
     if (NAO_SAO_DOMINIO.has(arquivo)) continue;
     const txt = readFileSync(path.join(DIR, arquivo), "utf8");
     // Cada `export const x: McpToolDefinition` abre um bloco que vai até o próximo.
-    for (const bloco of txt.split(/(?=export const \w+: McpToolDefinition)/)) {
-      const nome = /name:\s*"([^"]+)"/.exec(bloco);
-      const cat = /category:\s*"(\w+)"/.exec(bloco);
-      if (!nome || !cat) continue;
-      achadas.push({ name: nome[1]!, category: cat[1]!, corpo: bloco, arquivo });
+    if (arquivo === "feegow.ts") {
+      achadas.push(...definicoesFeegow(txt, arquivo));
+    } else {
+      achadas.push(...definicoesEstaticas(txt.split(/(?=export const \w+: McpToolDefinition)/), arquivo));
     }
   }
   // Ferramentas de FÁBRICA: `amigo.ts` monta uma tool por operação em
@@ -104,13 +145,18 @@ describe("tool declarada read não grava no banco", () => {
     // de verde por estar tudo certo. Este número já me pegou uma vez: uma janela de
     // regex truncou uma entrada em silêncio e a contagem saiu menor que a real.
     //
-    // ⚠️ Integração ArvisX (sync deskcomm): três nomes têm DUAS definições em
+    // Compare os nomes para detectar entradas omitidas ou contadas em duplicidade.
+    //
+    // ⚠️ Integração ArvisX (sync deskcomm): alguns nomes têm DUAS definições em
     // `lib/mcp/tools/` — a do ArvisX (a que o catálogo registra, via `index.ts`)
     // e a do upstream (ainda importada por testes do upstream). As duas são
     // varridas abaixo, o que é o certo para esta cerca; a contagem confere os
     // NOMES únicos contra o catálogo e congela a lista de duplicatas, para uma
-    // quarta não entrar em silêncio. Unificar é decisão pendente da integração.
-    const DUPLICATAS_DO_MERGE = ["crm_close_conversation", "crm_list_lead_attachments", "crm_update_contact"];
+    // nova não entrar em silêncio. Unificar é decisão pendente da integração.
+    // Merge Deskcomm 1.160.1: `crm_create_contact` entrou na lista — o ArvisX tem a
+    // sua em `criar-contato.ts` (21/12) e o upstream trouxe a dele em `contacts.ts`
+    // (#5900). Se a integração unificar, tire o nome daqui.
+    const DUPLICATAS_DO_MERGE = ["crm_close_conversation", "crm_create_contact", "crm_list_lead_attachments", "crm_update_contact"];
     const nomes = definicoes.map((d) => d.name);
     const duplicadas = [...new Set(nomes.filter((n, i) => nomes.indexOf(n) !== i))].sort();
     expect(duplicadas).toEqual(DUPLICATAS_DO_MERGE);

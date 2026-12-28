@@ -27,6 +27,7 @@ import { BotaoEstiloConexao } from "@/components/visual/BotaoEstiloConexao";
 import { useAreaDoDesenho } from "@/components/visual/useAreaDoDesenho";
 import { useEstiloConexao } from "@/components/visual/useEstiloConexao";
 import { visualDaConexao } from "@/lib/visual/estilo-conexao";
+import { CAMADAS_DO_CANVAS } from "@/lib/visual/camadas-do-canvas";
 import { barraCanvasPosicao, paletaCanvasPosicao } from "@/lib/visual/painel-canvas";
 import { toast } from "sonner";
 
@@ -57,6 +58,7 @@ import {
   ID_DAS_CONDICOES,
   MAXIMO_DE_ACOES,
   PROBLEMAS,
+  caixaPodeSairDoDesenho,
   desenhoDaRegra,
   desenhoDaTela,
   excluirCaixa,
@@ -80,6 +82,7 @@ import { ACTION_LABELS, type ActionType } from "@/app/app/webhooks/_components/l
 import { CaixaDaAutomacao, type NoDaAutomacao } from "./CaixaDaAutomacao";
 import { DND_DA_AUTOMACAO, PaletaDaAutomacao, type ItemDaPaleta } from "./PaletaDaAutomacao";
 import {
+  ExcluirDaCaixa,
   PainelDaAcao,
   PainelDaLigacao,
   PainelDasCondicoes,
@@ -120,7 +123,8 @@ function regraGravadaDe(regra: AutomationRuleRow | null): RegraGravada | null {
   };
 }
 
-const ENQUADRAMENTO = { padding: 0.2, maxZoom: 1 };
+// @xyflow 13 lê número em pixels (0.2 → 0 px); "8%" é a folga que a v12 dava com 0.2.
+const ENQUADRAMENTO = { padding: "8%", maxZoom: 1 } as const;
 
 interface Props {
   sessaoIA?: SessaoDoEditor;
@@ -381,9 +385,20 @@ export function CanvasDaAutomacao({ regra, sessaoIA }: Props) {
    * todo mundo. O desenho recusa editar e grava o grupo como está.
    */
   const preservadas = desenho.caixas.some((c) => c.data.kind === "condicoes" && Boolean(c.data.grupoPreservado));
-  const selecionadoGuardaGrupo =
-    selecionado?.data.kind === "condicoes" && Boolean(selecionado.data.grupoPreservado);
-  const podeExcluir = Boolean((selecionado && selecionado.data.kind !== "gatilho" && !selecionadoGuardaGrupo) || ligacao);
+  const podeExcluir = Boolean((selecionado && caixaPodeSairDoDesenho(selecionado.data)) || ligacao);
+
+  /**
+   * #5995 — a 375 px a folha de baixo (75vh) cobre a barra de ações do editor, e
+   * o «Excluir caixa» só existia lá (dentro de «Mais ações»). Fechar o painel
+   * desfaz a seleção, então não sobrava caminho por toque. O excluir da CAIXA
+   * passa a morar no rodapé do próprio painel — o mesmo lugar em que o excluir
+   * da LIGAÇÃO já morava (`PainelDaLigacao`), e o mesmo desenho do editor de
+   * follow-up, cujo formulário do nó carrega o `onDelete`.
+   */
+  const rodapeDoPainel =
+    selecionado && caixaPodeSairDoDesenho(selecionado.data) ? (
+      <ExcluirDaCaixa onExcluir={() => setConfirmarExclusao(true)} />
+    ) : null;
 
   const painel = selecionado ? (
     selecionado.data.kind === "gatilho" ? (
@@ -556,6 +571,7 @@ export function CanvasDaAutomacao({ regra, sessaoIA }: Props) {
         >
           <ReactFlow
             className="canvas-conexoes-compartilhadas"
+            {...CAMADAS_DO_CANVAS}
             nodes={nosNaTela}
             edges={ligacoesNaTela}
             nodeTypes={nodeTypes}
@@ -575,14 +591,6 @@ export function CanvasDaAutomacao({ regra, sessaoIA }: Props) {
           >
             <Background />
           </ReactFlow>
-          {sessaoIA && <ChatDoEditor
-            key={`${sessaoIA.organizacao}:${sessaoIA.usuario}:${regra?.id ?? "nova"}`} sessao={sessaoIA}
-            superficie="automation" id={regra?.id ?? null} rascunho={{ nome, desenho }}
-            aplicar={(novo) => {
-              setNome(novo.nome); aplicar(novo.desenho);
-              setNoSelecionado(null); setLigacaoSelecionada(null); setProblemasGerais([]);
-            }}
-          />}
           <Button
             type="button"
             variant="secondary"
@@ -594,9 +602,23 @@ export function CanvasDaAutomacao({ regra, sessaoIA }: Props) {
           </Button>
         </div>
 
+        {sessaoIA && (
+          <div className={`pointer-events-none absolute inset-0 ${painel || abrirResumo !== false ? "lg:left-60 lg:right-[clamp(19rem,30vw,26rem)] xl:left-64" : ""}`}>
+            <ChatDoEditor
+              key={`${sessaoIA.organizacao}:${sessaoIA.usuario}:${regra?.id ?? "nova"}`} sessao={sessaoIA}
+              superficie="automation" id={regra?.id ?? null} rascunho={{ nome, desenho }}
+              aplicar={(novo) => {
+                setNome(novo.nome); aplicar(novo.desenho);
+                setNoSelecionado(null); setLigacaoSelecionada(null); setProblemasGerais([]);
+              }}
+            />
+          </div>
+        )}
+
         {/* Painel sobre o canvas, como no editor de follow-up. O resumo continua
             disponível quando não há seleção, sem reduzir a área do fluxo. */}
         <PainelDoCanvas data-testid="designer-painel" lado="direita" aberto={Boolean(painel || resumoAberto)}
+          rodape={rodapeDoPainel}
           classeConteudo="flex-1 overflow-y-auto p-4 pt-0 lg:pt-4"
           aoFechar={() => { onPaneClick(); setResumoAberto(false); }}>
             {painel ?? (resumoAberto ? <ResumoDaAutomacao percurso={percurso} evento={evento}

@@ -54,6 +54,9 @@ interface Execucao {
   error_code: string | null;
   error_message: string | null;
   http_status: number | null;
+  origem_da_escolha: string | null;
+  motivoDaQueda: string | null;
+  motivoDaQuedaRotulo: string | null;
   consequencia: string | null;
   oQueFazer: string | null;
   porQueEsteModelo: string | null;
@@ -237,6 +240,11 @@ export function ExecucoesDeIa({ abas }: { abas?: ReactNode } = {}) {
                       {t("falhou")}
                     </Badge>
                   )}
+                  {e.status !== "erro" && e.origem_da_escolha === "reserva_da_assinatura" && (
+                    <Badge variant="outline" className="text-xs" data-testid="badge-reserva-da-assinatura">
+                      {t("reserva da assinatura")}
+                    </Badge>
+                  )}
                 </div>
                 <span className="font-mono text-xs text-muted-foreground">
                   {e.provedorRotulo} · {e.model}
@@ -284,6 +292,7 @@ export function ExecucoesDeIa({ abas }: { abas?: ReactNode } = {}) {
               <p className="mt-2 text-xs text-muted-foreground">
                 {new Date(e.created_at).toLocaleString(tagDoIdioma)}
                 {e.porQueEsteModelo ? ` · ${t(e.porQueEsteModelo)}` : ""}
+                {e.motivoDaQuedaRotulo ? ` · ${t(e.motivoDaQuedaRotulo)}` : ""}
               </p>
             </Card>
           ))}

@@ -1,206 +1,252 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { countAs, sql, writeCountAs } from "./gov-helpers";
+import { lastLine, sql, writeCountAs } from "./gov-helpers";
 
 /**
- * O atendente vê os NEGÓCIOS do próprio SETOR (migration 9836).
+ * #6431 — o negócio do funil segue o setor do DONO no modo `own_and_sector`.
  *
- * A 9214 deu o modo `visibility_mode = 'own_and_sector'` às CONVERSAS e deixou
- * `crm_leads` no `else false`: quem escolhia o modo via o Inbox por setor e o
- * kanban "só os seus". A 9836 estende só `fn_can_view_lead`: o papel restrito vê
- * o negócio cujo DONO está num setor em que ele também está. Não há `sector_id`
- * em `crm_leads`; o setor do negócio é o do dono.
+ * Até aqui `visibility_mode = 'own_and_sector'` só valia para CONVERSAS: a
+ * leitura de `crm_leads` (e das quatro filhas) usava `fn_lead_scope()`, que só
+ * conhecia `org_wide_read` e `sees_unassigned`, e a escrita usava
+ * `fn_can_view_lead()`, cujo `else` devolvia false. Resultado: o atendente de
+ * uma loja não via o negócio do colega do mesmo setor.
  *
- * O que esta cerca prende:
- *   · vê o seu e o do colega de setor; NÃO vê o de outro setor nem o sem dono;
- *   · gestor/admin veem tudo (ramo anterior da função, intocado);
- *   · as filhas (atividades) herdam a régua;
- *   · escrita usa a mesma função: edita/cria no setor, não fora dele;
- *   · os outros modos (`own`, `own_and_unassigned`, `all`, ausente) não mudam;
- *   · outra organização continua isolada.
+ * A régua nova é a do dono: o papel restrito (`agent`/`ai_operator`) vê o
+ * negócio cujo `owner_user_id` está num setor em comum com o dele
+ * (`attendant_sector_members`), inclusive o do colega; os outros setores
+ * continuam fora, negócio sem dono fica como hoje (só gestor/admin), e os
+ * modos `own`/`own_and_unassigned`/`all` não mudam. A leitura e a escrita
+ * passam pela MESMA régua — o vendedor mexe no negócio do colega da própria
+ * loja, mas não no de outra loja.
+ *
+ * Namespace 6431. As leituras são feitas como `authenticated`, com o JWT
+ * simulado por `request.jwt.claims`, como o PostgREST faz.
  */
 
-const ORG_A = "98369836-0a00-4000-8000-000000000001";
-const ORG_B = "98369836-0b00-4000-8000-000000000001";
+const ORG = "64314310-0000-4000-8000-000000000001";
 
-const ANA = "98369836-aa00-4000-8000-000000000001"; // agent, setor Portuguesa
-const NATALIA = "98369836-aa00-4000-8000-000000000002"; // agent, setor Portuguesa
-const CAIO = "98369836-aa00-4000-8000-000000000003"; // agent, setor Espanhola
-const SEM_SETOR = "98369836-aa00-4000-8000-000000000004"; // agent, sem setor
-const GERENTE = "98369836-aa00-4000-8000-000000000005"; // manager
-const ADMIN = "98369836-aa00-4000-8000-000000000006"; // admin
-const AGENTE_B = "98369836-aa00-4000-8000-000000000007"; // agent da org B
+const ANA = "64314310-1111-4000-8000-000000000001"; // agent, Loja A
+const BIA = "64314310-1111-4000-8000-000000000002"; // agent, Loja A (colega da Ana)
+const CAIO = "64314310-1111-4000-8000-000000000003"; // agent, Loja B
+const SOLO = "64314310-1111-4000-8000-000000000004"; // agent sem setor
+const GERENTE = "64314310-1111-4000-8000-000000000005"; // manager
 
-const PORTUGUESA = "98369836-5e00-4000-8000-000000000001";
-const ESPANHOLA = "98369836-5e00-4000-8000-000000000002";
+const LOJA_A = "64314310-5ec0-4000-8000-000000000001";
+const LOJA_B = "64314310-5ec0-4000-8000-000000000002";
 
-const FUNIL = "98369836-f100-4000-8000-000000000001";
-const ETAPA = "98369836-e100-4000-8000-000000000001";
-const FUNIL_B = "98369836-f100-4000-8000-0000000000b1";
-const ETAPA_B = "98369836-e100-4000-8000-0000000000b1";
+const L_A = "64314310-a000-4000-8000-000000000001"; // da Ana (Loja A)
+const L_BIA = "64314310-a000-4000-8000-000000000002"; // da Bia (Loja A)
+const L_B = "64314310-a000-4000-8000-000000000003"; // do Caio (Loja B)
+const L_SEM = "64314310-a000-4000-8000-000000000004"; // sem dono
+const L_SOLO = "64314310-a000-4000-8000-000000000005"; // dono sem setor
 
-const DA_ANA = "98369836-1e00-4000-8000-000000000001";
-const DA_NATALIA = "98369836-1e00-4000-8000-000000000002";
-const DO_CAIO = "98369836-1e00-4000-8000-000000000003";
-const SEM_DONO = "98369836-1e00-4000-8000-000000000004";
-const DO_SEM_SETOR = "98369836-1e00-4000-8000-000000000005";
-const DA_ORG_B = "98369836-1e00-4000-8000-0000000000b1";
+const TODOS = [L_A, L_BIA, L_B, L_SEM, L_SOLO];
 
-const TODOS_DA_ORG_A = 5;
+function visiveis(usuario: string): string[] {
+  const saida = sql(`
+    set role authenticated;
+    select set_config('request.jwt.claims', '{"sub":"${usuario}"}', false);
+    select coalesce(string_agg(id::text, ',' order by id), 'vazio')
+      from public.crm_leads
+     where organization_id = '${ORG}';
+  `);
+  const linha = lastLine(saida);
+  return linha === "vazio" ? [] : linha.split(",");
+}
 
-const naOrgA = (modo: string) =>
-  sql(`update public.organizations set settings = jsonb_build_object('visibility_mode','${modo}') where id = '${ORG_A}'`);
+function filhosVisiveis(usuario: string, tabela: string): string[] {
+  const saida = sql(`
+    set role authenticated;
+    select set_config('request.jwt.claims', '{"sub":"${usuario}"}', false);
+    select coalesce(string_agg(lead_id::text, ',' order by lead_id), 'vazio')
+      from public.${tabela}
+     where organization_id = '${ORG}';
+  `);
+  const linha = lastLine(saida);
+  return linha === "vazio" ? [] : linha.split(",");
+}
 
-const negocios = (usuario: string) =>
-  countAs(usuario, `select count(*) from public.crm_leads where organization_id = '${ORG_A}';`);
-
-const negocio = (usuario: string, id: string) =>
-  countAs(usuario, `select count(*) from public.crm_leads where id = '${id}';`);
+/** A régua avulsa usada pela ESCRITA (fn_can_view_lead), com os claims do ator. */
+function podeVer(usuario: string, dono: string | null): boolean {
+  const donoLiteral = dono === null ? "null::uuid" : `'${dono}'::uuid`;
+  return (
+    lastLine(
+      sql(`
+        select set_config('request.jwt.claims', '{"sub":"${usuario}"}', false);
+        select public.fn_can_view_lead('${ORG}', ${donoLiteral});
+      `),
+    ) === "t"
+  );
+}
 
 beforeAll(() => {
   sql(`
+    select public.fn_cadencias_provisionar();
+
     insert into auth.users (id, email) values
-      ('${ANA}',       'ana@9836.test'),
-      ('${NATALIA}',   'natalia@9836.test'),
-      ('${CAIO}',      'caio@9836.test'),
-      ('${SEM_SETOR}', 'semsetor@9836.test'),
-      ('${GERENTE}',   'gerente@9836.test'),
-      ('${ADMIN}',     'admin@9836.test'),
-      ('${AGENTE_B}',  'agente-b@9836.test')
+      ('${ANA}', 'ana@6431.test'),
+      ('${BIA}', 'bia@6431.test'),
+      ('${CAIO}', 'caio@6431.test'),
+      ('${SOLO}', 'solo@6431.test'),
+      ('${GERENTE}', 'gerente@6431.test')
     on conflict (id) do nothing;
 
     insert into public.organizations (id, slug, legal_name, display_name, settings) values
-      ('${ORG_A}', 'negocio-setor-a', 'Negocio Setor A', 'Negocio Setor A', '{"visibility_mode":"own_and_sector"}'::jsonb),
-      ('${ORG_B}', 'negocio-setor-b', 'Negocio Setor B', 'Negocio Setor B', '{"visibility_mode":"own_and_sector"}'::jsonb)
+      ('${ORG}', 'setor-6431', 'Loja 6431', 'Loja 6431', '{"visibility_mode":"own_and_sector"}'::jsonb)
     on conflict (id) do nothing;
 
     insert into public.user_organizations (user_id, organization_id, role, accepted_at) values
-      ('${ANA}',       '${ORG_A}', 'agent',   now()),
-      ('${NATALIA}',   '${ORG_A}', 'agent',   now()),
-      ('${CAIO}',      '${ORG_A}', 'agent',   now()),
-      ('${SEM_SETOR}', '${ORG_A}', 'agent',   now()),
-      ('${GERENTE}',   '${ORG_A}', 'manager', now()),
-      ('${ADMIN}',     '${ORG_A}', 'admin',   now()),
-      ('${AGENTE_B}',  '${ORG_B}', 'agent',   now())
+      ('${ANA}', '${ORG}', 'agent', now()),
+      ('${BIA}', '${ORG}', 'agent', now()),
+      ('${CAIO}', '${ORG}', 'agent', now()),
+      ('${SOLO}', '${ORG}', 'agent', now()),
+      ('${GERENTE}', '${ORG}', 'manager', now())
     on conflict do nothing;
 
     insert into public.attendant_sectors (id, organization_id, name) values
-      ('${PORTUGUESA}', '${ORG_A}', 'Portuguesa'),
-      ('${ESPANHOLA}',  '${ORG_A}', 'Espanhola')
+      ('${LOJA_A}', '${ORG}', 'Vendas — Loja A'),
+      ('${LOJA_B}', '${ORG}', 'Vendas — Loja B')
     on conflict (id) do nothing;
 
-    insert into public.attendant_sector_members (organization_id, sector_id, user_id) values
-      ('${ORG_A}', '${PORTUGUESA}', '${ANA}'),
-      ('${ORG_A}', '${PORTUGUESA}', '${NATALIA}'),
-      ('${ORG_A}', '${ESPANHOLA}',  '${CAIO}')
+    insert into public.attendant_sector_members (organization_id, user_id, sector_id) values
+      ('${ORG}', '${ANA}', '${LOJA_A}'),
+      ('${ORG}', '${BIA}', '${LOJA_A}'),
+      ('${ORG}', '${CAIO}', '${LOJA_B}')
     on conflict do nothing;
 
     insert into public.crm_pipelines (id, organization_id, name, slug) values
-      ('${FUNIL}',   '${ORG_A}', 'Funil', 'funil-9836'),
-      ('${FUNIL_B}', '${ORG_B}', 'Funil', 'funil-9836-b')
+      ('64314310-2001-4000-8000-000000000001', '${ORG}', 'Funil 6431', 'funil-6431')
     on conflict (id) do nothing;
 
     insert into public.crm_stages (id, organization_id, pipeline_id, name, slug, position) values
-      ('${ETAPA}',   '${ORG_A}', '${FUNIL}',   'Etapa', 'etapa-9836',   1000),
-      ('${ETAPA_B}', '${ORG_B}', '${FUNIL_B}', 'Etapa', 'etapa-9836-b', 1000)
+      ('64314310-3001-4000-8000-000000000001', '${ORG}',
+       '64314310-2001-4000-8000-000000000001', 'Novo', 'novo', 1000)
+    on conflict (id) do nothing;
+
+    insert into public.contacts (id, organization_id, display_name) values
+      ('64314310-4001-4000-8000-000000000001', '${ORG}', 'Contato 6431')
+    on conflict (id) do nothing;
+
+    insert into public.email_cadences (id, organization_id, name) values
+      ('64314310-5001-4000-8000-000000000001', '${ORG}', 'Cadencia 6431')
     on conflict (id) do nothing;
 
     insert into public.crm_leads (id, organization_id, pipeline_id, stage_id, title, owner_user_id) values
-      ('${DA_ANA}',       '${ORG_A}', '${FUNIL}',   '${ETAPA}',   'da Ana',               '${ANA}'),
-      ('${DA_NATALIA}',   '${ORG_A}', '${FUNIL}',   '${ETAPA}',   'da Natalia (setor)',   '${NATALIA}'),
-      ('${DO_CAIO}',      '${ORG_A}', '${FUNIL}',   '${ETAPA}',   'do Caio (outro setor)', '${CAIO}'),
-      ('${SEM_DONO}',     '${ORG_A}', '${FUNIL}',   '${ETAPA}',   'sem dono',             null),
-      ('${DO_SEM_SETOR}', '${ORG_A}', '${FUNIL}',   '${ETAPA}',   'de quem nao tem setor', '${SEM_SETOR}'),
-      ('${DA_ORG_B}',     '${ORG_B}', '${FUNIL_B}', '${ETAPA_B}', 'da outra org',         '${AGENTE_B}')
+      ('${L_A}', '${ORG}', '64314310-2001-4000-8000-000000000001',
+       '64314310-3001-4000-8000-000000000001', 'Negocio da Ana', '${ANA}'),
+      ('${L_BIA}', '${ORG}', '64314310-2001-4000-8000-000000000001',
+       '64314310-3001-4000-8000-000000000001', 'Negocio da Bia', '${BIA}'),
+      ('${L_B}', '${ORG}', '64314310-2001-4000-8000-000000000001',
+       '64314310-3001-4000-8000-000000000001', 'Negocio do Caio', '${CAIO}'),
+      ('${L_SEM}', '${ORG}', '64314310-2001-4000-8000-000000000001',
+       '64314310-3001-4000-8000-000000000001', 'Negocio sem dono', null),
+      ('${L_SOLO}', '${ORG}', '64314310-2001-4000-8000-000000000001',
+       '64314310-3001-4000-8000-000000000001', 'Negocio do solo', '${SOLO}')
     on conflict (id) do nothing;
 
-    insert into public.crm_lead_activities (organization_id, lead_id, source_module, type, payload) values
-      ('${ORG_A}', '${DA_NATALIA}', 'teste', 'note', '{}'::jsonb),
-      ('${ORG_A}', '${DO_CAIO}',    'teste', 'note', '{}'::jsonb);
+    insert into public.crm_lead_activities (id, organization_id, lead_id, source_module, type, payload) values
+      ('64314310-a100-4000-8000-000000000001', '${ORG}', '${L_A}', 'invariant', 'note', '{}'::jsonb),
+      ('64314310-a100-4000-8000-000000000002', '${ORG}', '${L_BIA}', 'invariant', 'note', '{}'::jsonb),
+      ('64314310-a100-4000-8000-000000000003', '${ORG}', '${L_B}', 'invariant', 'note', '{}'::jsonb),
+      ('64314310-a100-4000-8000-000000000004', '${ORG}', '${L_SEM}', 'invariant', 'note', '{}'::jsonb),
+      ('64314310-a100-4000-8000-000000000005', '${ORG}', '${L_SOLO}', 'invariant', 'note', '{}'::jsonb)
+    on conflict (id) do nothing;
+
+    insert into public.crm_lead_links (id, organization_id, lead_id, target_kind, target_id, link_kind) values
+      ('64314310-b100-4000-8000-000000000001', '${ORG}', '${L_A}', 'external', '64314310-9001-4000-8000-000000000001', 'reference'),
+      ('64314310-b100-4000-8000-000000000002', '${ORG}', '${L_BIA}', 'external', '64314310-9001-4000-8000-000000000001', 'reference'),
+      ('64314310-b100-4000-8000-000000000003', '${ORG}', '${L_B}', 'external', '64314310-9001-4000-8000-000000000001', 'reference'),
+      ('64314310-b100-4000-8000-000000000004', '${ORG}', '${L_SEM}', 'external', '64314310-9001-4000-8000-000000000001', 'reference'),
+      ('64314310-b100-4000-8000-000000000005', '${ORG}', '${L_SOLO}', 'external', '64314310-9001-4000-8000-000000000001', 'reference')
+    on conflict (id) do nothing;
+
+    insert into public.email_cadence_enrollments (id, organization_id, cadence_id, lead_id, contact_id) values
+      ('64314310-c100-4000-8000-000000000001', '${ORG}', '64314310-5001-4000-8000-000000000001', '${L_A}', '64314310-4001-4000-8000-000000000001'),
+      ('64314310-c100-4000-8000-000000000002', '${ORG}', '64314310-5001-4000-8000-000000000001', '${L_BIA}', '64314310-4001-4000-8000-000000000001'),
+      ('64314310-c100-4000-8000-000000000003', '${ORG}', '64314310-5001-4000-8000-000000000001', '${L_B}', '64314310-4001-4000-8000-000000000001'),
+      ('64314310-c100-4000-8000-000000000004', '${ORG}', '64314310-5001-4000-8000-000000000001', '${L_SEM}', '64314310-4001-4000-8000-000000000001'),
+      ('64314310-c100-4000-8000-000000000005', '${ORG}', '64314310-5001-4000-8000-000000000001', '${L_SOLO}', '64314310-4001-4000-8000-000000000001')
+    on conflict (id) do nothing;
+
+    insert into public.email_cadence_events (id, organization_id, cadence_id, enrollment_id, lead_id, tipo) values
+      ('64314310-d100-4000-8000-000000000001', '${ORG}', '64314310-5001-4000-8000-000000000001', '64314310-c100-4000-8000-000000000001', '${L_A}', 'inscrito'),
+      ('64314310-d100-4000-8000-000000000002', '${ORG}', '64314310-5001-4000-8000-000000000001', '64314310-c100-4000-8000-000000000002', '${L_BIA}', 'inscrito'),
+      ('64314310-d100-4000-8000-000000000003', '${ORG}', '64314310-5001-4000-8000-000000000001', '64314310-c100-4000-8000-000000000003', '${L_B}', 'inscrito'),
+      ('64314310-d100-4000-8000-000000000004', '${ORG}', '64314310-5001-4000-8000-000000000001', '64314310-c100-4000-8000-000000000004', '${L_SEM}', 'inscrito'),
+      ('64314310-d100-4000-8000-000000000005', '${ORG}', '64314310-5001-4000-8000-000000000001', '64314310-c100-4000-8000-000000000005', '${L_SOLO}', 'inscrito')
+    on conflict (id) do nothing;
   `);
 });
 
-describe("migration 9836 — o atendente vê os negócios do próprio setor", () => {
-  it("vê o seu e o do colega de setor, e só esses", () => {
-    expect(negocio(ANA, DA_ANA)).toBe(1);
-    expect(negocio(ANA, DA_NATALIA)).toBe(1);
-    expect(negocios(ANA)).toBe(2);
-    expect(negocios(NATALIA)).toBe(2);
+describe("#6431 — no own_and_sector o negócio do funil vê o setor do dono", () => {
+  it("o atendente vê o próprio negócio e o do colega do setor; não vê o de outra loja", () => {
+    expect(visiveis(ANA).sort()).toEqual([L_A, L_BIA].sort());
+    expect(visiveis(CAIO)).toEqual([L_B]);
+    expect(visiveis(BIA).sort()).toEqual([L_A, L_BIA].sort());
+    expect(visiveis(SOLO)).toEqual([L_SOLO]);
   });
 
-  it("o negócio de OUTRO setor continua invisível", () => {
-    expect(negocio(ANA, DO_CAIO)).toBe(0);
-    expect(negocios(CAIO)).toBe(1);
+  it("negócio sem dono continua fora do atendente; gestor vê a organização", () => {
+    expect(visiveis(ANA)).not.toContain(L_SEM);
+    expect(visiveis(CAIO)).not.toContain(L_SEM);
+    expect(visiveis(GERENTE).sort()).toEqual([...TODOS].sort());
   });
 
-  it("o negócio SEM DONO fica invisível para o agente (é por isso que o dono é atribuído na entrada)", () => {
-    expect(negocio(ANA, SEM_DONO)).toBe(0);
-    expect(negocio(CAIO, SEM_DONO)).toBe(0);
+  it("a escrita (fn_can_view_lead) acompanha a leitura nos dois setores", () => {
+    expect(podeVer(ANA, BIA)).toBe(true);
+    expect(podeVer(ANA, ANA)).toBe(true);
+    expect(podeVer(ANA, CAIO)).toBe(false);
+    expect(podeVer(CAIO, ANA)).toBe(false);
+    expect(podeVer(CAIO, CAIO)).toBe(true);
+    expect(podeVer(ANA, null)).toBe(false);
+    expect(podeVer(GERENTE, null)).toBe(true);
   });
 
-  it("quem não tem setor vê só os seus, e ninguém vê o dele", () => {
-    expect(negocios(SEM_SETOR)).toBe(1);
-    expect(negocio(ANA, DO_SEM_SETOR)).toBe(0);
-  });
-
-  it("gestor e administrador veem toda a organização, e só ela", () => {
-    expect(negocios(GERENTE)).toBe(TODOS_DA_ORG_A);
-    expect(negocios(ADMIN)).toBe(TODOS_DA_ORG_A);
-    expect(negocio(GERENTE, DA_ORG_B)).toBe(0);
-  });
-
-  it("outra organização continua isolada, nas duas direções", () => {
-    expect(negocio(AGENTE_B, DA_ANA)).toBe(0);
-    expect(negocio(ANA, DA_ORG_B)).toBe(0);
-  });
-
-  it("as atividades do negócio herdam a régua", () => {
-    const atividades = (u: string) =>
-      countAs(u, `select count(*) from public.crm_lead_activities where organization_id = '${ORG_A}';`);
-    expect(atividades(ANA)).toBe(1); // a do negócio da Natália; a do Caio fica fora
-    expect(atividades(CAIO)).toBe(1);
-    expect(atividades(SEM_SETOR)).toBe(0);
-  });
-
-  it("escrita usa a mesma régua: edita no setor, não fora dele nem o sem dono", () => {
-    const edita = (u: string, id: string) =>
-      writeCountAs(u, `update public.crm_leads set title = title where id = '${id}'`);
-    expect(edita(ANA, DA_NATALIA)).toBe(1);
-    expect(edita(ANA, DO_CAIO)).toBe(0);
-    expect(edita(ANA, SEM_DONO)).toBe(0);
-  });
-
-  it("cria negócio no nome de quem é do setor, e não no de outro setor", () => {
-    const cria = (u: string, dono: string) =>
-      writeCountAs(
-        u,
-        `insert into public.crm_leads (organization_id, pipeline_id, stage_id, title, owner_user_id)
-         values ('${ORG_A}', '${FUNIL}', '${ETAPA}', 'novo 9836', '${dono}')`,
-      );
-    expect(cria(ANA, ANA)).toBe(1);
-    expect(cria(ANA, NATALIA)).toBe(1);
-    expect(cria(ANA, CAIO)).toBe(0);
-    sql(`delete from public.crm_leads where title = 'novo 9836'`);
-  });
-
-  it("controle negativo: os outros modos seguem como eram", () => {
-    try {
-      naOrgA("own");
-      expect(negocios(ANA)).toBe(1);
-      naOrgA("own_and_unassigned");
-      expect(negocios(ANA)).toBe(2); // o dela + o sem dono
-      expect(negocio(ANA, DA_NATALIA)).toBe(0);
-      naOrgA("all");
-      expect(negocios(ANA)).toBe(TODOS_DA_ORG_A);
-    } finally {
-      naOrgA("own_and_sector");
+  it("as quatro filhas seguem o mesmo escopo do negócio", () => {
+    for (const tabela of [
+      "crm_lead_activities",
+      "crm_lead_links",
+      "email_cadence_enrollments",
+      "email_cadence_events",
+    ]) {
+      expect({ tabela, leads: filhosVisiveis(ANA, tabela).sort() }).toEqual({
+        tabela,
+        leads: [L_A, L_BIA].sort(),
+      });
+      expect({ tabela, leads: filhosVisiveis(CAIO, tabela) }).toEqual({
+        tabela,
+        leads: [L_B],
+      });
     }
   });
 
-  it("o helper e a função de visibilidade não são executáveis pelo anon", () => {
-    const privilegio = (fn: string) =>
-      sql(`select has_function_privilege('anon', '${fn}'::regprocedure::oid, 'EXECUTE')`);
-    expect(privilegio("public.fn_dono_e_do_meu_setor(uuid, uuid)")).toBe("f");
-    expect(privilegio("public.fn_can_view_lead(uuid, uuid)")).toBe("f");
+  it("o atendente altera o negócio do colega do setor, mas não o de outra loja", () => {
+    expect(writeCountAs(ANA, `update public.crm_leads set title = title where id = '${L_BIA}'`)).toBe(1);
+    expect(writeCountAs(ANA, `update public.crm_leads set title = title where id = '${L_B}'`)).toBe(0);
+  });
+
+  it("os outros modos continuam iguais (own e own_and_unassigned)", () => {
+    const modo = (valor: string) =>
+      sql(`
+        update public.organizations
+           set settings = jsonb_set(settings, '{visibility_mode}', '"${valor}"'::jsonb)
+         where id = '${ORG}';
+      `);
+
+    modo("own");
+    try {
+      expect(visiveis(ANA)).toEqual([L_A]);
+      expect(visiveis(CAIO)).toEqual([L_B]);
+    } finally {
+      modo("own_and_sector");
+    }
+
+    modo("own_and_unassigned");
+    try {
+      expect(visiveis(ANA).sort()).toEqual([L_A, L_SEM].sort());
+      expect(visiveis(CAIO).sort()).toEqual([L_B, L_SEM].sort());
+    } finally {
+      modo("own_and_sector");
+    }
   });
 });

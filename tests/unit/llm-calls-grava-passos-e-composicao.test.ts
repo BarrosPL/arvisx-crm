@@ -127,13 +127,14 @@ describe("llm_calls grava passos e composição do pedido", () => {
     });
 
     expect(inserts).toHaveLength(1);
-    // 25 desde o merge do upstream 1.141: a 9481 (#5020, upstream) trouxe
-    // `cache_write_1h_tokens` em $23, a origem da chave (migration 9825,
-    // ArvisX) fica em $24, e `preview_run_id` segue a ÚLTIMA coluna ($25). As
-    // posições `$1..$23` são as do upstream (é por isso que o custo continua
-    // em params[11] e os passos em params[15]). Aqui o provedor não manda a
-    // divisão de TTL: a coluna nova vai NULA.
-    expect(params).toHaveLength(25);
+    // 26 desde o merge do upstream 1.160.1: a 9481 (#5020, upstream) trouxe
+    // `cache_write_1h_tokens` em $23, o #6304 (upstream) trouxe `motivo_da_queda`
+    // em $24, a origem da chave (migration 9825, ArvisX) fica em $25, e
+    // `preview_run_id` segue a ÚLTIMA coluna ($26). As posições `$1..$24` são as
+    // do upstream (é por isso que o custo continua em params[11] e os passos em
+    // params[15]). Aqui o provedor não manda a divisão de TTL e não houve queda
+    // na reserva da assinatura: as duas colunas vão NULAS.
+    expect(params).toHaveLength(26);
     expect(params[15]).toBe(2); // passos
     expect(params[16]).toBe(1000); // entrada do 1º passo, como o provedor informou
     expect(params[17]).toBe(SISTEMA.length); // chars_sistema
@@ -142,8 +143,9 @@ describe("llm_calls grava passos e composição do pedido", () => {
     expect(params[20]).toBe(0); // partes_de_midia
     expect(params[21]).toMatch(/^[0-9a-f]{64}$/); // prefixo_hash
     expect(params[22]).toBeNull(); // cache_write_1h_tokens — sem cache_creation, não medido
-    expect(["cliente", "plataforma"]).toContain(params[23]); // origem_da_chave (ArvisX)
-    expect(params[24]).toBeNull(); // preview_run_id — execução real não tem prévia
+    expect(params[23]).toBeNull(); // motivo_da_queda — sem queda na reserva da assinatura
+    expect(["cliente", "plataforma"]).toContain(params[24]); // origem_da_chave (ArvisX)
+    expect(params[25]).toBeNull(); // preview_run_id — execução real não tem prévia
 
     // A soma dos passos segue sendo o total gravado, e o custo não mudou de posição.
     expect(params[7]).toBe(2100);
@@ -152,13 +154,13 @@ describe("llm_calls grava passos e composição do pedido", () => {
     expect(resultado.costCents).toBeCloseTo(esperado!, 9);
   });
 
-  it("o run de prévia viaja em $25 (ArvisX; $24 no upstream) — é o elo até a pergunta e a resposta do teste", async () => {
+  it("o run de prévia viaja em $26 (ArvisX; $25 no upstream) — é o elo até a pergunta e a resposta do teste", async () => {
     const { params } = await rodar({}, undefined, RUN_DE_PREVIA);
-    // 25 no ArvisX: a origem da chave (migration 9825) entra em $24, e o run
-    // de prévia segue a ÚLTIMA coluna, em $25.
-    expect(params).toHaveLength(25);
-    expect(params[24]).toBe(RUN_DE_PREVIA);
-    // A coluna nova entrou ANTES de preview_run_id: nada do que já era gravado saiu do lugar.
+    // 26 no ArvisX: `motivo_da_queda` (upstream) em $24, a origem da chave
+    // (migration 9825) em $25, e o run de prévia segue a ÚLTIMA coluna, em $26.
+    expect(params).toHaveLength(26);
+    expect(params[25]).toBe(RUN_DE_PREVIA);
+    // As colunas novas entraram ANTES de preview_run_id: nada do que já era gravado saiu do lugar.
     expect(params[7]).toBe(2100);
     expect(params[15]).toBe(2);
     expect(params[21]).toMatch(/^[0-9a-f]{64}$/);

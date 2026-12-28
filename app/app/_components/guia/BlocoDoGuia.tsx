@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { loadOnboardingState } from "@/app/actions/onboarding/_shared";
-import { dadosDoPasso } from "@/app/actions/onboarding/montarQuadro";
+import { dadosDoPasso } from "@/lib/onboarding/quadro-do-passo";
 import { ConnectWhatsappClient } from "@/app/onboarding/connect-whatsapp/_client";
 import { QuadroClient } from "@/app/onboarding/funil/_client";
 import { InviteTeamForm } from "@/app/onboarding/invite-team/_form";

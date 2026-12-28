@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { useTasks } from "@/hooks/tasks/useTasks";
-import { resumoDasTarefas, type NovaTarefa, type Tarefa } from "@/lib/tarefas/tipos";
+import { resumoDasTarefas, type Tarefa } from "@/lib/tarefas/tipos";
 import { Plus } from "@/lib/ui/icons";
 
 import { SecaoDoPainel } from "./SecaoDoPainel";
@@ -89,11 +89,6 @@ function SecaoDeTarefasDaDemanda({ demandaId, contactId, leadId, podeEditar }: P
     setFormAberto(true);
   }
 
-  async function salvar(entrada: NovaTarefa) {
-    if (emEdicao) await editarTarefa(emEdicao.id, entrada);
-    else await criarTarefa(entrada);
-  }
-
   return (
     <SecaoDoPainel
       id="tarefas"
@@ -145,7 +140,8 @@ function SecaoDeTarefasDaDemanda({ demandaId, contactId, leadId, podeEditar }: P
         aberto={formAberto}
         aoMudarAbertura={setFormAberto}
         tarefa={emEdicao}
-        aoSalvar={salvar}
+        aoSalvar={criarTarefa}
+        aoEditar={editarTarefa}
         demandaId={demandaId}
         leadId={leadId ?? null}
         contactId={contactId}

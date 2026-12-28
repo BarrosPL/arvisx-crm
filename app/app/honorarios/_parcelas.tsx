@@ -142,7 +142,13 @@ export function Parcelas({
         {t("Parcelas")} — {nomeDoContrato}
       </h2>
 
-      {lista.length === 0 ? (
+      {parcelas.isPending ? (
+        <p role="status">{t("Carregando…")}</p>
+      ) : !parcelas.data ? (
+        <Button type="button" onClick={() => void parcelas.refetch()} disabled={parcelas.isFetching}>
+          {t("Tentar novamente")}
+        </Button>
+      ) : lista.length === 0 ? (
         <p className="text-sm text-text-muted">{t("Nenhuma parcela ainda.")}</p>
       ) : (
         <div className="overflow-hidden rounded-md border border-border">
@@ -199,7 +205,7 @@ export function Parcelas({
         </button>
       ) : null}
 
-      {podeGerenciar ? (
+      {podeGerenciar && parcelas.data ? (
         <Button
           type="button"
           variant="outline"
@@ -218,7 +224,7 @@ export function Parcelas({
           proximoNumero={proximoNumero}
           criando={criar.isPending}
           onFechar={() => setAdicionando(false)}
-          onCriar={(corpo) => criar.mutate(corpo)}
+          onCriar={(corpo, onSuccess) => criar.mutate(corpo, { onSuccess })}
         />
       ) : null}
 
@@ -299,10 +305,11 @@ function ModalDeParcela({
   proximoNumero: number;
   criando: boolean;
   onFechar: () => void;
-  onCriar: (corpo: Record<string, unknown>) => void;
+  onCriar: (corpo: Record<string, unknown>, onSuccess: () => void) => void;
 }) {
   const t = useT();
-  const [numero, setNumero] = useState(String(proximoNumero));
+  const [numeroManual, setNumeroManual] = useState<string | null>(null);
+  const numero = numeroManual ?? String(proximoNumero);
   const [vencimento, setVencimento] = useState("");
   const [valor, setValor] = useState("");
 
@@ -326,7 +333,11 @@ function ModalDeParcela({
           onSubmit={(e) => {
             e.preventDefault();
             if (!pode) return;
-            onCriar({ numero: Number(numero), vencimento, valor_cents: cents });
+            onCriar({ numero: Number(numero), vencimento, valor_cents: cents }, () => {
+              setNumeroManual(null);
+              setVencimento("");
+              setValor("");
+            });
           }}
         >
           <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
@@ -336,7 +347,8 @@ function ModalDeParcela({
               type="number"
               min={1}
               data-testid="parcela-numero"
-              onChange={(e) => setNumero(e.target.value)}
+              disabled={criando}
+              onChange={(e) => setNumeroManual(e.target.value)}
               className="font-normal"
             />
           </label>
@@ -346,6 +358,7 @@ function ModalDeParcela({
               type="date"
               value={vencimento}
               data-testid="parcela-vencimento"
+              disabled={criando}
               onChange={(e) => setVencimento(e.target.value)}
               className="font-normal"
             />
@@ -357,6 +370,7 @@ function ModalDeParcela({
               inputMode="decimal"
               placeholder="0,00"
               data-testid="parcela-valor"
+              disabled={criando}
               onChange={(e) => setValor(e.target.value)}
               className="font-normal"
             />

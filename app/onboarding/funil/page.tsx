@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
-import { dadosDoPasso } from "@/app/actions/onboarding/montarQuadro";
+import { dadosDoPasso } from "@/lib/onboarding/quadro-do-passo";
 import { QuadroClient } from "./_client";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { iaNoPlanoDaOrg } from "@/lib/onboarding/contexto";
@@ -26,9 +26,10 @@ export default async function FunilPage() {
   if (!activeOrg) redirect("/login");
   const idioma = user.idioma;
 
-  const { atual, sugestao } = await dadosDoPasso(activeOrg.orgId, activeOrg.name);
   // Sem IA no plano não há "ele" que organize: o quadro é da empresa e da equipe.
   const iaNoPlano = await iaNoPlanoDaOrg(activeOrg.orgId);
+  // A regra do plano sem IA (quadro do pacote, sem chamar IA) mora em `dadosDoPasso`.
+  const { atual, sugestao } = await dadosDoPasso(activeOrg.orgId, activeOrg.name);
 
   return (
     <div className="grid gap-4 [&>*]:min-w-0">

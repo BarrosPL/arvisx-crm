@@ -10,6 +10,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { publishAgentVersion } from "@/lib/ai/agents/publish";
+import { temChaveDeEmbedding } from "@/lib/ai/embeddings/chave";
 import { publicarMemoriaDaOrg } from "@/lib/ai/memoria-da-org";
 import { provedorOferecido } from "@/lib/ai/pontos/provedores-oferecidos";
 import { BUCKET_DE_CONHECIMENTO } from "@/lib/ai/rag/ingest/documento";
@@ -96,6 +97,11 @@ export function portasDeProducao(admin: SupabaseClient): PortasDoInstalador {
           error ? 500 : 409,
         );
       }
+    },
+
+    async temChaveDeEmbedding(orgId) {
+      // A mesma pergunta da tela e do Vix: a escada de chaves da organização.
+      return temChaveDeEmbedding(orgId);
     },
 
     async escolherModelo(db, orgId, canalId) {

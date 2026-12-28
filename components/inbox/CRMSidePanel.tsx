@@ -1999,6 +1999,7 @@ export function CRMSidePanel({
        tal, e não esconde a leitura de quem não pode parar. */
     followup: contactId && !contact?.is_anonymized ? (
       <FollowupDoContato
+        key={contactId}
         contactId={contactId}
         conversationId={conversation?.id ?? null}
         somenteLeitura={Boolean(user.support)}
@@ -2268,7 +2269,7 @@ export function CRMSidePanel({
   };
 
   return (
-    <aside className="flex h-full min-w-0 flex-col overflow-y-auto border-l border-border bg-surface">
+    <aside className="flex h-full min-w-0 flex-col overflow-x-hidden overflow-y-auto border-l border-border bg-surface">
       <PainelDoContato
         topo={
           /*

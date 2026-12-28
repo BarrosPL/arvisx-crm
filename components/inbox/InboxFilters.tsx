@@ -1,7 +1,7 @@
 "use client";
 import { useT } from "@/hooks/i18n/useT";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CaretDown, CaretLeft, CaretRight, DotsThree, Funnel, MagnifyingGlass } from "@/lib/ui/icons";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { CaretDown, CaretLeft, CaretRight, DotsThree, Funnel, MagnifyingGlass, X } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
@@ -691,6 +691,27 @@ export function InboxFilters({
     return () => clearTimeout(t);
   }, [searchInput]);
 
+  /**
+   * LIMPAR A BUSCA — o X do campo e o Esc.
+   *
+   * Sem isto, voltar a ver a lista inteira pedia selecionar o termo e apagar:
+   * um gesto que ninguém adivinha, e que no celular vira três toques. O X só
+   * aparece com texto escrito, e o Esc consome o gesto apenas quando há o que
+   * limpar — campo vazio, a tecla segue subindo para quem mais escuta.
+   *
+   * Propaga NA HORA, sem esperar o debounce de 250 ms: limpar é um gesto único,
+   * não digitação. A marca em `propagado` é a mesma do timer — sem ela o efeito
+   * de sincronização veria `value.search` mudar por fora e reinjetaria o termo
+   * que a pessoa acabou de apagar (a corrida descrita acima).
+   */
+  const campoDeBusca = useRef<HTMLInputElement>(null);
+  const limparBusca = useCallback(() => {
+    const atual = valorRef.current;
+    propagado.current = "";
+    setSearchInput("");
+    if (atual.search !== "") onChangeRef.current({ ...atual, search: "" });
+  }, []);
+
   // Número, etiqueta, atendente e fila: um só pedaço de árvore, desenhado no
   // bloco estático do computador OU na gaveta do celular (#5465).
   const temSeletoresDeFiltro =
@@ -981,13 +1002,46 @@ export function InboxFilters({
                 o placeholder promete o que o backend faz, nem mais nem menos.
                 O `.search` do protótipo: 40px, fundo rebaixado, sem borda. */}
             <Input
+              ref={campoDeBusca}
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
+              onKeyDown={(e) => {
+                // Esc limpa o campo, como na busca dentro da conversa
+                // (`InboxLayout.tsx`, "Fechar busca"). Com o campo já vazio a
+                // tecla NÃO é consumida.
+                if (e.key === "Escape" && searchInput !== "") {
+                  e.stopPropagation();
+                  limparBusca();
+                }
+              }}
               placeholder={t("Buscar por nome, telefone ou texto das mensagens…")}
-              className="h-11 rounded-md border-transparent bg-surface-elevated pl-9 shadow-none hover:border-border-strong focus-visible:border-border focus-visible:bg-surface max-lg:h-10 max-lg:rounded-[10px] max-lg:text-base lg:h-10"
+              className={cn(
+                "h-11 rounded-md border-transparent bg-surface-elevated pl-9 shadow-none hover:border-border-strong focus-visible:border-border focus-visible:bg-surface max-lg:h-10 max-lg:rounded-[10px] max-lg:text-base lg:h-10 [&::-webkit-search-cancel-button]:appearance-none",
+                // Espaço para o X: sem ele o texto passa por baixo do botão.
+                searchInput !== "" && "pr-9 pointer-coarse:pr-11",
+              )}
               aria-label={t("Buscar conversas")}
             />
+            {/* O X só existe com texto escrito (#6047): com o campo vazio não há
+                o que limpar. O X nativo do `type="search"` fica escondido para
+                não haver dois. */}
+            {searchInput !== "" && (
+              <button
+                type="button"
+                onClick={() => {
+                  limparBusca();
+                  // O X some ao limpar; sem isto o foco cai no <body> e quem
+                  // usa teclado ou leitor de tela perde o lugar.
+                  campoDeBusca.current?.focus();
+                }}
+                aria-label={t("Limpar busca")}
+                title={t("Limpar busca")}
+                className="absolute right-1 top-1/2 flex h-7 w-7 -translate-y-1/2 pointer-coarse:right-0 pointer-coarse:size-11 items-center justify-center rounded-full text-text-subtle transition-colors hover:bg-surface hover:text-text-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <X size={14} aria-hidden />
+              </button>
+            )}
           </div>
           {/* Botão pressionável, como o `.btn--sm` do protótipo: pressionado,
               vira o botão principal (a tinta escura). */}

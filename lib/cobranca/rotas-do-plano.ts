@@ -46,12 +46,20 @@ export const PAGINAS_LIVRES: Readonly<Record<string, string>> = {
   "/app/settings/templates": "rota antiga: só redireciona para Conexões, que o plano decide",
   "/app/ai/vix": "a página do Vix: quem decide se o assistente vale para a empresa é a trava dele (estadoDoVix), como no 'Perguntar ao Vix' do menu",
   "/app/mais": "tela 'Mais' do celular: só lista as portas do menu, cada uma com a trava da própria tela",
+  "/app/integrations/feegow":
+    "integração Feegow: entra em todo plano (decisão do dono, 27/12/2026); quem decide é o módulo opcional `feegow`, desligado por padrão",
+  "/app/integrations/loja-integrada":
+    "integração Loja Integrada: entra em todo plano (decisão do dono, 27/12/2026); quem decide é o módulo opcional `loja_integrada`, desligado por padrão",
+  "/app/integrations/yampi":
+    "integração Yampi: entra em todo plano (decisão do dono, 27/12/2026); quem decide é o módulo opcional `yampi`, desligado por padrão",
 };
 
 /**
- * As telas do CATÁLOGO que também são livres (hoje só a página do Vix): o plano
- * não decide, então elas entram em todo plano (`destinosDoPlano`) e não aparecem
- * para marcar no editor de planos em /admin/cobranca. Decisão do dono, 22/12/2026.
+ * As telas do CATÁLOGO que também são livres (a página do Vix e as integrações
+ * Feegow, Loja Integrada e Yampi): o plano não decide, então elas entram em todo
+ * plano (`destinosDoPlano`) e não aparecem para marcar no editor de planos em
+ * /admin/cobranca. Decisões do dono: Vix em 22/12/2026; as três integrações em
+ * 27/12/2026 (continuam atrás do módulo opcional de cada uma, desligado por padrão).
  */
 export const TELAS_LIVRES_DO_CATALOGO: readonly NavDestinationId[] = NAV_CATALOG.map((d) => d.href).filter(
   (h) => h in PAGINAS_LIVRES,
@@ -72,6 +80,10 @@ export const PAGINAS_COM_DESTINO: Readonly<Record<string, NavDestinationId>> = {
   // `#/automacoes/followups`) mostra as MESMAS telas de Webhooks e Follow-ups.
   "/app/automacoes": "/app/webhooks",
   "/app/automacoes/followups": "/app/ai/followups",
+  // A ferramenta externa em iframe (`/app/ferramenta/<slug>`, upstream #6197) é
+  // um item de menu que a própria empresa configura em Organização › Interface
+  // (`/app/settings/tenant`, porta essencial: vale em todo plano).
+  "/app/ferramenta": "/app/settings/tenant",
 };
 
 export type ClasseDaPagina =
@@ -261,6 +273,7 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
   "/api/v1/pacotes-de-ramo": LIVRE, // Modelos prontos: valem em todo plano (decisão do dono); portas no onboarding, no Vix e em Organização
   "/api/v1/people": "/app/people",
   "/api/v1/phone-numbers": LIVRE, // Conexões
+  "/api/v1/profile": LIVRE, // foto do perfil da própria pessoa (conta): casca e Minha conta
   "/api/v1/pipelines": LIVRE, // Funis e Inbox
   "/api/v1/plataformas-de-anuncio": "/app/settings/conversoes",
   "/api/v1/products": "/app/products",
