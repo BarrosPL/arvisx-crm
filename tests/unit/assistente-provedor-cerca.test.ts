@@ -23,7 +23,18 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const RAIZ = process.cwd();
-const ler = (caminho: string) => readFileSync(join(RAIZ, caminho), "utf8");
+// Memoizados: as cercas abaixo varrem a árvore inteira de produção várias vezes,
+// e reler e reanalisar cada arquivo em cada caso passava dos 15 s do vitest no
+// executor próprio (4 CPUs). Mesma régua, um parse por arquivo.
+const textos = new Map<string, string>();
+const ler = (caminho: string) => {
+  let t = textos.get(caminho);
+  if (t === undefined) {
+    t = readFileSync(join(RAIZ, caminho), "utf8");
+    textos.set(caminho, t);
+  }
+  return t;
+};
 
 function arquivosTs(dir: string): string[] {
   const base = join(RAIZ, dir);
@@ -50,7 +61,10 @@ const CHAVE = "lib/assistente/provedor/chave-da-plataforma.ts";
 const INDICE = "lib/assistente/provedor/index.ts";
 
 /** Os módulos que um arquivo importa (o texto do `from`). */
+const importsCache = new Map<string, string[]>();
 function importsDe(arquivo: string): string[] {
+  const guardado = importsCache.get(arquivo);
+  if (guardado) return guardado;
   const ast = ts.createSourceFile(arquivo, ler(arquivo), ts.ScriptTarget.Latest, true);
   const saida: string[] = [];
   ast.forEachChild((no) => {
@@ -58,8 +72,13 @@ function importsDe(arquivo: string): string[] {
       saida.push(no.moduleSpecifier.text);
     }
   });
+  importsCache.set(arquivo, saida);
   return saida;
 }
+
+// Lê e analisa a árvore UMA vez, na carga do arquivo (fora do teto por caso):
+// o primeiro caso a varrer pagava sozinho a leitura de milhares de arquivos.
+for (const a of DE_PRODUCAO) importsDe(a);
 
 describe("o Hermes tem uma porta só", () => {
   it("os arquivos do provedor existem (controle: a cerca enxerga o que vigia)", () => {
@@ -115,7 +134,9 @@ describe("a chave de plataforma tem um leitor só no assistente", () => {
 
   it("só o índice do provedor importa o pagador da chave de plataforma", () => {
     const quemImporta = DE_PRODUCAO.filter((a) => a !== CHAVE).filter((a) =>
-      importsDe(a).some((m) => m.endsWith("chave-da-plataforma")),
+      // Pelo SEGMENTO de caminho: `@/lib/ai/modelo-da-chave-da-plataforma` (o
+      // modelo dos agentes na chave da plataforma, #127) não é o pagador do Vix.
+      importsDe(a).some((m) => m.endsWith("/chave-da-plataforma")),
     );
     expect(quemImporta).toEqual([INDICE]);
   });
