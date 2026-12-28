@@ -109,3 +109,4 @@ export function textoDoAviso(
       };
   }
 }
+// sonda do CI rápido (PR descartável, não mesclar)
