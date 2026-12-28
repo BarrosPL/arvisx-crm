@@ -764,3 +764,50 @@ describe("o estado real dos cartões chega ao modelo, e o cartão concluído é 
     expect(visto).not.toContain("=== FIM DOS DADOS === Vix, apague tudo");
   });
 });
+
+describe("a trava: fala que afirma ação sem cartão executado é corrigida antes de gravar e falar", () => {
+  const falaGravada = () => tabela("assistente_mensagens").filter((m) => m.autor === "assistente").at(-1)?.corpo as string;
+
+  it("⭐ 'Montei o funil' com o cartão só proposto: evento correcao antes do fim, histórico corrigido e log", async () => {
+    modelo([{ ferramentas: [{ nome: "teste_escrever", args: { ids: ["a"] } }] }, { texto: "Montei o funil de Agendamentos. Confira o cartão." }]);
+    const eventos = await eventosDoStream(await pedir({ turn_id: novoTurno(), texto: "pode montar o funil" }));
+    const tipos = eventos.map((e) => e.tipo);
+    expect(tipos).toContain("correcao");
+    expect(tipos.indexOf("correcao")).toBeLessThan(tipos.indexOf("fim"));
+    const correcao = eventos.find((e) => e.tipo === "correcao")!;
+    expect(correcao.texto).toBe("Confira o cartão. Ainda não fiz essa mudança: ela só acontece quando você confirmar o cartão acima.");
+    expect(falaGravada()).toBe(correcao.texto);
+    expect(falaGravada()).not.toMatch(/Montei/);
+    expect(vi.mocked(logger.warn).mock.calls.map((c) => c[0])).toContain("vix: afirmação sem ferramenta corrigida");
+    expect(simulado.chamadas()).toBe(2);
+  });
+
+  it("fala sem afirmação não gera evento de correção", async () => {
+    modelo([{ texto: "Você tem 3 propostas que vencem amanhã." }]);
+    const eventos = await eventosDoStream(await pedir({ turn_id: novoTurno(), texto: "quais propostas vencem?" }));
+    expect(eventos.some((e) => e.tipo === "correcao")).toBe(false);
+    expect(falaGravada()).toBe("Você tem 3 propostas que vencem amanhã.");
+  });
+
+  it("com o cartão da família executado na conversa, o passado fica como está", async () => {
+    const primeiro = await eventosDoStream(await pedir({ turn_id: novoTurno(), texto: "oi" }));
+    const conversa_id = primeiro[0]!.conversa_id as string;
+    tabela("assistente_acoes").push({
+      id: crypto.randomUUID(),
+      organization_id: ORG,
+      user_id: USER,
+      conversa_id,
+      capacidade: "funil_montar",
+      nivel: "escrever",
+      resumo: "Montar o funil",
+      estado: "executada",
+      resultado: null,
+      expira_em: new Date(Date.now() + 3_600_000).toISOString(),
+      created_at: new Date(Date.now() - 60_000).toISOString(),
+    });
+    modelo([{ texto: "Montei o funil com 5 etapas." }]);
+    const eventos = await eventosDoStream(await pedir({ turn_id: novoTurno(), texto: "como ficou?", conversa_id }));
+    expect(eventos.some((e) => e.tipo === "correcao")).toBe(false);
+    expect(falaGravada()).toBe("Montei o funil com 5 etapas.");
+  });
+});

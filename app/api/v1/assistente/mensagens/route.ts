@@ -55,6 +55,7 @@ import { TAMANHO_MAXIMO_ABSOLUTO, concluirUso, conferirTetoDoDia, registrarMensa
 import { escritasDoVixLigadas, estadoDoVix } from "@/lib/assistente/disponibilidade";
 import { detectarSegredo } from "@/lib/assistente/filtro-de-segredo";
 import { neutralizarDelimitadores } from "@/lib/assistente/dado-nao-confiavel";
+import { conferirAfirmacoes } from "@/lib/assistente/afirmacoes";
 import { descreverCartoes, lerCartoesDaConversa } from "@/lib/assistente/estado-dos-cartoes";
 import { FRASES } from "@/lib/assistente/frases";
 import { descreverCadastro, lerCadastroDaEmpresa } from "@/lib/assistente/cadastro-da-empresa";
@@ -245,11 +246,15 @@ export async function POST(req: NextRequest): Promise<Response> {
   // O aviso de cartão concluído: o cartão tem de ser desta conversa, desta pessoa e desta empresa,
   // e já ter um desfecho. Sem isso não há o que comentar, e o modelo não é chamado.
   let falaDoAviso: string | null = null;
+  // Desde quando um cartão executado sustenta "está tudo pronto" (a trava de afirmação).
+  // No aviso de cartão, a referência é o próprio cartão: executado, ele vale.
+  let falouEm = new Date().toISOString();
   if (corpo.acao_id) {
     const cartao = (await lerCartoesDaConversa(admin, ctx, conversa.id)).find((c) => c.id === corpo.acao_id);
     if (!cartao || !["executada", "falhou", "cancelada"].includes(cartao.estado)) {
       return fail("conflict", t("Esta ação ainda não terminou."), 409, { requestId });
     }
+    if (cartao.estado === "executada") falouEm = new Date(Date.parse(cartao.created_at) - 1).toISOString();
     falaDoAviso = `AVISO DE CARTÃO CONCLUÍDO (não é a pessoa falando; o cartão acabou de terminar): comente o desfecho do cartão "${neutralizarDelimitadores(cartao.resumo.slice(0, 200))}".`;
   }
 
@@ -384,6 +389,27 @@ export async function POST(req: NextRequest): Promise<Response> {
           organization_id: org.orgId,
           erro: erro instanceof Error ? erro.message : String(erro),
         });
+      }
+
+      // A TRAVA: a fala que afirma ação concluída sem cartão executado é corrigida antes
+      // de gravar e de falar (`lib/assistente/afirmacoes.ts`). O painel troca o texto já mostrado.
+      if (texto !== "") {
+        const conferida = conferirAfirmacoes(
+          texto,
+          {
+            cartoesDaConversa: await lerCartoesDaConversa(admin, ctx, conversa.id).catch(() => []),
+            cartoesDoTurno: cartoesPropostos,
+            ultimaFalaDaPessoaEm: falouEm,
+            canalConectado: implantacao?.passos.some((p) => p.passo === "canal" && p.situacao === "feito") ?? false,
+            implantacaoCompleta: implantacao?.completa ?? false,
+          },
+          t,
+        );
+        if (!conferida.ok) {
+          logger.warn("vix: afirmação sem ferramenta corrigida", { organization_id: org.orgId, trechos: conferida.trechos });
+          texto = conferida.textoCorrigido;
+          enviar({ tipo: "correcao", texto });
+        }
       }
 
       if (falha) {
