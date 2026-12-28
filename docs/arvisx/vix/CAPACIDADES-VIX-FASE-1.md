@@ -114,6 +114,16 @@ Do construtor (aprovadas depois, mesmas travas do cartão): `etapa_criar` e `mod
 
 `conhecimento_criar_perguntas` (gerente): cria um material de perguntas e respostas (de 1 a 8 pares) pelo mesmo código da tela Conhecimento (`lib/ai/knowledge/gravar-fonte.ts`, que a rota `POST /api/v1/ai/knowledge/sources` também usa). O cartão mostra todas as respostas; o texto vem do que a pessoa disse, nunca de leituras. Documento, arquivo e catálogo seguem só pela tela. Teste: `tests/unit/assistente-conhecimento-criar.test.ts`.
 
+**Vix implantador, PR-A (27/12/2026): o material chega a quem atende.** Até aqui o material nascia sem vínculo e nenhum agente o lia (o motor só consulta os materiais listados na versão do agente). Agora (`lib/assistente/capacidades/conhecimento.ts`):
+
+- `conhecimento_criar_perguntas` pede o **destino**: `equipe` (o material ganha `source_metadata.vinculo = "equipe"` e o instalador da Equipe pronta o junta à lista dos quatro agentes; a equipe fica desatualizada até `equipe_atualizar`), `agentes` (só administrador, só agente avulso: o id entra num RASCUNHO e vale depois de publicar; **exceção à decisão de 17/11/2026, aprovada pelo dono em 27/12/2026 (D1)**, em `lib/ai/agents/material-no-rascunho.ts`) ou `nenhum`;
+- `equipe_atualizar` (administrador, **cartão reforçado sempre**: a D3 segue aberta e a opção conservadora está isolada em `NIVEL_DO_CARTAO_DE_ATUALIZAR_A_EQUIPE`): reinstala a equipe sem `forcar` pelo mesmo instalador da tela; agente editado à mão impede o cartão;
+- `conhecimento_desativar` (gerente): arquiva o material pelo mesmo código do botão da tela (`lib/ai/knowledge/arquivar-material.ts`);
+- `conhecimento_modo` (administrador): busca por assunto ou leitura direta, o seletor da aba Conhecimento do agente;
+- sem chave de embedding, o instalador põe os agentes da equipe em `leitura_direta` (o agente que já tem modo escolhido não muda), e o Vix não pede nem oferece chave.
+
+Prova no banco: `tests/invariants/vix-material-chega-ao-agente.test.ts`.
+
 **Avisos do painel** (`lib/assistente/avisos.ts`, campo `avisos` de `GET /api/v1/assistente/estado`, só gerente e administrador): contagem de canais desconectados e de regras de automação cuja última execução em 24 h falhou. Uma linha discreta no painel, dispensável; não abre o painel nem entra na conversa sozinha.
 
 Nenhuma capacidade de nível sensível existia na Fase 1. A primeira é `agente_publicar` (onda 1, abaixo).

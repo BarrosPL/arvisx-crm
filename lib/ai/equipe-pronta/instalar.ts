@@ -68,6 +68,7 @@ import {
   type MapaDeEtapas,
 } from "./etapas";
 import { CHAVE_DE_CONFIG, PAPEIS, PAPEL_DE_ENTRADA } from "./index";
+import { CHAVE_DO_VINCULO, MAXIMO_DE_MATERIAIS_DA_EQUIPE, VINCULO_DA_EQUIPE } from "./constantes";
 import {
   NOME_DA_REGRA_DE_PROPOSTA_PARADA,
   NOME_DO_FLUXO_DE_FALTA,
@@ -135,6 +136,13 @@ export interface PortasDoInstalador {
   porCanalEmEnsaio(orgId: string, canalId: string, telefones: string[]): Promise<void>;
   /** Lança `EquipeProntaError` quando não há chave de IA nem modelo com ferramentas. */
   escolherModelo(db: pg.PoolClient, orgId: string, canalId: string | null): Promise<ModeloEscolhido>;
+  /**
+   * A organização tem chave de embedding (`temChaveDeEmbedding`)? Sem ela, os
+   * agentes da equipe ficam em `leitura_direta` (PR-A do "Vix implantador"):
+   * a busca por assunto não teria como achar nada. Opcional: sem a porta, o
+   * instalador não mexe no modo (o comportamento de antes).
+   */
+  temChaveDeEmbedding?(orgId: string): Promise<boolean>;
 }
 
 export interface AgenteNoResultado {
@@ -564,6 +572,33 @@ export async function examinarAgentes(
 }
 
 /**
+ * OS MATERIAIS QUE A PESSOA LIGOU À EQUIPE (o destino "equipe" do Vix):
+ * ativos, desta organização, com `source_metadata.vinculo = "equipe"`, em
+ * ordem fixa. Entram na lista de materiais dos quatro agentes, junto da fonte
+ * da própria equipe.
+ *
+ * A lista vai para o hash (`camposCanonicos` ordena os ids): material novo
+ * deixa a equipe "desatualizada", e reinstalar é seguro. Sem material ligado,
+ * a lista é a de sempre — instalação antiga continua "em dia".
+ */
+export async function materiaisLigadosAEquipe(db: pg.PoolClient, orgId: string): Promise<string[]> {
+  const { rows } = await db.query(
+    `select id from ai_knowledge_sources
+      where organization_id=$1 and is_active and status <> 'archived'
+        and source_metadata->>$2 = $3
+      order by created_at, id
+      limit $4`,
+    [orgId, CHAVE_DO_VINCULO, VINCULO_DA_EQUIPE, MAXIMO_DE_MATERIAIS_DA_EQUIPE],
+  );
+  return rows.map((r) => String(r.id));
+}
+
+/** A fonte da equipe primeiro, depois os materiais ligados, sem repetir. */
+export function fontesDaEquipe(fonteDaEquipe: string | null, materiais: readonly string[]): string[] {
+  return [...new Set([...(fonteDaEquipe ? [fonteDaEquipe] : []), ...materiais])];
+}
+
+/**
  * O contexto a partir do que JÁ está instalado — só leitura. Serve ao passo 0
  * (decidir edição à mão sem escrever nada) e ao estado da tela.
  */
@@ -596,7 +631,7 @@ export async function contextoDoQueExiste(
   return {
     agenda,
     funil,
-    knowledgeSourceIds: instalacao.knowledge_source_id ? [instalacao.knowledge_source_id] : [],
+    knowledgeSourceIds: fontesDaEquipe(instalacao.knowledge_source_id, await materiaisLigadosAEquipe(db, orgId)),
     reguaDeFollowupId: instalacao.followup_flow_pointer_id,
     fluxosDeGatilho: fluxosDeGatilhoDe(instalacao.gatilhos),
   };
@@ -1163,9 +1198,16 @@ async function passoDosAgentes(
   contexto: ContextoDaInstalacao,
   canalId: string | null,
   criados: string[],
+  semChaveDeEmbedding = false,
 ): Promise<AgentePreparado[]> {
   const preparados: AgentePreparado[] = [];
   let modelo: ModeloEscolhido | null = null;
+  // O MODO DE CONHECIMENTO mora em `ai_agents.config`, fora da versão e fora
+  // do hash (`renderizar.ts`): trocá-lo nunca faz o agente parecer "editado à
+  // mão". Sem chave de embedding, o agente nasce em leitura direta; o agente
+  // que já existe só muda se nunca teve modo escolhido (a escolha feita na
+  // aba Conhecimento do agente vale mais que a do instalador).
+  const modoSemChave = semChaveDeEmbedding ? { knowledge_mode: "leitura_direta" } : {};
 
   for (const papel of PAPEIS) {
     const campos = renderizarAgente(papel, perfil, contexto);
@@ -1202,7 +1244,7 @@ async function passoDosAgentes(
           },
         },
         // Nasce pausado: só responde depois de publicado e posto no roteador.
-        { pausedAt: new Date(), config: marca },
+        { pausedAt: new Date(), config: { ...marca, ...modoSemChave } },
       );
       preparados.push({
         papel,
@@ -1220,8 +1262,12 @@ async function passoDosAgentes(
     const vigente = await versaoVigente(db, ctx.orgId, agente);
     const emDia = vigente !== null && hashDosCampos(vigente) === gerado;
     await db.query(
-      "update ai_agents set config = config || $3::jsonb where organization_id=$1 and id=$2",
-      [ctx.orgId, agente.id, JSON.stringify(marca)],
+      `update ai_agents
+          set config = config || $3::jsonb
+                || case when $4::boolean and not (config ? 'knowledge_mode')
+                        then '{"knowledge_mode":"leitura_direta"}'::jsonb else '{}'::jsonb end
+        where organization_id=$1 and id=$2`,
+      [ctx.orgId, agente.id, JSON.stringify(marca), semChaveDeEmbedding],
     );
     if (emDia && vigente) {
       preparados.push({
@@ -1658,7 +1704,7 @@ export async function instalarEquipePronta(
     const contexto: ContextoDaInstalacao = {
       agenda,
       funil,
-      knowledgeSourceIds: fonteId ? [fonteId] : [],
+      knowledgeSourceIds: fontesDaEquipe(fonteId, await materiaisLigadosAEquipe(db, ctx.orgId)),
       reguaDeFollowupId: reguaId,
       fluxosDeGatilho: fluxosDeGatilhoDe(gatilhos),
     };
@@ -1674,10 +1720,15 @@ export async function instalarEquipePronta(
       await portas.porCanalEmEnsaio(ctx.orgId, canalId, perfil.onde.telefones_de_teste);
     }
 
+    // Sem chave de embedding, a busca por assunto não acha nada: os agentes
+    // ficam em leitura direta. Perguntado FORA da transação (fala com o banco
+    // por outro caminho) e antes dela.
+    const semChaveDeEmbedding = portas.temChaveDeEmbedding ? !(await portas.temChaveDeEmbedding(ctx.orgId)) : false;
+
     // ── 7. agentes e roteador, juntos ──────────────────────────────────────
     await db.query("begin");
     emTransacao = true;
-    const preparados = await passoDosAgentes(db, portas, ctx, perfil, instalacao, contexto, canalId, criados);
+    const preparados = await passoDosAgentes(db, portas, ctx, perfil, instalacao, contexto, canalId, criados, semChaveDeEmbedding);
     const routerId = canalId ? await passoDoRoteador(db, ctx, canalId, preparados, criados) : null;
     // O que ficou de alheio no roteador DEPOIS desta instalação é o que a
     // pessoa aceitou: enquanto não mudar, instalar de novo não pergunta outra vez.

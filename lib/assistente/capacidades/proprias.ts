@@ -21,6 +21,7 @@ import { NAV_CATALOG, type NavMetadata } from "@/lib/navigation/catalogo";
 import { botoesDaTela, procurarBotao } from "../alvos";
 import { montarLinhas, type LinhaCanalBruta } from "@/lib/metrics/canais";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { instalacaoSchema } from "@/lib/schemas/equipe-pronta";
 
 import { buscarNaAjuda, indiceDoTreinamento } from "../ajuda-da-pergunta";
 import { capacidade, type Capacidade } from "../tipos";
@@ -266,7 +267,7 @@ const configuracaoCredencialDeIa = capacidade({
 const configuracaoAgentes = capacidade({
   nome: "configuracao_agentes",
   descricao:
-    "Lista os agentes de IA da empresa com o estado de cada um: publicado ou rascunho, pausado ou não. Use para saber o que a empresa já montou antes de recomendar algo.",
+    "Lista os agentes de IA da empresa com o estado de cada um: publicado ou rascunho, pausado ou não, e o papel na Equipe pronta (sdr, agendamento, proposta, recuperador) quando fizer parte dela. Diz também se a Equipe pronta está instalada e em que modo (ensaio ou ativo). Use para saber o que a empresa já montou antes de recomendar algo, e para escolher o destino de um material (equipe ou agentes avulsos).",
   nivel: "ler",
   papelMinimo: "manager",
   rotaDaTela: { caminho: "/api/v1/ai/agents", metodo: "GET" },
@@ -283,12 +284,31 @@ const configuracaoAgentes = capacidade({
       .order("created_at", { ascending: false });
     if (error) throw new Error("leitura_dos_agentes_falhou");
     const linhas = (data ?? []) as { id: string; name: string; published_version_id: string | null; paused_at: string | null }[];
+    // A Equipe pronta: sem isto o Vix não sabia se ela estava instalada nem
+    // quais agentes eram dela (ensaio conh-01 em 27/12/2026). Leitura com o
+    // cliente de SESSÃO, como o resto: o que a pessoa não vê, o Vix não vê.
+    const perfil = await ctx.db
+      .from("equipe_pronta_perfis")
+      .select("estado, modo, instalacao")
+      .eq("organization_id", ctx.orgId)
+      .maybeSingle();
+    const linhaDoPerfil = perfil.error ? null : (perfil.data as { estado: string; modo: string; instalacao: unknown } | null);
+    const instalada = linhaDoPerfil?.estado === "instalado";
+    const papelDoAgente = new Map<string, string>();
+    if (instalada) {
+      const lida = instalacaoSchema.safeParse(linhaDoPerfil?.instalacao ?? {});
+      if (lida.success) {
+        for (const [papel, agente] of Object.entries(lida.data.agentes)) if (agente) papelDoAgente.set(agente.agent_id, papel);
+      }
+    }
     return {
+      equipe_pronta: instalada ? { instalada: true, modo: linhaDoPerfil?.modo ?? "ensaio" } : { instalada: false },
       agentes: linhas.map((a) => ({
         id: a.id,
         nome: a.name,
         publicado: a.published_version_id !== null,
         pausado: a.paused_at !== null,
+        ...(papelDoAgente.has(a.id) ? { papel_na_equipe: papelDoAgente.get(a.id) } : {}),
       })),
     };
   },
