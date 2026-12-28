@@ -37,6 +37,8 @@ export default async function DonePage() {
     .limit(1);
   const noAr = (publicados ?? []).length > 0;
 
+  const mostrarBlueprint = !state.blueprint?.aplicado && !state.blueprint?.skipped;
+
   return (
     <DoneClient
       itens={itens}
@@ -46,6 +48,7 @@ export default async function DonePage() {
       })}
       noAr={noAr}
       iaNoPlano={contexto.iaNoPlano}
+      mostrarBlueprint={mostrarBlueprint}
     />
   );
 }

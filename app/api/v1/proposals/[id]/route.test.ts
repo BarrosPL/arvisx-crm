@@ -48,6 +48,8 @@ interface MundoOpts {
   outraOrg?: boolean;
   ausente?: boolean;
   falha?: "proposta.select" | "proposta.update" | "itens.select" | "itens.delete" | "itens.insert";
+  /** Força a falha da troca atômica só na primeira chamada (para provar o retry). */
+  falhaSoNaPrimeira?: boolean;
   /** Preço que o mock de catalog_products devolve; null = produto não resolve. */
   precoDoCatalogo?: number | null;
   /** Moeda que o mock de catalog_products devolve (D11). Default: "BRL". */
@@ -81,41 +83,56 @@ function montarMundoDeEdicao(opts: MundoOpts = {}) {
   ];
   const consultas: Consulta[] = [];
   const inseridos: Linha[] = [];
+  const rpcs: Array<{ nome: string; args: Record<string, unknown> }> = [];
+  const falhasDaTroca = new Set(["proposta.update", "itens.delete", "itens.insert"]);
+  let falhasRestantes = opts.falha && falhasDaTroca.has(opts.falha)
+    ? (opts.falhaSoNaPrimeira ? 1 : Number.POSITIVE_INFINITY)
+    : 0;
+  // `fn_proposta_substitui_itens` (#6259): cabeçalho, CAS da revisão e troca dos
+  // itens numa transação. No ArvisX os gatilhos da migration 9815 seguem
+  // somando a revisão uma vez só e limpando a aprovação (medido com banco de
+  // verdade em tests/invariants/proposta-edicao-invalida-aprovacao.test.ts).
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- cliente falso, só o que a rota usa
   const cliente: any = {
-    /**
-     * `fn_proposta_gravar_edicao` (migration 9815): a edição numa transação.
-     * O mundo falso a reproduz pelas MESMAS consultas que a rota fazia em três
-     * chamadas (CAS da revisão, apagar itens, inserir itens), para os casos
-     * abaixo continuarem medindo o que chega ao banco. A atomicidade e a
-     * revisão que sobe uma vez só são medidas com banco de verdade, em
-     * tests/invariants/proposta-edicao-invalida-aprovacao.test.ts.
-     */
-    async rpc(nome: string, args: { p_org: string; p_proposta: string; p_revisao: number; p_campos: Linha; p_itens: Linha[] }) {
-      if (nome !== "fn_proposta_gravar_edicao") throw new Error(`rpc inesperada: ${nome}`);
-      const atualizada = await cliente
-        .from("crm_proposals")
-        .update({ ...args.p_campos, revision: args.p_revisao + 1 })
-        .eq("organization_id", args.p_org)
-        .eq("id", args.p_proposta)
-        .eq("revision", args.p_revisao)
-        .eq("status", "rascunho")
-        .maybeSingle();
-      if (atualizada.error) return { data: null, error: atualizada.error };
-      if (!atualizada.data) return { data: null, error: null };
-      const apagados = await cliente
-        .from("crm_proposal_items")
-        .delete()
-        .eq("organization_id", args.p_org)
-        .eq("proposal_id", args.p_proposta);
-      if (apagados.error) return { data: null, error: apagados.error };
-      if (args.p_itens.length > 0) {
-        const inseridosAgora = await cliente
-          .from("crm_proposal_items")
-          .insert(args.p_itens.map((it) => ({ organization_id: args.p_org, proposal_id: args.p_proposta, ...it })));
-        if (inseridosAgora.error) return { data: null, error: inseridosAgora.error };
+    rpc: async (nome: string, args: Record<string, unknown>) => {
+      rpcs.push({ nome, args: { ...args } });
+      if (nome !== "fn_proposta_substitui_itens") {
+        return { data: null, error: { message: `RPC inesperada: ${nome}` } };
       }
-      return { data: args.p_revisao + 1, error: null };
+      if (falhasRestantes > 0) {
+        falhasRestantes -= 1;
+        return { data: null, error: { message: "Falha simulada" } };
+      }
+      const pOrg = String(args.p_org);
+      const pProposal = String(args.p_proposal);
+      const pRevision = Number(args.p_revision);
+      if (
+        proposta.organization_id !== pOrg ||
+        proposta.id !== pProposal ||
+        Number(proposta.revision) !== pRevision ||
+        proposta.status !== "rascunho"
+      ) {
+        return { data: null, error: null };
+      }
+      const campos = (args.p_campos ?? {}) as Linha;
+      for (const [campo, valor] of Object.entries(campos)) {
+        if (valor !== undefined) proposta[campo] = valor;
+      }
+      proposta.total_cents = args.p_total_cents;
+      proposta.pricing_status = args.p_pricing_status;
+      proposta.revision = pRevision + 1;
+      propostaAtualizada = { ...proposta };
+      itens = itens.filter(
+        (linha) => !(linha.organization_id === pOrg && linha.proposal_id === pProposal),
+      );
+      const novos = ((args.p_itens ?? []) as Linha[]).map((linha) => ({
+        ...linha,
+        organization_id: pOrg,
+        proposal_id: pProposal,
+      }));
+      inseridos.push(...novos);
+      itens.push(...novos);
+      return { data: proposta.revision, error: null };
     },
     from(tabela: string) {
       // Preço do catálogo (C3): select→eq→eq→eq→maybeSingle. Não entra na
@@ -192,6 +209,8 @@ function montarMundoDeEdicao(opts: MundoOpts = {}) {
   return {
     consultas,
     inseridos,
+    rpcs,
+    get proposta() { return proposta; },
     get propostaAtualizada() { return propostaAtualizada; },
     get itens() { return itens; },
     async PATCH(corpo: unknown, id = PROPOSAL_ID, jsonCru?: string) {
@@ -375,6 +394,28 @@ describe("PATCH /api/v1/proposals/[id]", () => {
     expect(mocks.audit).not.toHaveBeenCalled();
     if (falha !== "itens.insert") expect(mundo.inseridos).toHaveLength(0);
     if (falha === "proposta.update") expect(mundo.propostaAtualizada).toBeNull();
+  });
+
+  it("falha forçada no INSERT dos itens preserva revisão, total e itens antigos, sem revisão órfã, e permite repetir a edição", async () => {
+    const mundo = montarMundoDeEdicao({ falha: "itens.insert", falhaSoNaPrimeira: true });
+    const itensAntes = mundo.itens.map((linha) => ({ ...linha }));
+
+    const primeira = await mundo.PATCH({ revision: 1, itens: [item] });
+    expect(primeira.status).toBe(500);
+    expect(mundo.proposta).toMatchObject({ revision: 1, total_cents: 300 });
+    expect(mundo.propostaAtualizada).toBeNull();
+    expect(mundo.itens).toEqual(itensAntes);
+    expect(mundo.inseridos).toHaveLength(0);
+    expect(mocks.audit).not.toHaveBeenCalled();
+
+    // A edição é repetida com a MESMA revision 1: não pode dar 409.
+    const segunda = await mundo.PATCH({ revision: 1, itens: [item] });
+    expect(segunda.status).toBe(200);
+    expect(await segunda.json()).toEqual({ data: { id: PROPOSAL_ID, revision: 2, total_cents: 700000 } });
+    expect(mundo.proposta).toMatchObject({ revision: 2, total_cents: 700000 });
+    expect(mundo.itens.filter((linha) => linha.proposal_id === PROPOSAL_ID)).toEqual([
+      { ...item, organization_id: ORG_ID, proposal_id: PROPOSAL_ID },
+    ]);
   });
 
   it("grava prazo em dias úteis e pagamento (P1 — nada no produto escrevia essas colunas)", async () => {

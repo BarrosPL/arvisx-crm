@@ -122,7 +122,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 
 import { createDefaultAgent } from "@/app/actions/onboarding/createDefaultAgent";
 import { salvarChaveDaIa } from "@/app/actions/onboarding/chaveDaIa";
-import { dadosDoPasso } from "@/app/actions/onboarding/montarQuadro";
+import { dadosDoPasso } from "@/lib/onboarding/quadro-do-passo";
 import { DoneClient } from "@/app/onboarding/done/_client";
 import { QuadroClient } from "@/app/onboarding/funil/_client";
 import { InviteTeamForm } from "@/app/onboarding/invite-team/_form";

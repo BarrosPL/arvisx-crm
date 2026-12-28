@@ -191,17 +191,8 @@ export async function enviarProposta(
     .eq("organization_id", orgId)
     .eq("proposal_id", propostaId)
     .order("position");
-  if (!itens || itens.length === 0) {
-    return recusaDoEnvio("sem_itens", "validation_failed", 422, t("A proposta não tem itens."));
-  }
-
-  // §5.2 — enviar com qualquer item sem preço é recusado, com a lista.
-  if (proposta.pricing_status === "missing") {
-    const semPreco = itens
-      .filter((it) => (it as { preco_unitario_cents: number | null }).preco_unitario_cents === null)
-      .map((it) => (it as { descricao: string }).descricao);
-    // A frase é montada por quem chama: a lista é dado de runtime.
-    return { ...recusaDoEnvio("item_sem_preco", "validation_failed", 422, ""), itens: semPreco };
+  if (!itens) {
+    return recusaDoEnvio("sem_itens", "internal_error", 500, t("Não foi possível carregar os itens da proposta."));
   }
 
   // C1 da spec de 27/09 — sem modelo CONFIRMADO não há documento. Antes a
@@ -233,6 +224,22 @@ export async function enviarProposta(
         .maybeSingle()
     : { data: null };
   const documento = await montarDocumentoDaProposta(admin, orgId, proposta as never, contatoParaDoc ?? null);
+  if (!documento) {
+    return recusaDoEnvio("sem_modelo", "validation_failed", 422, t("Escolha e confirme o modelo da proposta antes de enviar."));
+  }
+  // Upstream #9720: o modelo pode dispensar a tabela de itens. Sem itens só se
+  // recusa quando o modelo mostra itens; preço faltando só conta havendo itens.
+  if (itens.length === 0 && documento.modelo.mostrarItens !== false) {
+    return recusaDoEnvio("sem_itens", "validation_failed", 422, t("A proposta não tem itens."));
+  }
+  // §5.2 — enviar com qualquer item sem preço é recusado, com a lista.
+  if (itens.length > 0 && proposta.pricing_status === "missing") {
+    const semPreco = itens
+      .filter((it) => (it as { preco_unitario_cents: number | null }).preco_unitario_cents === null)
+      .map((it) => (it as { descricao: string }).descricao);
+    // A frase é montada por quem chama: a lista é dado de runtime.
+    return { ...recusaDoEnvio("item_sem_preco", "validation_failed", 422, ""), itens: semPreco };
+  }
   if (documento && documento.camposFaltando.length > 0) {
     return recusaDoEnvio(
       "campos_faltando",
@@ -369,10 +376,8 @@ export async function enviarProposta(
   // muda depois, mesmo que o modelo evolua). Best-effort: falha ao montar isto
   // nunca pode impedir o envio (mesmo padrão do follow-up, abaixo neste
   // arquivo).
-  const templateSnapshot: unknown = documento ? documento.modelo : null;
-  const renderedSnapshot: unknown = documento
-    ? { secoes: documento.secoes, variaveisFaltando: documento.pendencias }
-    : null;
+  let templateSnapshot: unknown = null;
+  let renderedSnapshot: unknown = null;
 
   // ─── PDF, upload e envio: qualquer EXCEÇÃO aqui (não só um desfecho de
   // mensagem) também é "falha em qualquer passo" (D3, ponto 3) — sem este
@@ -395,6 +400,11 @@ export async function enviarProposta(
       t,
     });
     if (!montagem.ok) throw new Error(montagem.motivo);
+    templateSnapshot = montagem.documento.modelo;
+    renderedSnapshot = {
+      secoes: montagem.documento.secoes,
+      variaveisFaltando: montagem.documento.pendencias,
+    };
     const pdfBuffer = montagem.buffer;
     const salvo = await salvarPdfDaProposta(admin, {
       orgId: orgId, propostaId: propostaAlvo.id, buffer: pdfBuffer,
@@ -541,7 +551,8 @@ export async function enviarProposta(
   const valorAntes = lead?.value_cents ?? null;
   if (proposta.lead_id) {
     // Com venda registrada o valor é a soma das vendas, e o envio não o troca (#5254).
-    const valorMudou = await gravarValorDaPropostaNoNegocio(admin, {
+    // Proposta sem itens (modelo que dispensa a tabela) não troca o valor do negócio.
+    const valorMudou = itens.length > 0 && await gravarValorDaPropostaNoNegocio(admin, {
       organizationId: orgId, leadId: proposta.lead_id, totalCents: totalDoLead,
     });
     await emitLeadActivity(admin, {

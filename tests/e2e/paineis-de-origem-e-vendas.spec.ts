@@ -85,10 +85,14 @@ test("gestor encontra a origem registrada, filtra e abre a ficha do contato", as
     await expect(page.getByRole("heading", { name: "Funil da jornada de compra" })).toBeVisible();
     // No painel o valor vendido e a conversão aparecem na faixa de números E no
     // cartão Vendas; a prova continua a mesma, medida dentro do cartão Vendas.
-    const cartaoVendas = page.getByRole("heading", { name: "Vendas", exact: true }).locator("xpath=ancestor::section[1]");
+    // Escopado ao <main>: na troca de período, a árvore anterior pode seguir
+    // montada fora dele por um instante, e o getBy solto achava dois cartões
+    // (strict mode não espera, reprova na hora).
+    const principal = page.getByRole("main");
+    const cartaoVendas = principal.getByRole("heading", { name: "Vendas", exact: true }).locator("xpath=ancestor::section[1]");
     await expect(cartaoVendas.getByText(/R\$\s*200,00/)).toBeVisible();
     await expect(cartaoVendas.getByText("50%", { exact: true })).toBeVisible();
-    await expect(page.getByTestId("kpi-valor-vendido")).toContainText(/R\$\s*200,00/);
+    await expect(principal.getByTestId("kpi-valor-vendido")).toContainText(/R\$\s*200,00/);
     await expect(page.getByRole("link", { name: "Baixar CSV" })).toHaveAttribute("download", /^conversas-e-vendas-/);
     await info.attach("conversas-e-vendas", { body: await page.screenshot(), contentType: "image/png" });
 

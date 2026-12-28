@@ -18,6 +18,7 @@ import { Contadores, type Contador } from "@/components/ui/contadores";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
+import { Paginacao } from "@/components/ui/paginacao";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import type { ApiSuccess } from "@/lib/api/wrappers";
@@ -166,16 +167,42 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
   const [tentativa, setTentativa] = useState(0);
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("todas");
+  const [pagina, setPagina] = useState(1);
+  const [tamanho, setTamanho] = useState(20);
+  const [total, setTotal] = useState(0);
+  const [ordem, setOrdem] = useState<"prioridade" | "titulo" | "status" | "total_cents">(
+    "prioridade",
+  );
+  const [direcao, setDirecao] = useState<"asc" | "desc">("asc");
+
+  function ordenar(coluna: "titulo" | "status" | "total_cents") {
+    setDirecao(ordem === coluna && direcao === "asc" ? "desc" : "asc");
+    setOrdem(coluna);
+    setPagina(1);
+    setCarregando(true);
+    setErro(false);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
 
     apiClient
-      .get<ApiSuccess<PropostaResumo[]>>("/api/v1/proposals", {
-        signal: controller.signal,
-      })
+      .get<ApiSuccess<PropostaResumo[]>>(
+        `/api/v1/proposals?${new URLSearchParams({ page: String(pagina), limit: String(tamanho), order_by: ordem, order_dir: direcao })}`,
+        {
+          signal: controller.signal,
+        },
+      )
       .then((res) => {
-        if (!controller.signal.aborted) setPropostas(ordenarParaRevisao(res.data));
+        if (controller.signal.aborted) return;
+        const n = res.meta?.total ?? res.data.length;
+        const ultima = Math.max(1, Math.ceil(n / tamanho));
+        if (pagina > ultima) {
+          setPagina(ultima);
+          return;
+        }
+        setTotal(n);
+        setPropostas(ordem === "prioridade" ? ordenarParaRevisao(res.data) : res.data);
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -187,7 +214,7 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
       });
 
     return () => controller.abort();
-  }, [tentativa]);
+  }, [tentativa, pagina, tamanho, ordem, direcao]);
 
   const hoje = new Date();
   // Celular (protótipo `mobile-novo`, `#/propostas`): engrenagem no cabeçalho,
@@ -440,8 +467,28 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
               <thead className="max-lg:hidden">
                 <tr className="border-b border-border text-left text-xs text-text-muted">
                   <th scope="col" className="px-4 py-2.5 font-semibold">{t("Número")}</th>
-                  <th scope="col" className="px-4 py-2.5 font-semibold">{t("Título")}</th>
-                  <th scope="col" className="px-4 py-2.5 font-semibold">{t("Status")}</th>
+                  <th
+                    scope="col"
+                    className="px-4 py-2.5 font-semibold"
+                    aria-sort={
+                      ordem === "titulo" ? (direcao === "asc" ? "ascending" : "descending") : "none"
+                    }
+                  >
+                    <button type="button" onClick={() => ordenar("titulo")}>
+                      {t("Título")} {ordem === "titulo" ? (direcao === "asc" ? "↑" : "↓") : "↕"}
+                    </button>
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-4 py-2.5 font-semibold"
+                    aria-sort={
+                      ordem === "status" ? (direcao === "asc" ? "ascending" : "descending") : "none"
+                    }
+                  >
+                    <button type="button" onClick={() => ordenar("status")}>
+                      {t("Status")} {ordem === "status" ? (direcao === "asc" ? "↑" : "↓") : "↕"}
+                    </button>
+                  </th>
                   <th scope="col" className="px-4 py-2.5 text-right font-semibold">{t("Valor")}</th>
                   <th scope="col" className="px-4 py-2.5 font-semibold">{t("Atualizada")}</th>
                 </tr>
@@ -490,6 +537,22 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
             </table>
           </div>
           )}
+          <Paginacao
+            className="order-4"
+            pagina={pagina}
+            totalDePaginas={Math.max(1, Math.ceil(total / tamanho))}
+            total={total}
+            tamanho={tamanho}
+            onPagina={(n) => {
+              setCarregando(true);
+              setPagina(n);
+            }}
+            onTamanho={(n) => {
+              setCarregando(true);
+              setPagina(1);
+              setTamanho(n);
+            }}
+          />
         </>
       )}
     </div>

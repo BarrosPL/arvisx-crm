@@ -21,7 +21,7 @@ const SelectTrigger = React.forwardRef<
     className={cn(
       // `min-h-11 lg:min-h-0` — 44px de altura onde o dedo aciona.
       //
-      // `h-9` são 36px, e o gatilho do seletor é porta de decisão: medido em
+      // `h-9` eram 36px (agora `h-10`, a altura do `Input`: campo e seletor lado a lado alinham), e o gatilho do seletor é porta de decisão: medido em
       // 360px, o fuso em Configurações, o período em Atividades e o filtro em
       // Tarefas estavam todos abaixo do piso. `min-h` em vez de trocar o
       // `h-9`: assim o seletor que o chamador dimensionou à mão não muda.

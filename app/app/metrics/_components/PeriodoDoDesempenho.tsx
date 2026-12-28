@@ -97,8 +97,8 @@ export function PeriodoDoDesempenho({ fuso, aplicado, onApply, onClear, children
               onChange={(evento) => editar("ate", evento.target.value)}
             />
           </label>
-          <Button type="submit">{t("Aplicar")}</Button>
-          <Button type="button" variant="ghost" className="text-text" onClick={limpar}>
+          <Button type="submit" className="lg:h-10">{t("Aplicar")}</Button>
+          <Button type="button" variant="ghost" className="text-text lg:h-10" onClick={limpar}>
             {t("Limpar")}
           </Button>
         </form>

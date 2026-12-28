@@ -71,6 +71,7 @@ import {
   podarArquivoDeWebhooks,
 } from "@/lib/channels/retencao-do-arquivo";
 import { podarComentariosAntigos } from "@/lib/channels/retencao-dos-comentarios";
+import { podarMarcasDosEfeitos } from "@/lib/channels/meta/efeitos-da-entrada";
 import { podarHistoricoDeCaptacao } from "@/lib/webhooks/retencao-da-captacao";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
@@ -144,6 +145,22 @@ export async function GET(req: NextRequest): Promise<Response> {
     registraFalhaDePoda("arquivo de webhooks", err, requestId);
     void audit(linhaDeFalhaDePoda("webhook_events_log", detalhe, requestId));
     avisaSentry(err, requestId, "webhook_events_log");
+  }
+
+  // As MARCAS DOS EFEITOS da entrada da Meta (#6301, `efeitos_da_entrada`):
+  // uma linha por mensagem recebida pelo canal oficial. Ela só serve enquanto a
+  // linha do arquivo pode ser retomada, e o corpo que o replay relê some no
+  // mesmo prazo de `WEBHOOK_LOG_BODY_RETENTION_DAYS`. Try PRÓPRIO, como as
+  // irmãs: a falha é dita pelos três canais e não leva a rodada junto.
+  let marcasApagadas = 0;
+  try {
+    const antes = new Date(Date.now() - env.WEBHOOK_LOG_BODY_RETENTION_DAYS * 86_400_000).toISOString();
+    marcasApagadas = await podarMarcasDosEfeitos(admin, antes);
+  } catch (err) {
+    const detalhe = err instanceof Error ? err.message : String(err);
+    void audit(linhaDeFalhaDePoda("efeitos_da_entrada", detalhe, requestId));
+    registraFalhaDePoda("marcas dos efeitos", err, requestId);
+    avisaSentry(err, requestId, "efeitos_da_entrada");
   }
 
   // O HISTÓRICO de captação (`webhook_lead_captures`) roda no MESMO tique, e
@@ -228,7 +245,10 @@ export async function GET(req: NextRequest): Promise<Response> {
     });
   }
 
-  return ok({ ...arquivo, captacao, comentarios }, { requestId });
+  return ok(
+    { ...arquivo, captacao, comentarios, marcas_dos_efeitos_apagadas: marcasApagadas },
+    { requestId },
+  );
 }
 
 /**

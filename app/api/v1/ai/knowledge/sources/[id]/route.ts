@@ -14,6 +14,7 @@ import { z } from "zod";
 import { ok, fail } from "@/lib/api/wrappers";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { audit } from "@/lib/audit";
+import { arquivarMaterial } from "@/lib/ai/knowledge/arquivar-material";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { canonizarTipoDeFonte } from "@/lib/ai/rag/tipos-de-fonte";
 import { PATCH_DE_RESTAURO, STATUS_DO_MATERIAL_CONSULTAVEL } from "@/lib/ai/knowledge/estado-do-material";
@@ -475,7 +476,6 @@ export async function DELETE(
     return fail("not_found", "Fonte de conhecimento não encontrada.", 404, { requestId });
   }
 
-  const admin = createAdminClient();
   // `is_active` JUNTO, e não só `status`.
   //
   // Nenhuma linha do repo jamais escreveu `is_active = false`. Enquanto existia
@@ -484,28 +484,22 @@ export async function DELETE(
   // não havia caminho nenhum de volta. O índice saiu na 0181 e a incoerência
   // dos dois campos sairia junto — a constraint
   // `ai_knowledge_sources_arquivada_nao_e_ativa` agora recusa arquivar pela metade.
-  const { error: archiveErr } = await admin
-    .from("ai_knowledge_sources")
-    .update({ status: "archived", is_active: false })
-    .eq("id", sourceId)
-    .eq("organization_id", activeOrg.orgId);
-
-  if (archiveErr) {
-    console.error("[ai-knowledge-sources] arquivar falhou:", archiveErr.message);
-    return fail("internal_error", "Erro ao arquivar o material.", 500, { requestId });
-  }
-
-  // Arquivar tira o material do que o agente responde: "quem arquivou o FAQ de
-  // trocas, e quando" só tem resposta aqui.
-  void audit({
-    action: "ai.knowledge_source_archived",
+  // A gravação e a trilha (`ai.knowledge_source_archived`) moram em
+  // `arquivarMaterial`, o mesmo caminho do cartão `conhecimento_desativar` do Vix.
+  const arquivado = await arquivarMaterial(createAdminClient(), {
+    orgId: activeOrg.orgId,
+    sourceId,
     actorUserId: authz.actor.type === "user" ? authz.actor.id : null,
-    actorApiTokenId: authz.apiTokenId ?? null,
-    organizationId: activeOrg.orgId,
-    resourceType: "ai_knowledge_source",
-    resourceId: sourceId,
+    apiTokenId: authz.apiTokenId ?? null,
     requestId,
   });
+  if (!arquivado.ok) {
+    if (arquivado.motivo === "nao_encontrado") {
+      return fail("not_found", "Fonte de conhecimento não encontrada.", 404, { requestId });
+    }
+    console.error("[ai-knowledge-sources] arquivar falhou:", arquivado.motivo);
+    return fail("internal_error", "Erro ao arquivar o material.", 500, { requestId });
+  }
 
   return ok({ id: sourceId, status: "archived" }, { requestId });
 }

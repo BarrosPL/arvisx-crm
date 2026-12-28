@@ -174,13 +174,30 @@ type PatchDoFunil = {
   is_default?: boolean;
   is_client_pipeline?: boolean;
   is_archived?: boolean;
+  /**
+   * O jsonb do funil, com `fields` na ordem nova (#4043). Só chega aqui pelo
+   * caminho de `ordem_dos_campos` da rota, sempre com as outras chaves preservadas.
+   */
+  settings?: Record<string, unknown>;
 };
+
+/**
+ * A ORDEM DOS CAMPOS PERSONALIZADOS (#4043), já conferida pela rota: o
+ * `settings` regravado com os mesmos objetos na ordem pedida e a ordem em si,
+ * que é o que a auditoria registra. Viaja no MESMO update do alvo — reordenar
+ * junto com renomear é uma escrita só, como no upstream.
+ */
+export interface CamposReordenados {
+  settings: Record<string, unknown>;
+  ordem: string[];
+}
 
 export async function alterarFunil(
   supabase: SupabaseClient,
   quem: QuemMexeNoFunil,
   pipelineId: string,
   pedido: PedidoDoFunil,
+  camposReordenados?: CamposReordenados,
 ): Promise<{ ok: true; funis: FunilEditavel[] } | RecusaDoFunil> {
   const orgId = quem.organizationId;
   const t = quem.t ?? ((texto: string) => texto);
@@ -259,6 +276,7 @@ export async function alterarFunil(
   }
 
   const patchDoAlvo: PatchDoFunil = {};
+  if (camposReordenados !== undefined) patchDoAlvo.settings = camposReordenados.settings;
   if (pedido.name !== undefined) patchDoAlvo.name = pedido.name.trim();
   if (pedido.description !== undefined) {
     patchDoAlvo.description = pedido.description?.trim() || null;
@@ -358,6 +376,18 @@ export async function alterarFunil(
     return conflito(error as { code?: string }, nome) ?? { ok: false, code: "internal_error", status: 500, message: error.message };
   }
 
+  // ⚠️ A AUDITORIA NÃO CARREGA O `settings` INTEIRO. Ele traz as OPÇÕES de todos
+  // os campos (756 num dos campos do relato), e a linha de auditoria existe para
+  // dizer O QUE mudou — a ordem nova já está em `pedido.ordem_dos_campos`.
+  const updatesAuditados = updates.map((u) => {
+    if (u.patch.settings === undefined) return u;
+    const patchSemSettings = { ...u.patch };
+    delete patchSemSettings.settings;
+    return { ...u, patch: patchSemSettings };
+  });
+  const pedidoAuditado =
+    camposReordenados !== undefined ? { ...pedido, ordem_dos_campos: camposReordenados.ordem } : pedido;
+
   if (updates.length > 0) {
     void audit({
       // Tirar do arquivo tem código PRÓPRIO, espelhando o `pipeline.archived`
@@ -370,7 +400,7 @@ export async function alterarFunil(
       resourceType: "crm_pipeline",
       resourceId: pipelineId,
       requestId: quem.requestId,
-      metadata: { pedido, updates },
+      metadata: { pedido: pedidoAuditado, updates: updatesAuditados },
     });
   }
 

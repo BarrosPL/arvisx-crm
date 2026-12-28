@@ -449,11 +449,40 @@ export function SidebarContent({
                 aria-label={collapsed ? t(group.label) : undefined}
                 className="grid gap-px"
               >
-                {items.map((item) => (
+                {items.map((item) =>
+                  item.ferramenta === "link" ? (
+                    // Ferramenta externa em modo link (upstream #6197): outro
+                    // sistema, então `<a>` em nova aba, sem prefetch; o nome é
+                    // DADO da empresa e não passa por `t()`.
+                    <li key={`${item.href}-${item.label}`}>
+                      <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-ferramenta-externa-link=""
+                        title={collapsed ? item.label : hostDoAtalho(item.href)}
+                        aria-label={`${item.label} ${t("(abre em nova aba)")}`}
+                        onClick={onNavigate}
+                        className={cn(
+                          classeDoItem(item.href),
+                          "relative flex min-h-[38px] items-center gap-2.5 rounded-sm px-2.5 text-sm font-medium no-underline",
+                          "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
+                          collapsed && "justify-center px-0",
+                        )}
+                      >
+                        <IconeDoMenu nome={item.icone} className="size-6" />
+                        {collapsed ? (
+                          <span className="sr-only">{item.label}</span>
+                        ) : (
+                          <span className="min-w-0 truncate">{item.label}</span>
+                        )}
+                      </a>
+                    </li>
+                  ) : (
                   <li key={item.href}>
                     <ItemDoMenuLateral
                       href={item.href}
-                      label={t(item.label)}
+                      label={item.ferramenta ? item.label : t(item.label)}
                       icone={item.icone}
                       ativo={hrefAtivo === item.href}
                       collapsed={collapsed}
@@ -469,7 +498,8 @@ export function SidebarContent({
                       {item.contador === "tarefas" && <ContadorDeTarefas compacto={collapsed} />}
                     </ItemDoMenuLateral>
                   </li>
-                ))}
+                  ),
+                )}
                 {group.hub && (
                   <li>
                     <ItemDoMenuLateral

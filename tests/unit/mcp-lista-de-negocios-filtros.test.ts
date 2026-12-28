@@ -57,6 +57,9 @@ function negocio(extra: Linha): Linha {
     tags: [],
     last_activity_at: null,
     title: "Negócio",
+    // O corte de pessoal é o campo calculado `contato_pessoal` (migration 9765,
+    // upstream 1.15x): o banco em memória não calcula, então a linha o traz.
+    contato_pessoal: extra.contact_id === CONTATO_PESSOAL,
     ...extra,
   };
 }

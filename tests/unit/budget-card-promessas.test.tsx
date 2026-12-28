@@ -49,9 +49,11 @@ function estado(over: Partial<BudgetStatus> = {}): BudgetStatus {
     enforcement_env: "on",
     blocked_now: false,
     gasto_incompleto: false,
-    // Propositalmente ANTIGO: é o valor que a coluna congelada devolve para uma
-    // organização instalada meses atrás.
+    // Propositalmente ANTIGO e de outro mês: é o que a coluna congelada devolve
+    // para uma organização instalada meses atrás. O rótulo do card NÃO pode sair
+    // daqui — sai de `periodo`, que é o mês que o número ao lado mede (#5021).
     current_period_start: "2026-03-01",
+    periodo: { inicio: "2026-09-01T03:00:00+00:00", dia: "2026-09-01", fuso: "America/Sao_Paulo" },
     last_alarm_sent_at: null,
     updated_at: "2026-08-15T00:00:00.000Z",
     ...over,
@@ -95,16 +97,18 @@ describe("o card diz a verdade sobre o PERÍODO", () => {
     ).toBeNull();
   });
 
-  it("nomeia o mês corrente, derivado do mesmo relógio da régua", () => {
+  it("nomeia o mês do PERÍODO, o mesmo que o número ao lado mede", () => {
+    // Antes do #5021 o rótulo saía do relógio do navegador em UTC, e o gasto do
+    // mês da organização: das 21h à meia-noite do último dia o card dizia
+    // "dezembro" ao lado do gasto de novembro. O mês agora vem de
+    // `status.periodo.dia`, então o teste é determinístico — sem relógio.
     montar(estado());
-    const agora = new Date();
-    const mes = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), 1))
-      .toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
     // Fidelidade (22/12): o protótipo escreve "gastos este mês" na barra; o
-    // nome do mês, do mesmo relógio da régua, fica no title dessa frase.
+    // nome do mês, o do PERÍODO (#5021), fica no title dessa frase.
     const gasto = screen.getByTestId("gasto-do-mes");
     expect(gasto).toHaveTextContent(/gastos este mês/iu);
-    expect(gasto).toHaveAttribute("title", `Gasto de ${mes}`);
+    expect(gasto).toHaveAttribute("title", "Gasto de setembro de 2026");
+    expect(gasto.getAttribute("title")).not.toMatch(/mar/iu);
   });
 });
 

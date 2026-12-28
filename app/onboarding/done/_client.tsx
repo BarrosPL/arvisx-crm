@@ -19,6 +19,7 @@ export function DoneClient({
   pecas,
   noAr,
   iaNoPlano = true,
+  mostrarBlueprint = false,
 }: {
   itens: ItemDoResumo[];
   pecas: PecaDoSistema[];
@@ -34,6 +35,11 @@ export function DoneClient({
    * empresa — e `noAr` não decide nada, porque não há agente para publicar.
    */
   iaNoPlano?: boolean;
+  /**
+   * O passo OPCIONAL de configuração pronta (#1941) ainda está disponível?
+   * Ausente/false não muda nada para quem não usa: o wizard termina igual.
+   */
+  mostrarBlueprint?: boolean;
 }) {
   const t = useT();
   const [pending, startTransition] = useTransition();
@@ -177,6 +183,28 @@ export function DoneClient({
           })}
         </ul>
       </section>
+
+      {/* O passo OPCIONAL de configuração pronta (#1941): não entra no
+          indicador nem no resumo; quem não quiser simplesmente ignora. */}
+      {mostrarBlueprint ? (
+        <section className="flex flex-col gap-3 rounded-md border border-border bg-surface p-5">
+          <div className="flex flex-col gap-1.5">
+            <h3 className="font-display text-base leading-tight font-semibold">
+              {t("Uma configuração pronta para o seu negócio")}
+            </h3>
+            <p className="text-[13px] text-muted-foreground">
+              {t(
+                "Respostas rápidas para o WhatsApp, já ajustadas ao que você contou. Você revisa antes de aplicar.",
+              )}
+            </p>
+          </div>
+          <div>
+            <Button variant="secondary" size="sm" asChild>
+              <a href="/onboarding/configuracao">{t("Montar uma configuração pronta")}</a>
+            </Button>
+          </div>
+        </section>
+      ) : null}
 
       <div>
         <Button

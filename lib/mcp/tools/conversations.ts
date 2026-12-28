@@ -20,6 +20,7 @@ import { audit } from "@/lib/audit";
 import { estadoDaIaNaConversa } from "@/lib/inbox/estado-da-ia";
 import { criarRascunho, JANELA_MAXIMA_HORAS, TEXTO_MAXIMO } from "@/lib/inbox/rascunho-sugerido";
 import { VALIDADE_DO_LINK_DE_MIDIA_S } from "@/lib/messaging/media/link-temporario";
+import { assinarMidiaParaONavegador } from "@/lib/messaging/media/midia-no-navegador";
 import { getQueuePositions } from "@/lib/routing/queue";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { nomesDosAtendentesCom } from "@/lib/users/nome-do-atendente";
@@ -377,6 +378,7 @@ type MensagemComMidia = {
   id: string;
   media_url?: string | null;
   media_storage_path?: string | null;
+  media_mime?: string | null;
   metadata?: Record<string, unknown> | null;
 };
 
@@ -404,13 +406,13 @@ export async function resolverMidiasDoHistorico(
   );
   if (comMidia.length === 0) return out;
 
-  const aAssinar: Array<{ id: string; caminho: string }> = [];
+  const aAssinar: Array<{ id: string; caminho: string; mime: string | null | undefined }> = [];
   for (const m of comMidia) {
     if (expirou(m)) out.set(m.id, { status: "expired", signedUrl: null });
     else if (falhou(m)) out.set(m.id, { status: "failed", signedUrl: null });
     else if (!m.media_storage_path) out.set(m.id, { status: "pending", signedUrl: null });
     else if (!comLink) out.set(m.id, { status: "ready", signedUrl: null });
-    else aAssinar.push({ id: m.id, caminho: m.media_storage_path });
+    else aAssinar.push({ id: m.id, caminho: m.media_storage_path, mime: m.media_mime });
   }
   if (aAssinar.length === 0) return out;
 
@@ -418,15 +420,16 @@ export async function resolverMidiasDoHistorico(
   await Promise.all(
     aAssinar.map(async (m) => {
       try {
-        const { data, error } = await storage.createSignedUrl(
-          m.caminho,
-          VALIDADE_DO_LINK_DE_MIDIA_S,
-        );
+        // O link vai a quem chamou o token, e dele a qualquer navegador: a
+        // mesma regra das rotas de mídia (`midia-no-navegador`).
+        const assinada = await assinarMidiaParaONavegador(storage, m.caminho, VALIDADE_DO_LINK_DE_MIDIA_S, {
+          mime: m.mime,
+        });
         out.set(
           m.id,
-          error || !data?.signedUrl
+          "erro" in assinada
             ? { status: "pending", signedUrl: null }
-            : { status: "ready", signedUrl: data.signedUrl },
+            : { status: "ready", signedUrl: assinada.url },
         );
       } catch {
         out.set(m.id, { status: "pending", signedUrl: null });

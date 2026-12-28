@@ -45,10 +45,14 @@ export function PainelDaAssinatura({ dados, idioma }: { dados: DadosDoPainel; id
         <h2 className="text-sm font-semibold">
           {t("Seu plano")}: {p.nome}
         </h2>
-        <p className="text-sm text-muted-foreground">
-          {formatCents(p.preco_cents, p.moeda)}
-          {dados.iva ? ` ${t("+ IVA")}` : ""} {p.intervalo === "mes" ? t("por mês") : t("por ano")}
-        </p>
+        {p.so_teste ? (
+          <p className="text-sm text-muted-foreground">{t("Teste grátis. Você escolhe o plano quando quiser.")}</p>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {formatCents(p.preco_cents, p.moeda)}
+            {dados.iva ? ` ${t("+ IVA")}` : ""} {p.intervalo === "mes" ? t("por mês") : t("por ano")}
+          </p>
+        )}
       </div>
       <p className="text-sm font-medium">{situacao}</p>
       {comAgentes && (

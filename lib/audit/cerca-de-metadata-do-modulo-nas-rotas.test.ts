@@ -360,13 +360,17 @@ const AUDIT_QUE_NAO_E_DA_ESCRITA: Record<string, string> = {
     "revogação de credencial de terceiro, efeito sem ator (cron mcp-oauth-revogacao e exclusão do contato)",
 };
 
-/** Módulos com `audit(...)` alcançados pelas rotas cobertas, MEDIDO e declarado aqui. */
-// ArvisX (atualização 1.145): 14 do upstream mais 2 módulos da casa alcançados pelas mesmas rotas
-// (medido no CI do PR #44); os testes abaixo cobram o requestId de todos eles.
-// Onda 1 do Vix: +2 — a rota de exceções da agenda passou a criar por
-// `lib/agenda/excecoes.ts` (o mesmo caminho do Vix), e a varredura alcança mais
-// um módulo por ele (medido no CI do PR #95).
-const MODULOS_DECLARADOS = 18;
+/**
+ * Módulos com `audit(...)` alcançados pelas rotas cobertas, MEDIDO e declarado aqui.
+ * 15 no upstream desde o #6064 (#1506 F3): `lib/leads/contatos-relacionados.ts` passou a auditar o
+ * vínculo de pessoa no lugar da rota `leads/[id]/contatos-relacionados`, com o `requestId` dela.
+ */
+// ArvisX: +2 módulos da casa alcançados pelas mesmas rotas (atualização 1.145, medido no CI do
+// PR #44) e +2 da Onda 1 do Vix — a rota de exceções da agenda passou a criar por
+// `lib/agenda/excecoes.ts` (o mesmo caminho do Vix), e a varredura alcança mais um módulo por ele
+// (medido no CI do PR #95). Os testes abaixo cobram o requestId de todos eles.
+// Atualização 1.160.1: 15 do upstream + 4 da casa = 19 (conferir no CI).
+const MODULOS_DECLARADOS = 19;
 
 const MODULOS_QUE_AUDITAM: string[] = (() => {
   const cobertas = new Set(ROTAS_COBERTAS.map((rota) => rota.arquivo));

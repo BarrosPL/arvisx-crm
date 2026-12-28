@@ -137,6 +137,8 @@ export type { RiskBucket };
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { logger } from "@/lib/logger";
+import type { Actor } from "@/lib/api/handlers/types";
+import { escritaComMarca, marcaDoAssistido } from "@/lib/automation/parada-no-assistido";
 import { emitLeadActivity } from "@/lib/leads/activity-emitter";
 import { registraFalhaDeAtividade } from "@/lib/leads/activity-write-failure";
 import { resolveActiveLeadForContact } from "@/lib/leads/active-lead";
@@ -243,6 +245,8 @@ export async function sincronizaEstagioDoAgente(
      * arquivo conheça papel nenhum.
      */
     podeMoverPara?: (alvo: { pipelineId: string; fromStageId: string; toStageId: string }) => Promise<boolean>;
+    /** Ausente/automático preserva o caminho legado; assistido segura as saídas. */
+    operationMode?: "automatic" | "assisted";
   },
 ): Promise<ResultadoDaSincronizacao> {
   // ⚠️ O erro do SELECT É LIDO, e isso não é zelo: o supabase-js NÃO LANÇA em
@@ -407,7 +411,13 @@ export async function sincronizaEstagioDoAgente(
 
   const serviceOrigin = await observeServiceOrigin(admin, input.organizationId, input.contactId);
   const posicao = await lerPosicaoDeEntrada(admin, input.organizationId, destino.stageId);
-  const { data: atualizadas, error } = await admin
+  const actor: Actor = {
+    type: "webhook_source",
+    id: "agent-stage-sync",
+    ...(input.operationMode === "assisted" ? { operation_mode: "assisted" as const } : {}),
+  };
+  // O cabeçalho também alcança os eventos de ganho/perda emitidos pelo trigger.
+  const escrita = admin
     .from("crm_leads")
     .update({ stage_id: destino.stageId, ...(posicao === null ? {} : { position_in_stage: posicao }) })
     .eq("id", lead.id)
@@ -419,6 +429,7 @@ export async function sincronizaEstagioDoAgente(
     // um movimento que não aconteceu — história fabricada na timeline do
     // cliente, que é pior que não mover.
     .select("id");
+  const { data: atualizadas, error } = await escritaComMarca(escrita, actor);
   if (error) {
     // ── Rede de segurança (#917) ──────────────────────────────────────────────
     // Com a decisão acima esta linha não dispara no caminho normal — ela existe
@@ -456,7 +467,7 @@ export async function sincronizaEstagioDoAgente(
     type: "stage_changed",
     sourceModule: "crm",
     sourceId: lead.id,
-    actor: { type: "webhook_source", id: "agent-stage-sync" },
+    actor,
     reason: stageChangeReason(
       (origem as { name: string } | null)?.name ?? null,
       destino.stageName,
@@ -510,7 +521,10 @@ export async function sincronizaEstagioDoAgente(
     // Quem moveu vai no metadata, como nas rotas — lá é `actor_user_id`, aqui é
     // o assistente. Sem isto, um evento sem ator nenhum se parece com um bug de
     // quem for depurar a regra que ele disparou.
-    p_metadata: { actor_kind: "ai", source: "agent-stage-sync", passo_do_agente: input.passo },
+    p_metadata: {
+      actor_kind: "ai", source: "agent-stage-sync", passo_do_agente: input.passo,
+      ...marcaDoAssistido(actor),
+    },
     p_organization_id: input.organizationId,
   });
   if (erroEvento) {

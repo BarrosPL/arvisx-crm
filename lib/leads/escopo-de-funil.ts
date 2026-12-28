@@ -69,6 +69,9 @@ export const ALVO_DE_FUNIL: Record<string, AlvoDeFunil> = {
   // ---- escrevem em crm_leads: o coração do escopo ----
   crm_create_lead: "pipeline_no_argumento",
   crm_update_lead: "funil_vem_do_lead",
+  // #1506 F3 — vincular uma pessoa ao negócio é mexer no card: o funil sai do
+  // `lead_id` informado, como em `crm_update_lead`.
+  crm_link_contact_to_lead: "funil_vem_do_lead",
   crm_move_lead_stage: "funil_vem_do_lead",
   // Encerrar é a escrita de MAIOR dano do inventário e não aparece na frase
   // "mover card": dá o negócio por ganho ou perdido, tira do radar e das
@@ -157,6 +160,7 @@ export const ALVO_DE_FUNIL: Record<string, AlvoDeFunil> = {
   crm_find_and_book_appointment: "funil_vem_do_contato",
   // Módulo `amigo` (#4227): toda escrita no Amigo pelo turno leva o `contact_id`
   // do atendimento (a ponte de escopo recusa sem ele), como o marcar da agenda.
+  crm_feegow_marcar_consulta: "funil_vem_do_contato",
   crm_amigo_patient_create: "funil_vem_do_contato",
   crm_amigo_patient_update: "funil_vem_do_contato",
   crm_amigo_link_patient: "funil_vem_do_contato",

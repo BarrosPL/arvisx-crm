@@ -2,7 +2,7 @@
 
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Paginacao } from "@/components/ui/paginacao";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/table";
 import Link from "next/link";
 import { Buildings } from "@/lib/ui/icons";
-import type { AdminTenantRow } from "@/hooks/useAdminTenants";
+import type { AdminTenantRow, AdminTenantsOrder } from "@/hooks/useAdminTenants";
 import { TenantRowActions } from "./TenantRowActions";
 import { useT } from "@/hooks/i18n/useT";
 
@@ -23,10 +23,7 @@ import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 // Status badge
 // ---------------------------------------------------------------------------
 
-const STATUS_VARIANTS: Record<
-  string,
-  "success" | "info" | "warning" | "error" | "neutral"
-> = {
+const STATUS_VARIANTS: Record<string, "success" | "info" | "warning" | "error" | "neutral"> = {
   active: "success",
   onboarding: "info",
   suspended: "error",
@@ -40,13 +37,7 @@ const STATUS_LABELS: Record<string, string> = {
   redacted: "Redigido",
 };
 
-function StatusBadge({
-  status,
-  onboardedAt,
-}: {
-  status: string;
-  onboardedAt: string | null;
-}) {
+function StatusBadge({ status, onboardedAt }: { status: string; onboardedAt: string | null }) {
   const t = useT();
   // 'onboarding' não existe no banco — é derivado: ativo sem onboarding concluído.
   const effective = status === "active" && !onboardedAt ? "onboarding" : status;
@@ -70,9 +61,7 @@ function formatDate(iso: string | null, idioma: string): string {
   }).format(new Date(iso));
 }
 
-function extractCount(
-  arr: Array<{ count: number }> | null | undefined,
-): number {
+function extractCount(arr: Array<{ count: number }> | null | undefined): number {
   if (!arr || arr.length === 0) return 0;
   return arr[0]?.count ?? 0;
 }
@@ -96,11 +85,18 @@ export function TenantsTableSkeleton() {
       <Table className={TABELA_LISTA_NO_CELULAR}>
         <TableHeader>
           <TableRow>
-            {["Slug", t("Nome"), "CNPJ", t("Status"), t("Users"), t("Conversas"), t("Criado em"), ""].map(
-              (h) => (
-                <TableHead key={h}>{h}</TableHead>
-              ),
-            )}
+            {[
+              "Slug",
+              t("Nome"),
+              "CNPJ",
+              t("Status"),
+              t("Users"),
+              t("Conversas"),
+              t("Criado em"),
+              "",
+            ].map((h) => (
+              <TableHead key={h}>{h}</TableHead>
+            ))}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -125,19 +121,43 @@ export function TenantsTableSkeleton() {
 
 interface TenantsTableProps {
   data: AdminTenantRow[];
-  hasNextPage: boolean;
-  isFetchingNextPage: boolean;
-  onLoadMore: () => void;
+  pagina: number;
+  tamanho: number;
+  total: number;
+  totalDePaginas: number;
+  carregando: boolean;
+  ordem?: AdminTenantsOrder;
+  direcao: "asc" | "desc";
+  onOrdenar: (campo: AdminTenantsOrder) => void;
+  onPagina: (pagina: number) => void;
+  onTamanho: (tamanho: number) => void;
 }
 
 export function TenantsTable({
   data,
-  hasNextPage,
-  isFetchingNextPage,
-  onLoadMore,
+  pagina,
+  tamanho,
+  total,
+  totalDePaginas,
+  carregando,
+  ordem,
+  direcao,
+  onOrdenar,
+  onPagina,
+  onTamanho,
 }: TenantsTableProps) {
   const tagDoIdioma = useTagDeIdioma();
   const t = useT();
+  const cabecalho = (campo: AdminTenantsOrder, label: string, className?: string) => (
+    <TableHead
+      className={className}
+      aria-sort={ordem === campo ? (direcao === "asc" ? "ascending" : "descending") : "none"}
+    >
+      <button type="button" onClick={() => onOrdenar(campo)}>
+        {label} {ordem === campo ? (direcao === "asc" ? "↑" : "↓") : "↕"}
+      </button>
+    </TableHead>
+  );
   if (data.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 rounded-md border py-16 text-center text-muted-foreground">
@@ -156,13 +176,13 @@ export function TenantsTable({
         <Table className={`text-sm ${TABELA_LISTA_NO_CELULAR}`}>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[140px]">Slug</TableHead>
-              <TableHead>{t("Nome")}</TableHead>
+              {cabecalho("slug", "Slug", "w-[140px]")}
+              {cabecalho("display_name", t("Nome"))}
               <TableHead className="w-[130px]">CNPJ</TableHead>
               <TableHead className="w-[110px]">{t("Status")}</TableHead>
               <TableHead className="w-[70px] text-right">{t("Users")}</TableHead>
               <TableHead className="w-[90px] text-right">{t("Conversas")}</TableHead>
-              <TableHead className="w-[90px]">{t("Criado em")}</TableHead>
+              {cabecalho("created_at", t("Criado em"), "w-[90px]")}
               <TableHead className="w-[124px]">
                 <span className="sr-only">{t("Ações")}</span>
               </TableHead>
@@ -203,18 +223,15 @@ export function TenantsTable({
         </Table>
       </div>
 
-      {hasNextPage && (
-        <div className="flex justify-center">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onLoadMore}
-            disabled={isFetchingNextPage}
-          >
-            {isFetchingNextPage ? t("Carregando...") : t("Carregar mais")}
-          </Button>
-        </div>
-      )}
+      <Paginacao
+        pagina={pagina}
+        totalDePaginas={totalDePaginas}
+        total={total}
+        tamanho={tamanho}
+        carregando={carregando}
+        onPagina={onPagina}
+        onTamanho={onTamanho}
+      />
     </div>
   );
 }
