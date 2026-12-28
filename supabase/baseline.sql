@@ -104920,6 +104920,71 @@ revoke all on public.assistente_fichas from anon, authenticated;
 grant select on public.assistente_fichas to authenticated;
 grant all on public.assistente_fichas to service_role;
 
+-- ---- A ficha do negócio vira o perfil que chega aos agentes (migration 9902) ----
+-- Espelho idempotente da 9902 (o porquê inteiro está no cabeçalho da migration).
+
+alter table public.assistente_fichas add column if not exists servicos text not null default '';
+alter table public.assistente_fichas add column if not exists equipe text not null default '';
+alter table public.assistente_fichas add column if not exists onde_atende text not null default '';
+alter table public.assistente_fichas add column if not exists canais_de_entrada text not null default '';
+alter table public.assistente_fichas add column if not exists como_vende text not null default '';
+alter table public.assistente_fichas add column if not exists politicas text not null default '';
+
+alter table public.assistente_fichas
+  drop constraint if exists assistente_fichas_tamanho_novos_check;
+alter table public.assistente_fichas
+  add constraint assistente_fichas_tamanho_novos_check
+  check (
+    char_length(servicos) <= 1500
+    and char_length(equipe) <= 1500
+    and char_length(onde_atende) <= 1500
+    and char_length(canais_de_entrada) <= 1500
+    and char_length(como_vende) <= 1500
+    and char_length(politicas) <= 1500
+  );
+
+create table if not exists public.assistente_fichas_historico (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  campo text not null,
+  antes text not null default '',
+  depois text not null default '',
+  origem text not null,
+  user_id uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.assistente_fichas_historico
+  drop constraint if exists assistente_fichas_historico_origem_check;
+alter table public.assistente_fichas_historico
+  add constraint assistente_fichas_historico_origem_check
+  check (origem in ('tela', 'vix', 'modelo'));
+
+alter table public.assistente_fichas_historico
+  drop constraint if exists assistente_fichas_historico_tamanho_check;
+alter table public.assistente_fichas_historico
+  add constraint assistente_fichas_historico_tamanho_check
+  check (char_length(campo) <= 64 and char_length(antes) <= 1500 and char_length(depois) <= 1500);
+
+create index if not exists assistente_fichas_historico_org_quando_idx
+  on public.assistente_fichas_historico (organization_id, created_at desc);
+
+comment on table public.assistente_fichas_historico is
+  'O histórico da ficha do negócio do Vix: uma linha por campo alterado, com o texto de antes e de depois, quem mudou e por onde (tela, vix ou modelo). Membros leem; só o servidor grava (gravarPerfil). Migration 9902.';
+
+alter table public.assistente_fichas_historico enable row level security;
+
+drop policy if exists tenant_isolation_assistente_fichas_historico_select on public.assistente_fichas_historico;
+create policy tenant_isolation_assistente_fichas_historico_select on public.assistente_fichas_historico
+  for select to authenticated
+  using (organization_id in (select public.fn_user_org_ids()));
+
+-- `ALTER DEFAULT PRIVILEGES … GRANT ALL ON TABLES TO anon` do baseline alcança
+-- toda tabela criada depois dele: sem estes revokes, a anon key leria tudo.
+revoke all on public.assistente_fichas_historico from anon, authenticated;
+grant select on public.assistente_fichas_historico to authenticated;
+grant all on public.assistente_fichas_historico to service_role;
+
 -- ---- posse dos objetos de public converge de novo, no fim do arquivo (migration 9651) ----
 --
 -- A chamada de cima alinhou o que o apêndice já tinha criado até os módulos serem reaplicados.
