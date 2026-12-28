@@ -84,6 +84,11 @@ export interface DadosDoPainel {
     teto_ia_usd_cents: number | null;
     /** Equipe Completa (migration 9803): o plano inclui os 4 agentes feitos pela equipe. */
     inclui_agentes_arvisx: boolean;
+    /**
+     * Plano de entrada (o "Teste": padrão do cadastro e não oferecido). O preço
+     * dele é técnico (o banco exige >= 500) e nunca é cobrado: a tela não o mostra.
+     */
+    so_teste?: boolean;
   } | null;
   /**
    * Equipe Completa depois do pagamento (migration 9804): a equipe ainda não
@@ -143,6 +148,7 @@ interface PlanoLido extends PlanoParaTroca {
   arquivado_em: string | null;
   /** false = plano negociado: só o dono atribui (Task 4A), a empresa não o vê na troca. */
   oferecido_ao_cliente: boolean;
+  padrao_no_cadastro?: boolean;
 }
 
 /**
@@ -164,7 +170,7 @@ export async function lerPainelDaAssinatura(db: SupabaseClient, orgId: string): 
   const [planos, uso, gasto, org, daInstalacao, modulos, aguardaContato, iva, iaDoPlano] = await Promise.all([
     db
       .from("cobranca_planos")
-      .select("id, nome, preco_cents, moeda, intervalo, max_assentos, max_canais, teto_ia_usd_cents, arquivado_em, oferecido_ao_cliente, interface_settings, descricao_curta, para_quem, destaques, limites, como_funciona, inclui_agentes_arvisx"),
+      .select("id, nome, preco_cents, moeda, intervalo, max_assentos, max_canais, teto_ia_usd_cents, arquivado_em, oferecido_ao_cliente, padrao_no_cadastro, interface_settings, descricao_curta, para_quem, destaques, limites, como_funciona, inclui_agentes_arvisx"),
     lerUsoDaOrganizacao(db, orgId),
     db.rpc("fn_gasto_de_ia_do_mes", { p_org: orgId }),
     db.from("organizations").select("timezone, cnpj").eq("id", orgId).maybeSingle(),
@@ -239,6 +245,7 @@ export async function lerPainelDaAssinatura(db: SupabaseClient, orgId: string): 
           // "sem limite" para um SELECT que só esqueceu o campo.
           ...limitesDaTela(declararPlano(plano)),
           inclui_agentes_arvisx: plano.inclui_agentes_arvisx === true,
+          so_teste: plano.padrao_no_cadastro === true && plano.oferecido_ao_cliente === false,
         }
       : null,
     aguardaContatoDaEquipe: aguardaContato,

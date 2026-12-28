@@ -47,6 +47,19 @@ describe("PainelDaAssinatura", () => {
     expect(container.querySelector('[data-uso="ia"]')?.textContent).toContain("US$");
   });
 
+  it("plano de entrada (o Teste): não mostra o preço técnico, só que é teste grátis", () => {
+    render(<PainelDaAssinatura dados={{ ...EM_TESTE, plano: { ...PLANO, nome: "Teste", preco_cents: 500, moeda: "EUR", so_teste: true } }} idioma="pt-BR" />);
+    // O uso de IA tem o próprio "US$ 5,00" (teto); o que não pode aparecer é o preço do plano em euro.
+    expect(screen.queryByText(/€\s?5,00/)).toBeNull();
+    expect(screen.queryByText(/por mês/)).toBeNull();
+    expect(screen.getByText("Teste grátis. Você escolhe o plano quando quiser.")).toBeTruthy();
+  });
+
+  it("plano pago continua mostrando o preço (controle)", () => {
+    render(<PainelDaAssinatura dados={EM_TESTE} idioma="pt-BR" />);
+    expect(screen.getByText(/49,90/)).toBeTruthy();
+  });
+
   it("primeiro pagamento pendente é separado do atraso de renovação", () => {
     render(<PainelDaAssinatura dados={{ ...EM_TESTE, assinatura: { ...ASSINATURA_EM_TESTE, estado: "em_atraso", pagamento_inicial_pendente: true } }} idioma="pt-BR" />);
     expect(screen.getByText("Aguardando o primeiro pagamento. O acesso será liberado após a confirmação.")).toBeTruthy();
