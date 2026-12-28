@@ -200,3 +200,92 @@ describe("equipe_pronta_instalar", () => {
     await expect(cap.executar!(ler(PEDIDO), ctx)).rejects.toThrow("banco caiu");
   });
 });
+
+describe("equipe_atualizar", () => {
+  const atualizar = ESCRITAS_DA_EQUIPE_PRONTA.find((c) => c.nome === "equipe_atualizar")!;
+  const agente = (papel: string, situacao: string) => ({
+    papel,
+    agent_id: `id-${papel}`,
+    situacao,
+    publicado: true,
+    versao_do_papel_instalada: 1,
+    nome: papel,
+    descricao: "",
+    versao_do_papel: 1,
+    texto_gerado: null,
+    atualizacao_disponivel: null,
+  });
+  const estado = (sobre: Record<string, unknown> = {}) =>
+    ({
+      estado: "instalado",
+      modo: "ensaio",
+      perfil_completo: true,
+      agentes: [agente("sdr", "desatualizado"), agente("agendamento", "desatualizado"), agente("proposta", "em_dia")],
+      ...sobre,
+    }) as never;
+
+  it("⭐ D3 aberta: cartão REFORÇADO sempre, de administrador, pelo instalador da tela, desfeito voltando a versão", async () => {
+    const { NIVEL_DO_CARTAO_DE_ATUALIZAR_A_EQUIPE } = await import("@/lib/assistente/capacidades/equipe-pronta");
+    expect(NIVEL_DO_CARTAO_DE_ATUALIZAR_A_EQUIPE).toBe("sensivel");
+    expect(atualizar.nivel).toBe(NIVEL_DO_CARTAO_DE_ATUALIZAR_A_EQUIPE);
+    expect(atualizar.papelMinimo).toBe("admin");
+    expect(atualizar.rotaDaTela).toEqual({ caminho: "/api/v1/ai/equipe-pronta/instalar", metodo: "POST" });
+    expect(atualizar.temInverso).toEqual({ capacidade: "agente_voltar_versao" });
+    // Não declara alcance no cliente final: não entra na lista de exceções de `cliente-final.ts`.
+    expect(atualizar.alcanceNoClienteFinal).toBeUndefined();
+  });
+
+  it("⭐ o cartão nomeia só os desatualizados e pede a palavra confirmar; em ensaio, diz que só os telefones de teste falam", async () => {
+    trocarDependenciasDaEquipePronta({ estado: async () => estado() });
+    const r = await atualizar.preparar!({} as never, ctx);
+    expect(r.resumo).toContain("Atendimento, Agendamento");
+    expect(r.resumo).not.toContain("Propostas");
+    expect(r.resumo).toMatch(/telefones de teste/);
+    expect(r.resumo).toMatch(/digite a palavra confirmar/);
+    expect(r.itens.map((i) => i.rotulo)).toEqual(["Atendimento", "Agendamento"]);
+  });
+
+  it("⭐ equipe ATIVA: o cartão avisa que clientes reais recebem a versão nova", async () => {
+    trocarDependenciasDaEquipePronta({ estado: async () => estado({ modo: "ativo" }) });
+    const r = await atualizar.preparar!({} as never, ctx);
+    expect(r.resumo).toMatch(/ATIVA/);
+    expect(r.resumo).toMatch(/clientes reais/);
+  });
+
+  it("sem cartão: equipe não instalada, tudo em dia, ou agente editado à mão (a decisão é da tela)", async () => {
+    trocarDependenciasDaEquipePronta({ estado: async () => estado({ estado: "rascunho" }) });
+    await expect(atualizar.preparar!({} as never, ctx)).rejects.toThrow("equipe_nao_instalada");
+    trocarDependenciasDaEquipePronta({ estado: async () => estado({ agentes: [agente("sdr", "em_dia")] }) });
+    await expect(atualizar.preparar!({} as never, ctx)).rejects.toThrow("equipe_em_dia");
+    trocarDependenciasDaEquipePronta({
+      estado: async () => estado({ agentes: [agente("sdr", "desatualizado"), agente("proposta", "editado_a_mao")] }),
+    });
+    await expect(atualizar.preparar!({} as never, ctx)).rejects.toThrow(/agente_editado_a_mao: Propostas/);
+  });
+
+  it("⭐ ao confirmar: reinstala SEM forçar pelo mesmo instalador e audita", async () => {
+    const instalar = vi.fn(async () => instalou);
+    trocarDependenciasDaEquipePronta({ instalar });
+    const r = await atualizar.executar({} as never, ctx);
+    expect(instalar).toHaveBeenCalledWith(ctx);
+    expect(r).toMatchObject({ atualizada: true, agentes: [{ papel: "sdr", agent_id: "a1", publicado: true }] });
+    expect(auditar).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "ai.equipe_pronta_instalada", organizationId: ORG, metadata: expect.objectContaining({ forcar: false, motivo: "atualizar" }) }),
+    );
+  });
+
+  it("recusa do instalador volta como aviso; erro inesperado sobe", async () => {
+    trocarDependenciasDaEquipePronta({
+      instalar: vi.fn(async () => {
+        throw new EquipeProntaError("editado_a_mao", "Há agente editado à mão.");
+      }),
+    });
+    expect(await atualizar.executar({} as never, ctx)).toMatchObject({ atualizada: false, motivo: "editado_a_mao" });
+    trocarDependenciasDaEquipePronta({
+      instalar: vi.fn(async () => {
+        throw new Error("banco caiu");
+      }),
+    });
+    await expect(atualizar.executar({} as never, ctx)).rejects.toThrow("banco caiu");
+  });
+});

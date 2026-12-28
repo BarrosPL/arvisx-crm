@@ -431,6 +431,9 @@ const saveDraftShape = {
     })
     .strict()
     .optional()
+    // Materiais seguem fora deste caminho (decisão de 17/11/2026). A única exceção
+    // aprovada (D1, 27/12/2026) é do Vix, só para agente avulso e só acrescentando:
+    // lib/ai/agents/material-no-rascunho.ts. Este MCP continua sem mexer em materiais.
     .describe("Assistant SETTINGS to change in the same draft. Channel/number, AI key, funnels and knowledge are not changeable here."),
 };
 

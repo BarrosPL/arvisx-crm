@@ -36,17 +36,32 @@ describe("frasesDoResultado", () => {
   });
 
   it("material: conta as perguntas no singular e no plural", () => {
-    expect(frasesDoResultado("conhecimento_criar_perguntas", { criado: true, perguntas: 1, indexacao_habilitada: true }, igual)).toBe(
+    expect(frasesDoResultado("conhecimento_criar_perguntas", { criado: true, perguntas: 1 }, igual)).toBe(
       "O material foi criado com 1 pergunta e resposta.",
     );
-    expect(frasesDoResultado("conhecimento_criar_perguntas", { criado: true, perguntas: 3, indexacao_habilitada: true }, igual)).toBe(
+    expect(frasesDoResultado("conhecimento_criar_perguntas", { criado: true, perguntas: 3 }, igual)).toBe(
       "O material foi criado com 3 perguntas e respostas.",
     );
   });
 
-  it("material sem a busca ativa avisa", () => {
-    const f = frasesDoResultado("conhecimento_criar_perguntas", { criado: true, perguntas: 2, indexacao_habilitada: false }, igual);
-    expect(f).toContain("A busca nos materiais ainda não está ativa");
+  it("material: o destino diz o que falta para chegar a quem atende", () => {
+    const equipe = frasesDoResultado("conhecimento_criar_perguntas", { criado: true, perguntas: 2, destino: "equipe" }, igual);
+    expect(equipe).toContain("quando você atualizar a equipe");
+    const agentes = frasesDoResultado("conhecimento_criar_perguntas", { criado: true, perguntas: 2, destino: "agentes" }, igual);
+    expect(agentes).toContain("depois que você publicar");
+    // Sem chave de busca nada é dito sobre "busca não ativa": a leitura direta não precisa dela.
+    expect(frasesDoResultado("conhecimento_criar_perguntas", { criado: true, perguntas: 2, destino: "nenhum" }, igual)).toBe(
+      "O material foi criado com 2 perguntas e respostas.",
+    );
+  });
+
+  it("equipe atualizada, material arquivado e modo trocado têm frase própria; recusa leva o aviso", () => {
+    expect(frasesDoResultado("equipe_atualizar", { atualizada: true }, igual)).toContain("foi atualizada");
+    expect(frasesDoResultado("equipe_atualizar", { atualizada: false, aviso: "Há agente editado à mão." }, igual)).toBe(
+      "A Equipe pronta não foi atualizada. Há agente editado à mão.",
+    );
+    expect(frasesDoResultado("conhecimento_desativar", { desativado: true }, igual)).toContain("arquivado");
+    expect(frasesDoResultado("conhecimento_modo", { alterado: true }, igual)).toContain("próxima mensagem");
   });
 
   it("etapa criada; sem resultado legível, só 'Feito.' (o que não se sabe não se afirma)", () => {

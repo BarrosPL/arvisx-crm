@@ -71,7 +71,7 @@ const fichaLer = capacidade({
 const fichaAtualizar = capacidade({
   nome: "ficha_atualizar",
   descricao:
-    "Propõe GUARDAR na ficha do negócio o que a pessoa contou (o que vende, para_quem, precos, horarios, tom, pode_prometer, nao_pode_prometer, quando_chamar_humano, observacoes). Mande SÓ os campos que mudam, com o texto completo do campo como deve ficar (texto vazio apaga o campo). Use as palavras da pessoa; nunca invente preço, horário ou política. O cartão mostra cada campo de antes e depois; nada muda até um administrador confirmar. Use quando a pessoa contar algo do negócio que vale lembrar nas próximas conversas.",
+    "Propõe GUARDAR na ficha do negócio o que a pessoa contou (o que vende, para_quem, precos, horarios, tom, pode_prometer, nao_pode_prometer, quando_chamar_humano, observacoes). Mande SÓ os campos que mudam, com o texto completo do campo como deve ficar (texto vazio apaga o campo). Use as palavras da pessoa; nunca invente preço, horário ou política. O cartão mostra cada campo de antes e depois; nada muda até um administrador confirmar. Use quando a pessoa contar algo do negócio que vale lembrar nas próximas conversas. A ficha é a memória do Vix: os agentes que atendem clientes NÃO a leem. Para ensinar o agente (\"coloca no agente\"), use conhecimento_criar_perguntas.",
   nivel: "escrever",
   papelMinimo: "admin",
   rotaDaTela: null,
