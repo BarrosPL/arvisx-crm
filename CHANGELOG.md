@@ -8,8 +8,6 @@ Se você roda o DeskcommCRM numa VPS, **leia a seção da versão para a qual es
 
 ## [Não lançado]
 
-<!-- ArvisX: as entradas abaixo saíram como 1.109.0 e 1.110.0 do ArvisX (10 e 11/12/2026), numeração que colidia com a do Deskcomm; com a atualização para o Deskcomm 1.141 elas voltam a "Não lançado" e entram na próxima versão cortada. Aqui ficam só os títulos (teto de 30.000 bytes da tela da VPS); o texto inteiro está em docs/arvisx/CHANGELOG-ARVISX.md. -->
-
 ### Alterado
 
 - Qualquer pessoa da equipe devolve a conversa ao automático, mesmo a de um colega.

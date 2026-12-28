@@ -105,11 +105,29 @@ const EXCECOES: Record<string, Excecao> = {
     motivo: "comentário que explica por que `@` no meio de um e-mail não abre a menção; não sai",
     achados: ["ana@clinica.com"],
   },
+  "lib/sentry/scrub.ts": {
+    categoria: "AMOSTRA",
+    motivo:
+      "comentário do upstream (1.172+) que mostra dois endereços colados virando um marcador só no scrub do Sentry; não é e-mail de ninguém e editá-lo seria conflito em todo merge do upstream",
+    achados: ["+bia@y.com", "ana@x.com"],
+  },
+  "lib/ai/anonymize/index.ts": {
+    categoria: "AMOSTRA",
+    motivo:
+      "comentário do upstream (1.172+) com dois endereços colados que o anonimizador junta num marcador só; não é e-mail de ninguém",
+    achados: ["ana@x.com", "bia@y.com"],
+  },
   "lib/mcp/guia/conteudo.gerado.ts": {
     categoria: "AMOSTRA",
     motivo:
       "texto dos roteiros do MCP (gerado por `pnpm skills:sync`): o e-mail é o argumento de exemplo de `crm_create_contact`, que o agente lê como modelo; ninguém recebe nada",
     achados: ["maria@lojadamaria.com.br"],
+  },
+  "hostgator-setup-kit/_i18n.sh": {
+    categoria: "AMOSTRA",
+    motivo:
+      "tradução ucraniana (upstream 1.172+) do exemplo de e-mail do instalador (`voce@suaempresa.com.br`); domínio fictício que o filtro de placeholder em português não reconhece",
+    achados: ["vy@vashakompaniia.com.ua"],
   },
   "hostgator-setup-kit/test-validators.sh": {
     categoria: "AMOSTRA",
