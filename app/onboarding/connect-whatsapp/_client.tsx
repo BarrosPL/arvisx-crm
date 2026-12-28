@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useT } from "@/hooks/i18n/useT";
 
 import { PairingOptions } from "@/components/connections/PairingOptions";
+import type { AceiteDoRiscoNoQrNaTela } from "@/lib/instalacao/aceite-do-risco-no-qr";
 import { Button } from "@/components/ui/button";
 import { skipWhatsapp, markWhatsappConfigured } from "@/app/actions/onboarding/skipWhatsapp";
 import { CanalOficialClient } from "@/components/connections/CanalOficialClient";
@@ -29,6 +30,7 @@ interface Props {
   telefoneExemplo?: string;
   /** O plano inclui os agentes de IA? Sem IA, os textos não falam de "funcionário". */
   iaNoPlano?: boolean;
+  aceiteDoRiscoNoQr?: AceiteDoRiscoNoQrNaTela;
 }
 
 /**
@@ -228,6 +230,7 @@ export function ConnectWhatsappClient({
   oficialPodeReceber,
   telefoneExemplo,
   iaNoPlano = true,
+  aceiteDoRiscoNoQr,
 }: Props) {
   const t = useT();
   const [pending, startTransition] = useTransition();
@@ -492,7 +495,7 @@ export function ConnectWhatsappClient({
             recarregaria a imagem quando o WAHA girasse o QR por trás.
           */}
           {showQr && info.channel_session_id && (
-            <PairingOptions key={info.channel_session_id} sessionId={info.channel_session_id} telefoneExemplo={telefoneExemplo} qr={
+            <PairingOptions key={info.channel_session_id} sessionId={info.channel_session_id} telefoneExemplo={telefoneExemplo} aceiteDoRiscoNoQr={aceiteDoRiscoNoQr} onCancelar={() => setForma(null)} qr={
             <div className="mt-3 flex flex-col items-center gap-2">
               {qrFailed ? (
                 <p className="text-[13px] text-muted-foreground">

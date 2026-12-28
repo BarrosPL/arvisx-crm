@@ -246,11 +246,10 @@ export function QuadroClient({
         <BotaoVoltar atual="funil" />
 
         <div className="flex flex-wrap items-center gap-2">
-          {semNome ? (
-            <span className="text-[13px] text-warning">
-              {t("Dê um nome à coluna em branco.")}
-            </span>
-          ) : null}
+          {/* Sempre no DOM, como região viva: o aviso é anunciado quando aparece. */}
+          <span role="status" className="text-[13px] text-warning empty:hidden">
+            {semNome ? t("Dê um nome à coluna em branco.") : null}
+          </span>
         <Button
           type="button"
           variant="secondary"

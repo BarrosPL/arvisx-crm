@@ -171,8 +171,9 @@ export function SetupAiForm({ capacidades, conferencias }: Props) {
             minLength={2}
             maxLength={80}
             required
+            aria-describedby="name-descricao"
           />
-          <p className="text-[13px] text-muted-foreground">
+          <p id="name-descricao" className="text-[13px] text-muted-foreground">
             {t("É o nome que aparece para o seu time. O cliente vê só a conversa.")}
           </p>
         </div>

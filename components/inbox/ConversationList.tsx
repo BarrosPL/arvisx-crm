@@ -30,6 +30,13 @@ import type {
   ConversationWithContact,
 } from "@/hooks/inbox/useConversationsRealtime";
 
+/**
+ * O rótulo de cada bloco da busca (#6569), no tom do separador de dia. Não é
+ * `sticky`: o separador de dia do celular já é, e dois rótulos presos no topo
+ * se sobreporiam.
+ */
+const CABECALHO_DO_BLOCO = "px-4 pb-1 pt-3 text-xs font-medium text-text-muted";
+
 interface ListResponse {
   data: ConversationWithContact[];
   meta?: { cursor?: string | null; has_more?: boolean };
@@ -39,6 +46,13 @@ interface Props {
   /** Query já montada no pai — evita duplicar subscription Realtime + refetch. */
   listQuery: Pick<UseInfiniteQueryResult<InfiniteData<ListResponse>, Error>,
     "data" | "error" | "fetchNextPage" | "hasNextPage" | "isError" | "isFetchingNextPage" | "isPending" | "refetch">;
+  /**
+   * O bloco CONTATOS da busca (#6569): conversas cujo contato casou pelo nome ou
+   * telefone, desenhadas ANTES de `listQuery`, que com busca traz só o que casou
+   * pelo texto das mensagens. Ausente = a lista de sempre, num bloco só.
+   */
+  contatosDaBusca?: Pick<UseInfiniteQueryResult<InfiniteData<ListResponse>, Error>,
+    "data" | "fetchNextPage" | "hasNextPage" | "isFetchingNextPage" | "isPending">;
   filters: ConversationsFilters;
   selectedId: string | null;
   onSelect: (id: string) => void;
@@ -93,6 +107,7 @@ interface Props {
 
 export function ConversationList({
   listQuery: q,
+  contatosDaBusca,
   filters,
   selectedId,
   onSelect,
@@ -157,10 +172,29 @@ export function ConversationList({
   // Sem filtro de cliente: TODO filtro é parâmetro do schema e roda no banco.
   // `clientFilter` era o mecanismo que permitia um filtro existir fora do contrato
   // — e foi por ele que "Não lidos" virou ilha, fora da cerca que vigia os demais.
-  const items = useMemo(
+  const daLista = useMemo(
     () => (q.data?.pages.flatMap((p) => p.data) ?? []) as ConversationWithContact[],
     [q.data],
   );
+  /**
+   * A BUSCA EM DOIS BLOCOS (#6569): primeiro quem casou pelo CONTATO, depois
+   * quem casou pelo TEXTO. A rota já exclui do segundo o contato do primeiro; o
+   * filtro aqui cobre a corrida entre as duas leituras (uma conversa que trocou
+   * de bloco entre uma resposta e outra) para a mesma linha nunca aparecer duas
+   * vezes.
+   */
+  const contatos = useMemo(
+    () => (contatosDaBusca?.data?.pages.flatMap((p) => p.data) ?? []) as ConversationWithContact[],
+    [contatosDaBusca?.data],
+  );
+  const mensagens = useMemo(() => {
+    if (contatos.length === 0) return daLista;
+    const jaNosContatos = new Set(contatos.map((c) => c.id));
+    return daLista.filter((c) => !jaNosContatos.has(c.id));
+  }, [contatos, daLista]);
+  /** O que está na tela, na ordem da tela: navegação, seleção e vazio leem isto. */
+  const items = useMemo(() => [...contatos, ...mensagens], [contatos, mensagens]);
+  const emBlocos = Boolean(contatosDaBusca);
 
   // O RESPONSÁVEL DO NEGÓCIO (9846): a lista de membros só é lida quando alguma
   // linha da página tem o que mostrar, e uma vez para a página inteira (a mesma
@@ -229,7 +263,7 @@ export function ConversationList({
   // caía no vazio por AUSÊNCIA e a tela dizia "Sem conversas por aqui" — caixa
   // vazia em vez de "está vindo". `isPending` continua falso no refetch (há
   // dado), então a regra do #2366 segue de pé: sem dado é primeira carga.
-  if (q.isPending && items.length === 0) {
+  if ((q.isPending || contatosDaBusca?.isPending) && items.length === 0) {
     return (
       <div className="space-y-3 p-3">
         {[1, 2, 3, 4, 5].map((i) => (
@@ -289,6 +323,54 @@ export function ConversationList({
       </div>
     );
   }
+
+  /**
+   * Uma linha da lista. Os dois blocos da busca (#6569) desenham pelo MESMO
+   * cartão; só a posição na Fila é do bloco de baixo.
+   */
+  const linha = (c: ConversationWithContact, posicaoNaFila: number | undefined) => {
+    const podeAgir = podeAgirNaLinha?.(c.id) ?? true;
+    return (
+      <ConversationListItem
+        conversation={c}
+        ocultarPrevia={!podeAgir}
+        isSelected={c.id === selectedId}
+        onSelect={abrirConversa}
+        mencionado={mencionadas.has(c.id)}
+        termoDaBusca={filters.search ?? ""}
+        queuePosition={posicaoNaFila}
+        mostrarCanal={maisDeUmCanal}
+        mostrarAtendente={mostrarAtendente}
+        nomeDoResponsavelDoNegocio={(() => {
+          const id = responsavelDoNegocioAExibir(c);
+          return id ? (nomeDoMembro.get(id) ?? null) : null;
+        })()}
+        mostrarAutomatico={mostrarAutomatico}
+        automaticoDaOrg={automaticoDaOrg.data}
+        selecionado={selecionados?.has(c.id)}
+        onAlternarSelecao={podeAgir ? onAlternarSelecao : undefined}
+        onMarcarLeitura={podeAgir ? onMarcarLeitura : undefined}
+        onToqueLongo={podeAgir ? onToqueLongoSelecao : undefined}
+        // "Selecionar várias" liga o modo sem marcar nada: o toque já
+        // marca em vez de abrir, como depois do toque longo.
+        emModoSelecao={modoSelecao || (!!selecionados && selecionados.size > 0)}
+        idDeQuemOlha={idDeQuemOlha}
+        acoesDoDeslize={
+          podeAgir && onAcaoDoDeslize
+            ? {
+                // "Assumir" só onde a conversa não é de quem olha (`.row-act--take`).
+                assumir:
+                  c.assigned_to_user_id && c.assigned_to_user_id === idDeQuemOlha
+                    ? undefined
+                    : () => onAcaoDoDeslize(c.id, "assumir"),
+                lida: () => onAcaoDoDeslize(c.id, "lida"),
+                arquivar: () => onAcaoDoDeslize(c.id, "arquivar"),
+              }
+            : undefined
+        }
+      />
+    );
+  };
 
   return (
     <div className="flex h-full flex-col">
@@ -408,8 +490,32 @@ export function ConversationList({
             <span>{t("ordem de chegada")}</span>
           </div>
         )}
-        {items.map((c, i) => {
-          const podeAgir = podeAgirNaLinha?.(c.id) ?? true;
+        {emBlocos && contatos.length > 0 && (
+          <h3 data-testid="busca-bloco-contatos" className={CABECALHO_DO_BLOCO}>
+            {t("Contatos")}
+          </h3>
+        )}
+        {contatos.map((c) => (
+          <Fragment key={c.id}>{linha(c, undefined)}</Fragment>
+        ))}
+        {contatosDaBusca?.hasNextPage && (
+          <div className="flex justify-center p-3">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => contatosDaBusca.fetchNextPage()}
+              disabled={contatosDaBusca.isFetchingNextPage}
+            >
+              {contatosDaBusca.isFetchingNextPage ? t("Carregando…") : t("Carregar mais")}
+            </Button>
+          </div>
+        )}
+        {emBlocos && contatos.length > 0 && mensagens.length > 0 && (
+          <h3 data-testid="busca-bloco-mensagens" className={CABECALHO_DO_BLOCO}>
+            {t("Mensagens")}
+          </h3>
+        )}
+        {mensagens.map((c, i) => {
           /**
            * O SEPARADOR DE DIA (#5589) entra ANTES do primeiro cartão de cada
            * dia — e só abaixo do `md`. O computador já tem a hora na linha e
@@ -420,10 +526,10 @@ export function ConversationList({
            * Agrupar a Fila pela última mensagem repetiria "Hoje"/"Ontem"
            * intercalados, porque ela não está ordenada por essa coluna.
            */
-          const diaDaOrdem = (x: (typeof items)[number]) =>
+          const diaDaOrdem = (x: ConversationWithContact) =>
             isQueue ? esperaDaConversa(x) : x.last_message_at;
           const diaDaLinha = diaDaOrdem(c);
-          const anterior = items[i - 1];
+          const anterior = mensagens[i - 1];
           const abreOutroDia = !mesmoDiaDaLista(diaDaLinha, anterior ? diaDaOrdem(anterior) : undefined);
           return (
             <Fragment key={c.id}>
@@ -435,46 +541,9 @@ export function ConversationList({
                   {rotuloDoDiaDaLista(diaDaLinha, localeDaData, undefined, t)}
                 </div>
               )}
-              <ConversationListItem
-                conversation={c}
-                ocultarPrevia={!podeAgir}
-                isSelected={c.id === selectedId}
-                onSelect={abrirConversa}
-                mencionado={mencionadas.has(c.id)}
-                termoDaBusca={filters.search ?? ""}
-                // Na ordem "Mais recentes" o índice não é a posição na fila: o
-                // número "1º" diria que quem acabou de chegar é o próximo a ser atendido.
-                queuePosition={isQueue && filters.ordem_fila !== "recentes" ? i + 1 : undefined}
-                mostrarCanal={maisDeUmCanal}
-                mostrarAtendente={mostrarAtendente}
-                nomeDoResponsavelDoNegocio={(() => {
-                  const id = responsavelDoNegocioAExibir(c);
-                  return id ? (nomeDoMembro.get(id) ?? null) : null;
-                })()}
-                mostrarAutomatico={mostrarAutomatico}
-                automaticoDaOrg={automaticoDaOrg.data}
-                selecionado={selecionados?.has(c.id)}
-                onAlternarSelecao={podeAgir ? onAlternarSelecao : undefined}
-                onMarcarLeitura={podeAgir ? onMarcarLeitura : undefined}
-                onToqueLongo={podeAgir ? onToqueLongoSelecao : undefined}
-                // "Selecionar várias" liga o modo sem marcar nada: o toque já
-                // marca em vez de abrir, como depois do toque longo.
-                emModoSelecao={modoSelecao || (!!selecionados && selecionados.size > 0)}
-                idDeQuemOlha={idDeQuemOlha}
-                acoesDoDeslize={
-                  podeAgir && onAcaoDoDeslize
-                    ? {
-                        // "Assumir" só onde a conversa não é de quem olha (`.row-act--take`).
-                        assumir:
-                          c.assigned_to_user_id && c.assigned_to_user_id === idDeQuemOlha
-                            ? undefined
-                            : () => onAcaoDoDeslize(c.id, "assumir"),
-                        lida: () => onAcaoDoDeslize(c.id, "lida"),
-                        arquivar: () => onAcaoDoDeslize(c.id, "arquivar"),
-                      }
-                    : undefined
-                }
-              />
+              {/* Na ordem "Mais recentes" o índice não é a posição na fila: o
+                  número "1º" diria que quem acabou de chegar é o próximo a ser atendido. */}
+              {linha(c, isQueue && filters.ordem_fila !== "recentes" ? i + 1 : undefined)}
             </Fragment>
           );
         })}

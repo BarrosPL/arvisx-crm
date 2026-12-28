@@ -164,7 +164,9 @@ export function AcoesDaAssinatura(p: PropsDasAcoes) {
   // ela substitui o botão único e a troca — um caminho só para sair do teste grátis.
   const planosParaAssinar = p.planosParaAssinar ?? [];
   const escolhendo = podeAssinar && p.escolheAoAssinar === true && planosParaAssinar.length > 0;
-  const podeTrocar = !escolhendo && p.planosParaTroca.length > 0 && (p.estado === "trial" || p.estado === "ativa") && !p.cancelaNoFim && p.trocaStatus !== "criando";
+  // Quem cancelou no teste fica em `trial` sem assinatura viva: a troca bateria na
+  // assinatura apagada no provedor. Sem provedor (teste local), a troca segue valendo.
+  const podeTrocar = !escolhendo && p.planosParaTroca.length > 0 && (p.estado === "trial" || p.estado === "ativa") && !p.cancelaNoFim && (!p.temProvedor || p.assinaturasVivas > 0) && p.trocaStatus !== "criando";
   const frasesDoExcesso = (itens: readonly ItemDoExcesso[]) => itens.map((item) => preencherFrase(t(item.frase), item));
   // A troca mostra os planos da troca e o atual (marcado, sem botão); a escolha do Assinar, os oferecidos.
   const planosDaTroca = comparativo.planos.filter((plano) => plano.atual || p.planosParaTroca.some((x) => x.id === plano.id));

@@ -198,7 +198,10 @@ export function PlanosDeTarefa() {
           { planos },
         )
       ).data,
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      // Each PATCH replaces the whole list. Start the next edit from the
+      // confirmed response, even if the background refresh stalls or fails.
+      qc.setQueryData(CHAVE_DA_CONSULTA, saved);
       // Fechar aqui e não em `guardar`: a mutação é assíncrona, e ler
       // `isError` logo após `mutate()` mediria o estado do turno ANTERIOR.
       setErro(null);
@@ -218,7 +221,7 @@ export function PlanosDeTarefa() {
   const planos = q.data?.planos ?? [];
 
   function guardar() {
-    if (!rascunho || !listaLida) return;
+    if (!rascunho || !listaLida || salvar.isPending) return;
     const nome = rascunho.nome.trim();
     if (!nome) {
       setErro(t("Dê um nome ao plano."));
@@ -275,7 +278,7 @@ export function PlanosDeTarefa() {
   }
 
   function excluir(plano: PlanoDeTarefas) {
-    if (!listaLida) return;
+    if (!listaLida || salvar.isPending) return;
     salvar.mutate(planos.filter((p) => p.id !== plano.id));
   }
 
@@ -307,7 +310,7 @@ export function PlanosDeTarefa() {
         </div>
         <Button
           type="button"
-          disabled={!listaLida}
+          disabled={!listaLida || salvar.isPending}
           className="max-lg:fixed max-lg:right-4 max-lg:bottom-[calc(max(var(--rodape-ocupado,0px),env(safe-area-inset-bottom,0px))+12px)] max-lg:z-30 max-lg:shadow-md"
           onClick={() => {
             setErro(null);
@@ -404,6 +407,7 @@ export function PlanosDeTarefa() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem
+                    disabled={salvar.isPending}
                     onSelect={() => {
                       setErro(null);
                       setRascunho({
@@ -416,7 +420,7 @@ export function PlanosDeTarefa() {
                     <PencilSimple size={16} aria-hidden />
                     {t("Editar")}
                   </DropdownMenuItem>
-                  <DropdownMenuItem className="text-error" onSelect={() => excluir(plano)}>
+                  <DropdownMenuItem className="text-error" disabled={salvar.isPending} onSelect={() => excluir(plano)}>
                     <Trash size={16} aria-hidden />
                     {t("Excluir")}
                   </DropdownMenuItem>

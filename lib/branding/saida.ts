@@ -121,8 +121,16 @@ export const NEUTROS_DE_SAIDA = {
    * o grau 5 dava 3,2:1 sobre branco, abaixo do mínimo de leitura.
    */
   suave: "#5b6372",
+  /**
+   * Texto pequeno de e-mail sobre papel claro, com contraste de leitura (o
+   * grau 6 do upstream). No ArvisX o `suave` já é esse grau, então é o mesmo tom.
+   */
+  secundario: "#5b6372",
   /** Fundo da página do e-mail. Era o grau 0. */
   fundo: "#f7f6f2",
+  /** Papel sobre o fundo, com a mesma superfície clara da interface. */
+  superficie:
+    REGUA_DO_PRODUTO.claro.base.find((token) => token.chave === "--color-surface")?.hex ?? "#f7f6f2",
   /** Régua e borda. Era o grau 2. */
   linha: "#e4e1d8",
 } as const;
@@ -234,9 +242,13 @@ export async function marcaDaSaida(
       },
     };
   } catch (erro) {
-    avisarUmaVez("resolucao|excecao", "marca de saída: resolução falhou; vale o padrão do produto", {
-      detalhe: erro instanceof Error ? erro.message : String(erro),
-    });
+    avisarUmaVez(
+      "resolucao|excecao",
+      "marca de saída: resolução falhou; vale o padrão do produto",
+      {
+        detalhe: erro instanceof Error ? erro.message : String(erro),
+      },
+    );
     return padraoDoProduto();
   }
 }

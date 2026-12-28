@@ -40,21 +40,27 @@ export async function lerVendasDoPeriodo(
     filtro?: { pipeline_id: string | null; tag: string | null };
   },
 ): Promise<{ painel: PainelDeVendas; truncado: boolean } | { erro: string }> {
-  const leitura = await lerPaginado<NegocioDoPainel>(async (inicio, fim, contar) => {
+  // Deskcomm 1.160 (upstream): o ganho só conta sem venda registrada em QUALQUER
+  // data. Uma linha por negócio no embed, para o teto de linhas do PostgREST
+  // não esconder a venda de outro negócio.
+  type NegocioDaConsulta = NegocioDoPainel & { vendas_registradas: { id: string }[] };
+  const leitura = await lerPaginado<NegocioDaConsulta>(async (inicio, fim, contar) => {
     const { data, error, count } = await db
       .from("crm_leads")
       .select(
-        "id, status, closed_at, value_cents, currency, pipeline_id, tags, contact_id, title, owner_user_id",
+        "id, status, closed_at, value_cents, currency, pipeline_id, tags, contact_id, title, owner_user_id, vendas_registradas(id)",
         contar ? { count: "exact" } : undefined,
       )
       .eq("organization_id", p.orgId)
+      .eq("vendas_registradas.organization_id", p.orgId)
+      .limit(1, { referencedTable: "vendas_registradas" })
       .in("status", ["won", "lost"])
       .gte("closed_at", p.janela.from)
       .lt("closed_at", p.janela.to)
       .order("closed_at", { ascending: false })
       .order("id", { ascending: true })
       .range(inicio, fim);
-    return { data: (data ?? []) as NegocioDoPainel[], error, count: count ?? null };
+    return { data: (data ?? []) as NegocioDaConsulta[], error, count: count ?? null };
   });
   if (leitura.erro) return { erro: leitura.erro };
 
@@ -85,16 +91,9 @@ export async function lerVendasDoPeriodo(
   }
 
   const comVendaRegistrada = new Set<string>();
-  const idsGanhos = leitura.linhas.filter((n) => n.status === "won" && n.id).map((n) => n.id as string);
-  for (let i = 0; i < idsGanhos.length; i += LOTE) {
-    const { data, error } = await db
-      .from("vendas_registradas")
-      .select("lead_id")
-      .eq("organization_id", p.orgId)
-      .in("lead_id", idsGanhos.slice(i, i + LOTE));
-    if (error) return { erro: error.message };
-    for (const linha of (data ?? []) as Array<{ lead_id: string | null }>) {
-      if (linha.lead_id) comVendaRegistrada.add(linha.lead_id);
+  for (const negocio of leitura.linhas) {
+    if (negocio.status === "won" && negocio.id && negocio.vendas_registradas.length > 0) {
+      comVendaRegistrada.add(negocio.id);
     }
   }
 

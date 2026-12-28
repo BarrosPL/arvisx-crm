@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Aviso } from "@/components/ui/aviso";
 import { Card } from "@/components/ui/card";
+import { Paginacao } from "@/components/ui/paginacao";
 import {
   Select,
   SelectContent,
@@ -28,7 +29,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { CaretLeft, CaretRight, Warning } from "@/lib/ui/icons";
+import { Warning } from "@/lib/ui/icons";
 import {
   useLgpdRequests,
   type LgpdRequestStatus,
@@ -149,11 +150,20 @@ export function RequestsTable({
   const [type, setType] = useState<LgpdRequestType | undefined>();
   const [slaBucket, setSlaBucket] = useState<SlaBucket | undefined>();
   const [page, setPage] = useState(1);
+  const [tamanho, setTamanho] = useState(20);
 
-  const q = useLgpdRequests({ status, type, sla_bucket: slaBucket, page, limit: 25 });
+  // Filtro mudou → volta à primeira página (a página 4 de um filtro não
+  // existe no outro).
+  const chave = `${status ?? ""}|${type ?? ""}|${slaBucket ?? ""}|${tamanho}`;
+  const [chaveDaPagina, setChaveDaPagina] = useState(chave);
+  if (chaveDaPagina !== chave) {
+    setChaveDaPagina(chave);
+    setPage(1);
+  }
+
+  const q = useLgpdRequests({ status, type, sla_bucket: slaBucket, page, limit: tamanho });
   const rows = q.data?.data ?? [];
   const meta = q.data?.meta;
-  const paginas = meta ? Math.max(1, Math.ceil(meta.total / (meta.limit || 25))) : 1;
 
   // O Sujeito do protótipo é o NOME do titular: o contato da linha, buscado em
   // lote. Sem contato (pedido de loja externa), fica o identificador de antes.
@@ -171,6 +181,7 @@ export function RequestsTable({
       return Object.fromEntries(data.map((c) => [c.id, c])) as Record<string, ContatoNomeavel>;
     },
   });
+  const rotuloDoContador = meta?.total === 1 ? t("solicitação") : t("solicitações");
 
   return (
     <div className="flex flex-col gap-4">
@@ -249,6 +260,12 @@ export function RequestsTable({
           >
             {t("Limpar filtros")}
           </Button>
+
+        {meta && (
+          <span className="text-xs text-muted-foreground" data-testid="contador-de-solicitacoes">
+            {meta.total} {rotuloDoContador}
+          </span>
+        )}
       </div>
 
       {/* Table */}
@@ -354,33 +371,17 @@ export function RequestsTable({
         </Table>
       </Card>
 
-      {/* Paginação do protótipo: "Página 1 de 1" à esquerda, Anterior e Próxima à direita. */}
-      {meta && (
-        <div className="flex items-center justify-between gap-3 text-sm">
-          <span className="text-xs text-muted-foreground">
-            {t("Página {p} de {n}").replace("{p}", String(meta.page)).replace("{n}", String(paginas))}
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={page <= 1 || q.isFetching}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              <CaretLeft aria-hidden />
-              {t("Anterior")}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={!meta.has_more || q.isFetching}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              {t("Próxima")}
-              <CaretRight aria-hidden />
-            </Button>
-          </div>
-        </div>
+      {/* Paginação */}
+      {meta && meta.total > 0 && (
+        <Paginacao
+          pagina={page}
+          totalDePaginas={Math.max(1, Math.ceil(meta.total / tamanho))}
+          total={meta.total}
+          tamanho={tamanho}
+          onPagina={setPage}
+          onTamanho={setTamanho}
+          carregando={q.isFetching}
+        />
       )}
     </div>
   );

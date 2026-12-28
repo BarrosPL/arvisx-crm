@@ -25,6 +25,8 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
   // "Aprovar e deixar o agente enviar": o mesmo papel de enviar (gestor), e só
   // onde há um agente de Propostas da Equipe pronta para enviar.
   const podeAprovarParaOAgente = podeRevisar && (await temAgenteDePropostas(activeOrg.orgId));
+  // A margem usa o custo do catálogo, que a tela de Produtos só mostra a gestor+.
+  const podeVerMargem = roleAtLeast(activeOrg.role, "manager");
 
   return (
     <ProposalEditorClient
@@ -32,6 +34,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
       podeEditar={podeEditar}
       podeRevisar={podeRevisar}
       podeAprovarParaOAgente={podeAprovarParaOAgente}
+      podeVerMargem={podeVerMargem}
     />
   );
 }

@@ -42,8 +42,129 @@ describe("tokens de base cabem no piso de contraste", () => {
     it(`${tema}: o rótulo do botão destrutivo passa de ${PISOS.texto}:1 sobre o erro`, () => {
       expect(contrasteNoTema("destructive-foreground", "error", tema)).toBeGreaterThanOrEqual(PISOS.texto);
     });
+
+    // O botão ativo "Nota interna" do Composer é `bg-warning text-bg`: rótulo na
+    // cor do fundo da página em cima do preenchimento âmbar. Antes era
+    // `text-warning-fg`, tinta escura da MESMA família, e media 1,62:1 no claro.
+    it(`${tema}: o rótulo sobre o preenchimento de aviso (\`text-bg\`) passa de ${PISOS.texto}:1`, () => {
+      expect(contrasteNoTema("bg", "warning", tema)).toBeGreaterThanOrEqual(PISOS.texto);
+    });
   }
+
+  it("nenhum preenchimento cheio de estado leva a tinta `-fg` da própria família", () => {
+    // `-fg` é tinta para a superfície neutra ou o `-bg` claro; sobre a cor cheia
+    // as duas são vizinhas de luminosidade e o texto some (1,14:1 no claro).
+    const achados = ["app", "components"].flatMap((raiz) =>
+      arquivosComCasamento(path.join(process.cwd(), raiz), /\bbg-(success|warning|error|info) text-\1-fg\b/),
+    );
+    expect(achados, "arquivos com `bg-<estado> text-<estado>-fg`").toEqual([]);
+  });
 });
+
+// ── A cor CHEIA de estado também vira tinta de texto ────────────────────────
+//
+// `--color-warning` não é só preenchimento de selo: o produto escreve
+// `<p className="text-xs text-warning">` em 19 lugares, sem o sufixo `-fg` que
+// existe desde o #5850 (e que só cobre quem o adotou). Nesses pontos a tinta é
+// a cor cheia, e era ali que `warning` media 3,34:1 contra a superfície elevada
+// — a mesma `#b07a2b` do selo, ilegível como texto pequeno.
+//
+// O conserto é no token, não em cada `<p>`: a cor desce um degrau de
+// luminosidade dentro da MESMA matiz e do MESMO croma (h 72,6° → 72°,
+// C 0,114), o que também melhora o rótulo branco sobre o preenchimento
+// (3,71 → 5,24).
+//
+// `success` do claro e `error` do escuro NÃO têm hex que feche o piso sem
+// pagar outro contrato, e o motivo de cada um está medido abaixo. O conserto
+// deles é de PAPEL: onde a cor cheia deles era tinta de texto, a tinta passou a
+// ser a variante `-fg`, e a cor cheia ficou com preenchimento e ícone (piso
+// 3:1, que ela cumpre).
+// ArvisX: a paleta é a do visual Órbita (cores aprovadas, não se mexe nelas
+// para caber nesta cerca). Medido sobre o `globals.css` da ArvisX em 26/12/2026:
+// no claro, `success` (4,60), `error` (5,10) e `info` (4,90) fecham o piso na
+// elevada e `warning` NÃO (4,34); no escuro, as quatro fecham. As listas e as
+// dívidas abaixo são as da Órbita, não as do upstream (que declarava `success`
+// do claro e `error` do escuro como dívida, por hexes que aqui não existem).
+const CORES_DE_ESTADO: Record<Tema, readonly string[]> = {
+  claro: ["success", "error", "info"],
+  escuro: ["success", "warning", "error", "info"],
+};
+
+describe("a cor cheia de estado serve de texto e cabe no piso", () => {
+  for (const tema of TEMAS) {
+    for (const token of CORES_DE_ESTADO[tema]) {
+      it(`${tema}: \`${token}\` como texto passa de ${PISOS.texto}:1 em toda superfície`, () => {
+        for (const fundo of SUPERFICIES) {
+          expect(contrasteNoTema(token, fundo, tema), `${token} sobre ${fundo}`).toBeGreaterThanOrEqual(
+            PISOS.texto,
+          );
+        }
+      });
+    }
+  }
+
+  it("dívida declarada (ArvisX): `warning` do claro não fecha na elevada", () => {
+    // `#9a5e0c` da Órbita mede 4,63 no `bg`, 5,28 na `surface` e 4,34 na
+    // elevada (`#e7e9ec`). Escurecer o âmbar muda a cor aprovada do visual;
+    // o texto de aviso que precisa do piso usa `warning-fg`.
+    expect(
+      contrasteNoTema("warning", "surface-elevated", "claro"),
+      `warning no claro sobre a elevada: ${comVirgula(contrasteNoTema("warning", "surface-elevated", "claro"))}:1. ` +
+        "Se chegou ao piso, mova `warning` para a lista do claro e apague esta dívida",
+    ).toBeLessThan(PISOS.texto);
+  });
+
+  it("a tinta `-fg` da dívida passa, e a cor cheia cabe como ícone", () => {
+    // O caminho que o produto usa onde a cor cheia não fecha como texto.
+    const casos = [{ tema: "claro", cheia: "warning", tinta: "warning-fg" }] as const;
+    for (const { tema, cheia, tinta } of casos) {
+      for (const fundo of SUPERFICIES) {
+        expect(contrasteNoTema(tinta, fundo, tema), `${tinta} sobre ${fundo}`).toBeGreaterThanOrEqual(PISOS.texto);
+        // Ícone e preenchimento continuam com a cor cheia: piso de componente.
+        expect(contrasteNoTema(cheia, fundo, tema), `ícone ${cheia} sobre ${fundo}`).toBeGreaterThanOrEqual(
+          PISOS.componente,
+        );
+      }
+    }
+  });
+
+  // ArvisX: saiu o caso do upstream "não sobrou cor cheia de `success` nem de
+  // `error` em texto — só em ícone". Ele existe porque, na paleta do upstream,
+  // essas duas cores não fecham o piso de texto; na Órbita as duas fecham nos
+  // dois temas (casos acima), então `text-success`/`text-error` em texto é
+  // legítimo aqui e o inventário de ícones não protege nada.
+
+  it("ainda há uso real da cor cheia como texto (senão esta cerca mede o nada)", () => {
+    // Se um dia todo `text-warning` virar `text-warning-fg`, o piso da cor cheia
+    // deixa de ser uma questão de leitura e passa a ser só de preenchimento:
+    // aí este bloco sai inteiro, junto com a razão de o hex ter descido.
+    const arquivos = ["app", "components"].flatMap((raiz) =>
+      arquivosComCasamento(path.join(process.cwd(), raiz), TEXTO_COM_COR_CHEIA),
+    );
+    expect(arquivos.length, "arquivos que pintam texto com a cor cheia de estado").toBeGreaterThan(0);
+  });
+});
+
+/** `text-<estado>` sem o sufixo `-fg` (o `-fg` quebra o casamento). */
+const TEXTO_COM_COR_CHEIA = /(?:^|[\s"'])(?:[a-z-]+:)*text-(?:success|warning|error|info)(?![\w-])/;
+
+/** Arquivos de `dir` (sem testes) cujo conteúdo casa com `padrao`. */
+function arquivosComCasamento(dir: string, padrao: RegExp): string[] {
+  const achados: string[] = [];
+  for (const entrada of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entrada.name === "node_modules" || entrada.name.startsWith(".")) continue;
+    const caminho = path.join(dir, entrada.name);
+    if (entrada.isDirectory()) achados.push(...arquivosComCasamento(caminho, padrao));
+    else if (/\.tsx?$/.test(entrada.name) && !/\.(test|spec)\./.test(entrada.name)) {
+      const texto = fs.readFileSync(caminho, "utf8");
+      if (padrao.test(texto)) {
+        achados.push(path.relative(process.cwd(), caminho).replaceAll(path.sep, "/"));
+      }
+    }
+  }
+  return achados;
+}
+
 
 // ── A sobra do #5847: `border-strong` não delimita controle ──────────────────
 //

@@ -187,9 +187,11 @@ describe("⭐ o assistente da plataforma não entra em nenhuma soma de limite", 
     const baseline = readFileSync(join(process.cwd(), "supabase", "baseline.sql"), "utf8");
     const recomputos =
       baseline.match(
-        /^insert into public\.ai_budgets \(organization_id, current_month_consumed_cents\)\nselect o\.id,[\s\S]*?\nfrom public\.organizations o\non conflict \(organization_id\) do update\nset current_month_consumed_cents = excluded\.current_month_consumed_cents,\n    updated_at = now\(\);/gm,
+        /^insert into public\.ai_budgets \(organization_id, current_month_consumed_cents(?:, current_period_start)?\)\nselect o\.id,[\s\S]*?\nfrom public\.organizations o\n(?:cross join lateral public\.fn_mes_de_custo\(o\.id\) f\n)?on conflict \(organization_id\) do update\nset current_month_consumed_cents = excluded\.current_month_consumed_cents,\n(?:    current_period_start = excluded\.current_period_start,\n)?    updated_at = now\(\);/gm,
       ) ?? [];
     // Guarda de vacuidade: o padrão acha os recomputos (os dois antigos, pelo menos).
+    // Desde a 9711 do upstream (#5021) eles também gravam `current_period_start`
+    // e cortam o mês por `fn_mes_de_custo`; o padrão aceita as duas formas.
     expect(recomputos.length).toBeGreaterThanOrEqual(2);
 
     gravar(ORG, { cents: 70, origem: "plataforma" });
@@ -201,7 +203,7 @@ describe("⭐ o assistente da plataforma não entra em nenhuma soma de limite", 
     for (const recomputo of recomputos) sql(recomputo);
 
     expect(contadorDoOrcamento(ORG), "o recomputo do baseline somou o assistente da plataforma no orçamento da empresa").toBe(gasto);
-    // E quem dá a última palavra é o recomputo da 9825, que conhece a origem.
+    // E quem dá a última palavra é um recomputo que conhece a origem (hoje o da 9900).
     expect(recomputos.at(-1)).toMatch(/origem_da_chave/);
   });
 

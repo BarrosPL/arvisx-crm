@@ -9,12 +9,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAdminUsers, type AdminUsersFilters } from "@/hooks/useAdminUsers";
-import { useAdminTenants } from "@/hooks/useAdminTenants";
-import {
-  UsersTableAdmin,
-  UsersTableAdminSkeleton,
-} from "@/components/admin/users/UsersTableAdmin";
+import { useAdminUsers, type AdminUsersFilters, type AdminUsersOrder } from "@/hooks/useAdminUsers";
+import { useAdminTenantsTodos } from "@/hooks/useAdminTenants";
+import { UsersTableAdmin, UsersTableAdminSkeleton } from "@/components/admin/users/UsersTableAdmin";
 import { useT } from "@/hooks/i18n/useT";
 
 // ---------------------------------------------------------------------------
@@ -24,33 +21,48 @@ import { useT } from "@/hooks/i18n/useT";
 export function UsersClient() {
   const t = useT();
   const [filters, setFilters] = useState<AdminUsersFilters>({});
+  const [pagina, setPagina] = useState(1);
+  const [tamanho, setTamanho] = useState(20);
+  const [ordem, setOrdem] = useState<AdminUsersOrder | undefined>();
+  const [direcao, setDirecao] = useState<"asc" | "desc">("asc");
   const [inputValue, setInputValue] = useState("");
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Load tenants for the tenant select filter
-  const { data: tenantsData } = useAdminTenants({});
-  const tenants = (tenantsData?.pages ?? [])
-    .flatMap((p) => p.data ?? [])
-    .map((t) => ({ id: t.id, slug: t.slug, display_name: t.display_name }));
+  // Load tenants for the tenant select filter — TODOS, não só os 30 primeiros.
+  const { data: tenantsData } = useAdminTenantsTodos();
+  const tenants = (tenantsData ?? []).map((t) => ({
+    id: t.id,
+    slug: t.slug,
+    display_name: t.display_name,
+  }));
 
-  const { data, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } =
-    useAdminUsers(filters);
-
-  const rows = data?.pages.flatMap((p) => p.data ?? []) ?? [];
-  const total = rows.length;
-
-  const handleSearch = useCallback(
-    (value: string) => {
-      setInputValue(value);
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-      debounceRef.current = setTimeout(() => {
-        setFilters((prev) => ({ ...prev, q: value || undefined }));
-      }, 300);
-    },
-    [],
+  const { data, isLoading, isError, isFetching, isPlaceholderData } = useAdminUsers(
+    filters,
+    pagina,
+    tamanho,
+    ordem,
+    direcao,
   );
+  const rows = data?.data ?? [];
+  const total = data?.meta?.total ?? 0;
+  const paginaAtual = isPlaceholderData ? pagina : (data?.meta?.page ?? pagina);
+  const ordenar = (campo: AdminUsersOrder) => {
+    setDirecao(ordem === campo && direcao === "asc" ? "desc" : "asc");
+    setOrdem(campo);
+    setPagina(1);
+  };
+
+  const handleSearch = useCallback((value: string) => {
+    setInputValue(value);
+    setPagina(1);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      setFilters((prev) => ({ ...prev, q: value || undefined }));
+    }, 300);
+  }, []);
 
   const handleTenant = useCallback((value: string) => {
+    setPagina(1);
     setFilters((prev) => ({
       ...prev,
       tenant_id: value === "all" ? undefined : value,
@@ -58,12 +70,10 @@ export function UsersClient() {
   }, []);
 
   const handleRole = useCallback((value: string) => {
+    setPagina(1);
     setFilters((prev) => ({
       ...prev,
-      role:
-        value === "all"
-          ? undefined
-          : (value as AdminUsersFilters["role"]),
+      role: value === "all" ? undefined : (value as AdminUsersFilters["role"]),
     }));
   }, []);
 
@@ -72,9 +82,9 @@ export function UsersClient() {
       <CabecalhoDoAdmin
         titulo={t("Usuários")}
         sub={
-          isLoading
+          isLoading || isPlaceholderData
             ? t("Carregando...")
-            : `${total} ${total !== 1 ? t("usuários") : t("usuário")}${hasNextPage ? "+" : ""}`
+            : `${total} ${total !== 1 ? t("usuários") : t("usuário")}`
         }
       />
 
@@ -119,14 +129,26 @@ export function UsersClient() {
       </div>
 
       {/* Table */}
-      {isLoading ? (
+      {isLoading || isPlaceholderData ? (
         <UsersTableAdminSkeleton />
+      ) : isError ? (
+        <p role="alert">{t("Erro ao carregar usuários.")}</p>
       ) : (
         <UsersTableAdmin
           data={rows}
-          hasNextPage={hasNextPage}
-          isFetchingNextPage={isFetchingNextPage}
-          onLoadMore={() => void fetchNextPage()}
+          pagina={paginaAtual}
+          tamanho={tamanho}
+          total={total}
+          totalDePaginas={data?.meta?.total_pages ?? 1}
+          carregando={isFetching}
+          ordem={ordem}
+          direcao={direcao}
+          onOrdenar={ordenar}
+          onPagina={setPagina}
+          onTamanho={(n) => {
+            setTamanho(n);
+            setPagina(1);
+          }}
         />
       )}
     </div>

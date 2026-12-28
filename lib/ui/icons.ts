@@ -131,6 +131,7 @@ export {
   FacebookLogo,
   MessengerLogo,
   TelegramLogo,
+  ChatText,
   TiktokLogo,
   Phone,
   PhoneIncoming,

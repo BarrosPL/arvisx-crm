@@ -131,7 +131,16 @@ export function CommandPalette({
             },
           ]
         : []),
-      ...visiveis,
+      // Ferramenta externa em modo link abre fora do CRM: vira ação em nova aba
+      // em vez de `router.push` para um endereço absoluto.
+      ...visiveis.map((d) =>
+        d.externo
+          ? {
+              ...d,
+              acao: () => window.open(d.href, "_blank", "noopener,noreferrer"),
+            }
+          : d,
+      ),
       ...itens.map((item) => ({ ...item, icon: ICONE_DO_GRUPO[item.group] })),
       ...modulos.map((m) => ({
         href: `painel-do-modulo:${m.slug}`,

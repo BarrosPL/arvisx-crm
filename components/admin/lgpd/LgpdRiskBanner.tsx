@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { Warning } from "@/lib/ui/icons";
+import { AvisoFechavel } from "@/components/ui/AvisoFechavel";
 import type { AdminLgpdRequest } from "@/hooks/useAdminLGPDRequests";
 import { useT } from "@/hooks/i18n/useT";
 import { Button } from "@/components/ui/button";
@@ -21,13 +22,19 @@ export function LgpdRiskBanner({ requests }: LgpdRiskBannerProps) {
   if (critical.length === 0) return null;
 
   const count = critical.length;
+  const expiradas = critical.filter((r) => r.risk_level === "expired").length;
+  const vencendo = count - expiradas;
 
   return (
     // `.notice--danger` do protótipo: ícone, o texto e "Ver detalhes" como
-    // botão secundário embaixo.
-    <div
+    // botão secundário embaixo. Fecha na sessão (#6157) até a contagem mudar;
+    // a caixa fica na faixa do `AvisoFechavel`, para o X morar dentro dela.
+    <AvisoFechavel
+      chave="lgpd-risco"
+      versao={`expiradas:${expiradas}:vencendo:${vencendo}`}
       role="alert"
-      className="flex items-start gap-3 rounded-md border border-[color-mix(in_srgb,var(--color-error)_35%,var(--color-border))] bg-error-bg px-4 py-3.5 text-[13px] text-text"
+      faixaClassName="items-start gap-3 rounded-md border border-[color-mix(in_srgb,var(--color-error)_35%,var(--color-border))] bg-error-bg px-4 py-3.5 text-[13px] text-text"
+      conteudoClassName="items-start gap-3"
     >
       <Warning size={18} className="mt-px shrink-0 text-error" aria-hidden />
       <div className="space-y-2">
@@ -43,6 +50,6 @@ export function LgpdRiskBanner({ requests }: LgpdRiskBannerProps) {
           <Link href="/admin/lgpd?risk_level=expired">{t("Ver detalhes")}</Link>
         </Button>
       </div>
-    </div>
+    </AvisoFechavel>
   );
 }
