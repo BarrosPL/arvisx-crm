@@ -47,6 +47,8 @@ const FINANCEIRO =
   "ferramentas do financeiro no MCP (spec Financeiro item 4, 24/12/2026), medidas na criação; ids e datas como string validada no handler (sem `.uuid()`, que pesa ~100 cada)";
 const FINANCEIRO_MOEDA =
   "financeiro em várias moedas (migration 9854, 25/12/2026): moeda, parcela n de m, referência de origem e data de pagamento; descrições curtas de propósito, medidas na mudança";
+const FINANCEIRO_FASE1 =
+  "Módulo Financeiro fase 1 (migration 9903, 30/12/2026): fornecedor (`supplier_id`) no lançar e no listar, filtros de direção e conta, e o saldo por conta nas leituras; medidas na mudança";
 const HOTELARIA = "módulo hotelaria, fora do catálogo de quem não instalou ou não ligou (medida na criação, 2026-12-11)";
 /** Editar os assistentes de IA pelo ChatGPT: só admin, nunca montadas no turno do agente. */
 const EDITAR_ASSISTENTES = "editar assistentes (só admin, por aplicativo conectado); nunca montada no turno do agente";
@@ -255,10 +257,10 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "schedule_followup (com negócio)": { tokens: 314, motivo: BASE },
   "crm_hotelaria_reservas_do_hospede": { tokens: 272, motivo: HOTELARIA },
   "crm_hotelaria_disponibilidade": { tokens: 357, motivo: HOTELARIA },
-  "financeiro_contas_e_categorias": { tokens: 136, motivo: FINANCEIRO_MOEDA },
-  "financeiro_resumo": { tokens: 166, motivo: FINANCEIRO },
-  "financeiro_listar_lancamentos": { tokens: 343, motivo: FINANCEIRO_MOEDA },
-  "financeiro_lancar": { tokens: 640, motivo: FINANCEIRO_MOEDA },
+  "financeiro_contas_e_categorias": { tokens: 186, motivo: FINANCEIRO_FASE1 },
+  "financeiro_resumo": { tokens: 212, motivo: FINANCEIRO_FASE1 },
+  "financeiro_listar_lancamentos": { tokens: 406, motivo: FINANCEIRO_FASE1 },
+  "financeiro_lancar": { tokens: 684, motivo: FINANCEIRO_FASE1 },
   "financeiro_dar_baixa": { tokens: 280, motivo: FINANCEIRO_MOEDA },
   "financeiro_estornar": { tokens: 193, motivo: FINANCEIRO },
   "financeiro_editar_pendente": { tokens: 165, motivo: FINANCEIRO_MOEDA },
@@ -421,7 +423,10 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // `contacts.ts`) e o +6 do upstream em `crm_list_lead_attachments` (a do ArvisX,
 // 194, é a registrada).
 // + origin/main (26/12/2026): +585 do financeiro em várias moedas (migration 9854).
-const TETO_TOTAL = 61850;
+// Módulo Financeiro fase 1 (migration 9903, 30/12/2026): +50 +46 +63 +44 das quatro
+// ferramentas do financeiro que ganharam fornecedor, filtros e saldo por conta.
+// MEDIDO pelo próprio teste: 62053 = 61850 + 50 + 46 + 63 + 44.
+const TETO_TOTAL = 62053;
 
 const VARIANTE = "schedule_followup (com negócio)";
 
