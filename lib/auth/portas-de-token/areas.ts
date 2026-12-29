@@ -223,6 +223,7 @@ const MAPA: readonly (readonly [string, ExtensionArea])[] = [
   ["metrics", "analise"],
   ["reports", "analise"],
   ["financeiro/lancamentos", "analise"],
+  ["financeiro/saldos", "analise"],
   ["honorarios", "analise"],
 ];
 
