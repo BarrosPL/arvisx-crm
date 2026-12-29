@@ -99,6 +99,7 @@ import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { phoneForDisplay } from "@/lib/channels/phone-variants";
 import { useEnderecoDaResposta } from "@/hooks/inbox/useEnderecoDaResposta";
 import { rotuloDoCanalDaConversa } from "@/lib/channels/estado";
+import { conversaSemMensagemDireta } from "@/lib/inbox/travas-do-composer";
 
 interface Props {
   conversation: ConversationWithContact;
@@ -133,6 +134,12 @@ interface Props {
    * conversa não cabem juntas; no computador o botão não aparece.
    */
   onVoltar?: () => void;
+  /**
+   * O instante da tela (#6512), vindo do layout: o selo da janela de 24h e o
+   * botão de vídeo dizem "fechada há…" a partir dele, para o primeiro render
+   * bater com o HTML do servidor. Ausente = relógio local (teste isolado).
+   */
+  agora?: Date;
 }
 
 /**
@@ -329,6 +336,7 @@ export function ConversationHeader({
   onMarcarNaoLida,
   onAtalhos,
   onVoltar,
+  agora,
 }: Props) {
   const t = useT();
   // Peças que só existem no celular e repetiriam texto ou nome acessível do
@@ -611,7 +619,9 @@ export function ConversationHeader({
    * ninguém pediu para reabrir. Oferecer uma ação que não deveria acontecer é
    * pior que não oferecer nenhuma.
    */
-  const podeDevolver = travaVigente;
+  // Conversa sem mensagem direta (comentário do YouTube) não volta ao
+  // automático: a IA não tem por onde responder ali.
+  const podeDevolver = travaVigente && !conversaSemMensagemDireta(conversation);
   /**
    * PAUSAR só aparece quando pausar é um gesto DIFERENTE de assumir.
    *
@@ -927,6 +937,18 @@ export function ConversationHeader({
           >
             {t(STATUS_LABEL[status] ?? status)}
           </Badge>
+          {/* COMENTÁRIO PÚBLICO DO YOUTUBE (#5756): a conversa não tem mensagem
+              direta — a resposta sai como comentário público, e o automático
+              não atende aqui. Ao lado do estado, visível também no celular. */}
+          {conversation.metadata?.origem_da_conversa === "comentario_do_youtube" && (
+            <Badge
+              variant="neutral"
+              className="mr-1 h-[22px] shrink-0 rounded-[6px] px-2 text-xs font-semibold"
+              data-testid="selo-comentario-do-youtube"
+            >
+              {t("Comentário público do YouTube")}
+            </Badge>
+          )}
           {/* O CANAL ao lado do selo "Aberta" (cabeçalho F1, aprovado em 16/12):
               o chip sólido do número por onde a conversa entrou (#2383, a cor
               do canal #5469). */}
@@ -961,6 +983,7 @@ export function ConversationHeader({
             conversationId={conversation.id}
             provider={conversation.channel_sessions?.provider ?? null}
             lastInboundAt={conversation.last_inbound_at}
+            agora={agora}
             bloqueio={motivoDoContato(c, t)}
             encerrada={status === "closed"}
             comoIcone
@@ -1057,6 +1080,7 @@ export function ConversationHeader({
                       conversationId={conversation.id}
                       provider={conversation.channel_sessions?.provider ?? null}
                       lastInboundAt={conversation.last_inbound_at}
+                      agora={agora}
                       bloqueio={motivoDoContato(c, t)}
                       encerrada={status === "closed"}
                       comoItemDeMenu
@@ -1273,6 +1297,7 @@ export function ConversationHeader({
                 conversationId={conversation.id}
                 provider={conversation.channel_sessions?.provider ?? null}
                 lastInboundAt={conversation.last_inbound_at}
+                agora={agora}
                 bloqueio={motivoDoContato(c, t)}
                 encerrada={status === "closed"}
                 comoItemDeMenu
@@ -1469,6 +1494,7 @@ export function ConversationHeader({
       <JanelaSelo
         provider={conversation.channel_sessions?.provider ?? null}
         lastInboundAt={conversation.last_inbound_at}
+        agora={agora}
       />
       {iaConduz && (
         <div

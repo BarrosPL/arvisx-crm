@@ -33,6 +33,13 @@ const authRef: { user: Pick<AuthUser, "is_platform_admin">; activeOrg: ActiveOrg
   activeOrg: null,
 };
 
+// ArvisX: com o jsdom 31.3 o `matchMedia` responde pela largura (1024px é tela
+// larga) e a casca montaria o seletor de organização do computador. Estes casos
+// medem o menu sem esse seletor, como no jsdom anterior (mesmo conserto do 7739ef1ccb).
+vi.mock("@/lib/ui/tela-larga", async (original) => ({
+  ...(await original<object>()),
+  useTelaLarga: () => false,
+}));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
   useAuth: () => authRef,
   usePermission: () => false,

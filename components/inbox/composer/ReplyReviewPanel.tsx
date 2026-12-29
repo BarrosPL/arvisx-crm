@@ -247,7 +247,7 @@ export function ReplyReviewPanel({
               <div className="space-y-0.5">
                 {/* O TIPO antes da frase (issue #2975). */}
                 {motivo?.tipo && (
-                  <p className="text-[10px] tracking-wide text-text-muted uppercase">
+                  <p className="text-xs tracking-wide text-text-muted uppercase">
                     {t(motivo.tipo)}
                   </p>
                 )}

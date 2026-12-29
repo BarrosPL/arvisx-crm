@@ -81,7 +81,7 @@ export function MediaRenderer({
             <>
               <span
                 data-testid="rotulo-transcricao"
-                className="text-[11px] opacity-70"
+                className="text-xs opacity-70"
               >
                 {t("Transcrição")}
               </span>

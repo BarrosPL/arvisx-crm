@@ -14,9 +14,11 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLgpdRequest } from "@/hooks/useLgpdRequest";
 import { prazoEmBr } from "@/lib/lgpd/sla";
+import { podeSerRecusado } from "@/lib/lgpd/types";
 import { SlaTimeline } from "./SlaTimeline";
 import { PreviewPanel } from "./PreviewPanel";
 import { ApproveButton } from "./ApproveButton";
+import { RefuseButton } from "./RefuseButton";
 import { AuditTrail } from "./AuditTrail";
 import type { LgpdRequestStatus, LgpdRequestType } from "@/hooks/useLgpdRequests";
 
@@ -45,6 +47,7 @@ const STATUS_LABELS: Record<LgpdRequestStatus, string> = {
   completed: "Entregue",
   failed: "Falhou",
   pending_review: "Revisão pendente",
+  refused: "Recusado",
 };
 
 const STATUS_VARIANT: Record<LgpdRequestStatus, "neutral" | "info" | "success" | "error" | "warning"> = {
@@ -53,6 +56,7 @@ const STATUS_VARIANT: Record<LgpdRequestStatus, "neutral" | "info" | "success" |
   completed: "success",
   failed: "error",
   pending_review: "warning",
+  refused: "neutral",
 };
 
 export function LgpdRequestDetail({ id, hrefDaLista = "/app/lgpd/requests" }: Props) {
@@ -85,6 +89,19 @@ export function LgpdRequestDetail({ id, hrefDaLista = "/app/lgpd/requests" }: Pr
   const shortId = request.id.slice(0, 8);
   const typeLabel = t(TYPE_LABELS[request.request_type] ?? request.request_type);
   const statusLabel = t(STATUS_LABELS[request.status] ?? request.status);
+  // As mesmas réguas que `ApproveButton` e `RefuseButton` usam para aparecer:
+  // sem nenhum dos dois, o rodapé do celular não abre vazio.
+  const podeAprovar =
+    request.status === "received" ||
+    (request.status === "pending_review" && request.request_type !== "data_request");
+  const podeRecusar = podeSerRecusado({
+    status: request.status,
+    attempts: request.attempts,
+    request_type: request.request_type,
+    error_message: request.error_message,
+    execucao_iniciada_em: request.execucao_iniciada_em,
+    request_payload: request.request_payload,
+  });
   const quando = (iso: string | null) =>
     iso ? format(new Date(iso), "dd/MM HH:mm", { locale: localeDaData }) : "—";
 
@@ -107,14 +124,26 @@ export function LgpdRequestDetail({ id, hrefDaLista = "/app/lgpd/requests" }: Pr
         sub={`${t(SUB_LABELS[request.request_type] ?? typeLabel)} · ${titular?.nome ?? t("Sem nome no cadastro")}`}
         acoes={
           // Celular (protótipo `#/lgpd/418`): a aprovação vai para o rodapé fixo.
-          // O MESMO botão; só aparece quando a solicitação ainda pode ser aprovada.
-          request.status === "received" ? (
-            <AcaoPrincipalNoCelular testId="rodape-da-solicitacao-lgpd">
+          // Os MESMOS botões; só aparecem quando a solicitação ainda pode ser
+          // aprovada (ou reprocessada) ou recusada (#6680). A recusa, secundária,
+          // vem antes da aprovação, como o par do rodapé pede.
+          podeAprovar || podeRecusar ? (
+            <AcaoPrincipalNoCelular testId="rodape-da-solicitacao-lgpd" par={podeAprovar && podeRecusar}>
+              <RefuseButton
+                requestId={request.id}
+                requestType={request.request_type}
+                status={request.status}
+                attempts={request.attempts}
+                errorMessage={request.error_message}
+                execucaoIniciadaEm={request.execucao_iniciada_em}
+                requestPayload={request.request_payload}
+              />
               <ApproveButton
                 requestId={request.id}
                 requestType={request.request_type}
                 status={request.status}
                 titular={titular}
+                motivo={request.error_message}
               />
             </AcaoPrincipalNoCelular>
           ) : null
@@ -145,7 +174,14 @@ export function LgpdRequestDetail({ id, hrefDaLista = "/app/lgpd/requests" }: Pr
           {request.error_message && (
             <div className="mt-3 rounded-md border border-error/30 bg-error-bg px-2 py-1">
               <p className="text-xs text-text-muted">{t("Erro")}</p>
-              <p className="text-xs text-error-fg">{request.error_message}</p>
+              <p className="text-xs text-error-fg">
+                {/* Motivo de revisão com frase própria; o resto aparece como o código. */}
+                {request.error_message === "store_redact_reinstalacao_recente"
+                  ? t(
+                      "A loja foi conectada ou mudou de empresa perto da chegada deste aviso. Ele pode ser da instalação anterior, e nada foi apagado.",
+                    )
+                  : request.error_message}
+              </p>
             </div>
           )}
         </Card>

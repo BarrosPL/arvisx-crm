@@ -29,6 +29,13 @@ vi.mock("@/hooks/auth/AuthProvider", () => ({
   useAuth: () => ({ signOut: vi.fn() }),
 }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
+// ArvisX: com o jsdom 31.3 o `matchMedia` responde pela largura (1024px é tela
+// larga) e o cabeçalho do celular não desenharia o orbe. Estes casos medem o
+// celular, como no jsdom anterior.
+vi.mock("@/lib/ui/tela-larga", async (original) => ({
+  ...(await original<object>()),
+  useTelaLarga: () => false,
+}));
 vi.mock("@/components/shell/OrganizationTransitionProvider", () => ({
   useOrganizationTransition: () => ({ begin: vi.fn(), cancel: vi.fn() }),
 }));

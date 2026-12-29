@@ -168,6 +168,13 @@ interface Props {
    * Ausente = a linha não desliza. A ação ausente não aparece.
    */
   acoesDoDeslize?: { assumir?: () => void; lida?: () => void; arquivar?: () => void };
+  /**
+   * O instante da tela (#6512), do layout por prop: o primeiro render tem de
+   * bater com o HTML do servidor, então o relógio do navegador não decide
+   * "Aguardando há…" nem a hora do canto antes de hidratar. Ausente = relógio
+   * local (teste que renderiza a linha sozinha).
+   */
+  agora?: Date;
 }
 
 /** Largura de cada ação atrás da linha (`.row-act`: 84px). */
@@ -227,11 +234,12 @@ function initials(name: string | null | undefined, fallback: string): string {
 function waitingLabel(
   conversation: ConversationWithContact,
   t: (texto: string) => string = (texto) => texto, locale: Locale,
+  agora: Date = new Date(),
 ): string {
   // O texto mora em `rotuloDaEspera`, ao lado da régua (`esperaDaConversa`):
   // enquanto ele era escrito aqui, privado, a pílula só podia ser provada
   // renderizando a linha inteira — e a #990 ficou sem teste vermelho por isso.
-  return rotuloDaEspera(esperaDaConversa(conversation), new Date(), t, locale);
+  return rotuloDaEspera(esperaDaConversa(conversation), agora, t, locale);
 }
 
 export function ConversationListItem({
@@ -253,9 +261,13 @@ export function ConversationListItem({
   emModoSelecao = false,
   idDeQuemOlha = null,
   acoesDoDeslize,
+  agora: agoraDaTela,
 }: Props) {
   const localeDaData = useLocaleDeData();
   const t = useT();
+  // #6512: o relógio vem do layout (instante do servidor na hidratação, do
+  // navegador depois); só sem a prop — linha isolada em teste — usa o local.
+  const agora = agoraDaTela ?? new Date();
   const c = conversation.contacts ?? null;
   const displayName = rotuloParaAEquipe(c, t);
   const phoneFallback = c?.phone_number ? phoneForDisplay(c.phone_number) : "??";
@@ -282,7 +294,7 @@ export function ConversationListItem({
   const horaDaOrdem = naFila
     ? esperaDaConversa(conversation)
     : conversation.last_message_at;
-  const time = relativeTime(horaDaOrdem, localeDaData);
+  const time = relativeTime(horaDaOrdem, localeDaData, agora);
   const unread = conversation.unread_count_for_assignee ?? 0;
 
   /**
@@ -566,7 +578,7 @@ export function ConversationListItem({
           data-testid={`selecao-em-lote-${conversation.id}`}
           onClick={() => onAlternarSelecao(conversation.id)}
           className={cn(
-            "flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border transition-[opacity,background-color]",
+            "ds-alvo-44-na-selecao flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border transition-[opacity,background-color]",
             // FORA do modo seleção a caixa não ocupa lugar: flutua sobre o canto
             // do avatar e só aparece ao passar o ponteiro — o cartão do
             // protótipo começa no avatar, sem coluna vazia à esquerda. Com
@@ -817,9 +829,9 @@ export function ConversationListItem({
               // Como no protótipo: quebra em duas linhas curtas quando falta
               // largura ("aguardando / 18 min"), em vez de empurrar o contador.
               className="min-w-0 text-xs leading-tight font-semibold text-error max-md:shrink-0 max-md:font-mono max-md:whitespace-nowrap max-md:text-warning"
-              title={waitingLabel(conversation, t, localeDaData)}
+              title={waitingLabel(conversation, t, localeDaData, agora)}
             >
-              {rotuloCurtoDaEspera(esperaDaConversa(conversation), new Date(), t)}
+              {rotuloCurtoDaEspera(esperaDaConversa(conversation), agora, t)}
             </span>
           )}
           {naFila && (

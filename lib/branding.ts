@@ -127,6 +127,30 @@ function normalizarNome(nome: string): string {
   return nome.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
+/**
+ * O pedido de estrela no GitHub: devolve o endereço do repositório quando o
+ * pedido pode aparecer, e `null` quando não pode.
+ *
+ * Só o dono da instalação (`is_platform_admin`), e só quando a marca da
+ * instalação E a da organização são a do produto — as duas, separadamente,
+ * porque a pilha resolve por campo: uma organização que regravou o nome padrão
+ * por cima de uma instalação revendida pareceria "do produto" na pilha inteira.
+ * Quem compra de um revendedor nunca é pedido a dar estrela a um produto que
+ * nem sabe que usa.
+ */
+export function enderecoDoPedidoDeEstrela(quem: {
+  adminDaPlataforma: boolean;
+  marcaDaInstalacao: Pick<Branding, "name" | "logoUrl">;
+  marcaDaOrganizacao: Pick<Branding, "name" | "logoUrl">;
+}): string | null {
+  // ArvisX: o pedido de estrela do upstream fica DESLIGADO. O repositório que ele
+  // pede é o do DeskcommCRM, e a regra da ArvisX (d5b7391e84, "instalação sem
+  // upstream por padrão") não deixa link do upstream em código que executa. Sem
+  // endereço, /onboarding/done e a tela de Atualização não mostram o pedido.
+  void quem;
+  return null;
+}
+
 export function branding(): Branding {
   if (typeof window !== "undefined") {
     const runtime = window.__PUBLIC_ENV__;

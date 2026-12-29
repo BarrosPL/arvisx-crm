@@ -17,7 +17,7 @@
  * CTA por papel têm cerca em conexao-caida-banner-papel.test.tsx.
  */
 import type { ReactElement, ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const ORG = "org-1";
 
@@ -116,6 +116,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("next/headers", () => ({
+  headers: async () => new Headers(),
   cookies: async () => ({ get: () => undefined }),
 }));
 vi.mock("@/lib/branding/instalacao", () => ({ marcaDaInstalacao: async () => ({}) }));
@@ -160,6 +161,14 @@ function aPolicyDevolve(...linhas: unknown[]) {
   policy.linhas.length = 0;
   policy.linhas.push(...linhas);
 }
+
+// Carrega o layout e a faixa UMA vez, fora do teto de 15 s por caso: o grafo de
+// import de `app/app/layout` é transformado na primeira importação, e só isso
+// já passava dos 15 s no executor próprio (o caso em si leva milissegundos).
+beforeAll(async () => {
+  await import("@/components/app/ConexaoCaidaBanner");
+  await import("@/app/app/layout");
+}, 120_000);
 
 beforeEach(() => {
   pedidos.sessao.length = 0;

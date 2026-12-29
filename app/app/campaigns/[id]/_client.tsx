@@ -797,6 +797,7 @@ function RitmoDaCampanha({
   const t = useT();
   const editar = useEditarCampanha(campanha.id);
   const [intervalo, setIntervalo] = useState(texto(campanha.intervalo_segundos));
+  const [intervaloMax, setIntervaloMax] = useState(texto(campanha.intervalo_max_segundos ?? null));
   const [tetoDia, setTetoDia] = useState(texto(campanha.teto_diario));
   const [tetoHora, setTetoHora] = useState(texto(campanha.teto_horario));
   const [velocidade, setVelocidade] = useState<Velocidade>(campanha.velocidade ?? "gradual");
@@ -855,6 +856,14 @@ function RitmoDaCampanha({
             onChange={setIntervalo}
           />
         )}
+        {velocidadeEfetiva === "gradual" && (
+          <CampoDeRitmo
+            id="r-intervalo-max"
+            rotulo={t("Intervalo máximo (segundos, opcional)")}
+            valor={intervaloMax}
+            onChange={setIntervaloMax}
+          />
+        )}
         {!emBroadcast && (
           <CampoDeRitmo
             id="r-dia"
@@ -899,6 +908,8 @@ function RitmoDaCampanha({
               // No broadcast a tela não oferece os máximos da campanha: a lista sai inteira,
               // e quem freia é o teto diário do número (`tetoDaTransmissao`).
               intervalo_segundos: velocidadeEfetiva === "gradual" ? numero(intervalo) : null,
+              intervalo_max_segundos:
+                velocidadeEfetiva === "gradual" && numero(intervalo) !== null ? numero(intervaloMax) : null,
               ...(ehOficial && !listaEntregue ? { velocidade: velocidadeEfetiva } : {}),
               teto_diario: emBroadcast ? null : numero(tetoDia),
               teto_horario: emBroadcast ? null : numero(tetoHora),

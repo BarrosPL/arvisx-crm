@@ -852,6 +852,16 @@ AVISO
   esac
 }
 
+# ── O pedido da estrela: DESLIGADO na ArvisX ────────────────────────────────
+# ArvisX: o upstream pede, no fim do install.sh e da 1ª atualização, uma estrela
+# no repositório DELE (DeskcommCRM). A regra da ArvisX (d5b7391e84, "instalação
+# sem upstream por padrão") não deixa link do upstream em código que executa,
+# então o pedido não sai. A função fica, muda, porque install.sh e update.sh a
+# chamam (e assim o merge do upstream não conflita nos dois).
+pedido_de_estrela() {  # pedido_de_estrela <instalacao|atualizacao>
+  return 0
+}
+
 # ── O update.sh leva o Supabase até a versão pinada ──────────────────────────
 #
 # O `update.sh` oficial do Supabase faz o merge de três vias dos arquivos dele

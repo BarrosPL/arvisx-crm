@@ -3726,6 +3726,75 @@ VAPID_PRIVATE_KEY=\"\""
 ) || fail=1
 rm -rf "$TMP_AVISO"
 
+echo "estrela: na ArvisX o kit nunca pede estrela ao upstream"
+# ArvisX: o pedido de estrela do upstream aponta para o repositório DELE
+# (DeskcommCRM). A regra d5b7391e84 ("instalação sem upstream por padrão") o
+# desliga: pedido_de_estrela (_common.sh) existe, mas não imprime nada nem
+# grava marcador, na instalação e na atualização.
+(
+  PROJECT_DIR="$(mktemp -d)"
+  inst="$(pedido_de_estrela instalacao)"
+  atual="$(pedido_de_estrela atualizacao)"
+  marcador="$(ls -A "$PROJECT_DIR")"
+  rm -rf "$PROJECT_DIR"
+  if [ -n "$inst$atual" ]; then
+    printf '  ✗ o kit pediu estrela (saída: %s)\n' "$inst$atual"; exit 1
+  fi
+  if [ -n "$marcador" ]; then
+    printf '  ✗ o pedido desligado gravou marcador: %s\n' "$marcador"; exit 1
+  fi
+  printf '  ✓ instalação e atualização não pedem estrela nem gravam marcador\n'
+) || fail=1
+TMP_ESTRELA="$(mktemp -d)"
+(
+  montar_vps "$TMP_ESTRELA" "crmestrela" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$DOCKER_LOG"
+case "$1" in
+  compose) case "$*" in *" exec "*) printf 'healthy\n{"data":{"status":"healthy"}}\n' ;; esac; exit 0 ;;
+esac
+exit 0
+STUB
+  mkdir -p "$VPS_PROJ/supabase"; : > "$VPS_PROJ/supabase/baseline.sql"
+  (cd "$VPS_PROJ" && git init -q -b main . \
+    && git -c user.email=t@exemplo -c user.name=teste add -A \
+    && git -c user.email=t@exemplo -c user.name=teste commit -qm base \
+    && git tag v9.9.9) >/dev/null 2>&1
+  unset SUPABASE_ACCESS_TOKEN
+  extra="INTERNAL_SECRET='segredo-de-teste'
+NEXT_PUBLIC_APP_URL='https://crm.exemplo.com.br'"
+  um="$(rodar update.sh "" "$extra")"
+  dois="$(rodar update.sh "" "$extra")"
+  # O painel: o agent.sh segura o cadeado e o update.sh o HERDA pelo fd.
+  painel="$(exec 9>"$VPS_PROJ/.update.lock"; export DESKCOMM_UPDATE_LOCK_FD=9; rodar update.sh "" "$extra")"
+
+  # CONTROLE POSITIVO: sem chegar ao fim, a ausência do pedido não mede nada.
+  for par in "terminal:$um" "terminal-de-novo:$dois" "painel:$painel"; do
+    nome="${par%%:*}"; saida="${par#*:}"
+    if ! grep -q 'Atualização concluída' <<<"$saida"; then
+      printf '  ✗ %s: o update.sh não chegou ao fim — cenário inconclusivo, não verde\n' "$nome"
+      printf '     última linha: %s\n' "$(printf '%s' "$saida" | grep -v '^$' | tail -1)"
+      exit 1
+    fi
+  done
+  # CONTROLE: a rodada do painel tomou mesmo o caminho do cadeado herdado.
+  if ! grep -q 'próximo heartbeat' <<<"$um" || grep -q 'próximo heartbeat' <<<"$painel"; then
+    printf '  ✗ as rodadas não separaram terminal e painel — cenário inconclusivo, não verde\n'; exit 1
+  fi
+  # ArvisX: nenhuma rodada (terminal, de novo, painel) pede estrela ao upstream.
+  for par in "terminal:$um" "terminal-de-novo:$dois" "painel:$painel"; do
+    nome="${par%%:*}"; saida="${par#*:}"
+    if grep -qiE 'docs/obrigado.md|estrela no github' <<<"$saida"; then
+      printf '  ✗ %s: a atualização pediu estrela ao upstream\n' "$nome"; exit 1
+    fi
+  done
+  if [ -e "$VPS_PROJ/.deskcomm-estrela-pedida" ]; then
+    printf '  ✗ a atualização gravou o marcador do pedido desligado\n'; exit 1
+  fi
+  printf '  ✓ nenhuma atualização (terminal ou painel) pede estrela\n'
+) || fail=1
+rm -rf "$TMP_ESTRELA"
+
 echo "e-mails de acesso: o aviso da 1ª atualização respeita a topologia"
 # O aviso acima é o da NUVEM (painel do Supabase + token sbp_). Ele saía em TODA
 # topologia — o install.sh nunca cria o marcador —, e mandava quem tem o
