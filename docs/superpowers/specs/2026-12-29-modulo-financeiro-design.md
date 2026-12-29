@@ -302,3 +302,15 @@ Abertas depois das decisões de 30/12 (o protótipo já mostra a proposta):
    precisar dele (definir na revisão das telas).
 6. A aba "Cadastros" passa a se chamar **"Ajustes"** (endereço `/app/financeiro/ajustes/...`).
 7. **Todas as telas do protótipo aprovadas** (30/12), inclusive os itens que estavam "a confirmar" (lugar do item no menu, Fornecedores na fase 1).
+8. **Os 9 desvios da fase 1 em relação ao protótipo ficam como estão** (30/12, depois de ver as
+   telas reais lado a lado com o protótipo; PRs #141 e #142):
+   1. Ícone do item "Financeiro" no menu: `money` (o do catálogo), não `currency-circle-dollar`.
+   2. No celular, a busca global continua no topo, ao lado do seletor do Financeiro.
+   3. O "…" de cada título reúne Editar vencimento, Cancelar lançamento e Abrir comprovante.
+   4. Cliente·negócio continua em A pagar (filtro e coluna) e no modal de lançar.
+   5. Comissão e Recorrências mantêm "Editar" além de remover.
+   6. "Moedas diferentes não se somam" só aparece quando há mais de uma moeda.
+   7. O período de A receber e A pagar começa vazio (qualquer data), para os títulos em aberto
+      antigos aparecerem.
+   8. Honorários continua alcançável também pelo hub de Análise.
+   9. Configurações › Financeiro continua no hub de Configurações e leva a Financeiro › Ajustes.
