@@ -70,6 +70,16 @@ export interface RascunhoDoCartao {
   resumo: string;
   /** Um item por registro que será alterado; o tamanho é o lote. */
   itens: { id: string; rotulo: string }[];
+  /**
+   * O cartão pode nascer MAIS LEVE que a capacidade, nunca mais pesado: uma
+   * capacidade `sensivel` devolve `"escrever"` quando, AGORA, nada chega a
+   * cliente real (decisão D3 do dono, 27/12/2026: atualizar a equipe em ensaio
+   * é cartão simples; ativa, reforçado). O executor ignora o pedido em
+   * capacidade com alcance no cliente final. Ao confirmar, `preparar` roda de
+   * novo: se o cartão simples virou reforçado no meio (a equipe foi ativada),
+   * o clique é recusado (`nivel_errado`) e a pessoa pede o cartão de novo.
+   */
+  nivel?: "escrever";
 }
 
 export type Origem =

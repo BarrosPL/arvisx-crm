@@ -8,12 +8,21 @@ import { useAttendantMetrics, type AttendantMetric, type AttendantMetrics } from
 import { EmptyState } from "@/components/empty/EmptyState";
 import {
   BarrasDeRanking,
+  CABECALHO_EM_CARTOES,
+  CAIXA_DA_TABELA,
+  CartaoDeNumero,
+  CELULA_DE_NUMERO,
+  CELULA_DO_NOME,
+  CORPO_EM_CARTOES,
+  LINHA_EM_CARTAO,
+  TABELA_EM_CARTOES,
   CartaoDoPainel,
   CelulaDoPainel,
   COR_ANTERIOR,
   CORES_ORDINAIS,
   corDaSerie,
   EsqueletoDoPainel,
+  FaixaDeNumeros,
   GradeDoPainel,
   Legenda,
   useFormatosDoPainel,
@@ -21,7 +30,8 @@ import {
 import { formatarDuracao } from "@/lib/metrics/canais";
 import type { DiasDoPeriodo, JanelaIso } from "@/lib/metrics/periodo-do-desempenho";
 import { urlDaExportacao } from "@/lib/relatorios/vendas-csv";
-import { DownloadSimple, WarningOctagon } from "@/lib/ui/icons";
+import { CircleNotch, DownloadSimple, WarningOctagon } from "@/lib/ui/icons";
+import { resumoDoDesempenho } from "@/lib/metrics/resumo-do-desempenho";
 import { AtritoPanel } from "./AtritoPanel";
 import { CanaisPanel } from "./CanaisPanel";
 import { ContatosNovosPanel } from "./ContatosNovosPanel";
@@ -53,12 +63,6 @@ import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
 
 const ALL = "__all__";
 
-/**
- * Célula de número que, no celular, vira "Rótulo valor" dentro do cartão: o
- * cabeçalho some abaixo de `md` e o rótulo vem do `data-rotulo` da própria
- * célula. Só classes `max-md:` — no computador é a tabela de sempre.
- */
-const CELULA_DE_NUMERO = "text-right tabular-nums max-md:p-0 max-md:text-left max-md:before:mr-1 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]";
 
 function attendantLabel(a: AttendantMetric, t: (texto: string) => string): string {
   return rotuloDoMembro({ full_name: a.name, email: a.email, user_id: a.user_id }, t);
@@ -119,19 +123,22 @@ export function MetricsClient({ canCompare, currentUserId, fuso, funis }: Props)
         ? "vazio"
         : "ok";
 
-  // Linha de baixo da meta e da curva (protótipo `dashboards/desempenho`):
-  // Funil atual · Performance por agente de IA · Contatos novos. O agente só
-  // existe quando há linha, e o funil só quando a leitura por atendente
-  // respondeu (ou está carregando): as larguras se ajustam ao que aparece.
+  // Pares de quadros (protótipo `docs/arvisx/prototipo/ads-desempenho`):
+  // Funil atual ao lado de Perdas, Performance por agente de IA ao lado de Por
+  // canal. O agente só existe quando há linha, o funil só quando a leitura por
+  // atendente respondeu (ou está carregando) e Perdas só para manager+.
   const semDono = (canCompare ? metrics?.no_owner : null) ?? { won: 0, lost: 0 };
   const agentes = (canCompare ? metrics?.ai_agents : null) ?? [];
   const temFunil = isLoading || !!metrics;
   const temAgentes = !isLoading && !!metrics && agentes.length > 0;
-  const cartoesDaLinha = 1 + (temFunil ? 1 : 0) + (temAgentes ? 1 : 0);
-  const colunasDaLinha = cartoesDaLinha === 3 ? 4 : cartoesDaLinha === 2 ? 6 : 12;
+  const f = useFormatosDoPainel();
+  // A fileira de 4 cartões é a SOMA da tabela por atendente (com a linha "Sem
+  // atendente"): nenhuma leitura nova. Some quando a tabela está vazia, como no
+  // protótipo — quatro zeros não dizem nada que a frase da tabela não diga.
+  const resumo = metrics ? resumoDoDesempenho(metrics.attendants, semDono) : null;
 
   return (
-    <div className="flex flex-col gap-4 lg:gap-5">
+    <div className="flex flex-col gap-3 lg:gap-4">
       {/* Filtros num cartão só, como no protótipo: período, Aplicar, Limpar,
           Atendente e Exportar vendas, com o "Período exibido" embaixo. */}
       <CartaoDoPainel className="lg:px-3.5 lg:py-3">
@@ -174,7 +181,11 @@ export function MetricsClient({ canCompare, currentUserId, fuso, funis }: Props)
                   if (metrics) window.location.href = urlDaExportacao(metrics.owner_user_id, metrics.window);
                 }}
               >
-                <DownloadSimple size={16} weight="bold" aria-hidden />
+                {isLoading || isFetching ? (
+                  <CircleNotch size={16} weight="bold" aria-hidden className="animate-spin" />
+                ) : (
+                  <DownloadSimple size={16} weight="bold" aria-hidden />
+                )}
                 <span>{t("Exportar vendas")}</span>
               </Button>
             </>
@@ -182,12 +193,55 @@ export function MetricsClient({ canCompare, currentUserId, fuso, funis }: Props)
         </PeriodoDoDesempenho>
       </CartaoDoPainel>
 
+      {isLoading ? (
+        <EsqueletoDoPainel forma="numeros" />
+      ) : resumo && !resumo.vazio ? (
+        <FaixaDeNumeros colunas={4} rotulo={t("Resumo do período")}>
+          <CartaoDeNumero
+            testId="desempenho-total-ganhos"
+            destaque
+            rotulo={t("Ganhos")}
+            valor={f.inteiro(resumo.ganhos)}
+            nota={[
+              t("{n} com agente de IA").replace("{n}", f.inteiro(resumo.comAgente)),
+              resumo.ganhosSemAtendente > 0
+                ? t("{n} sem atendente").replace("{n}", f.inteiro(resumo.ganhosSemAtendente))
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          />
+          <CartaoDeNumero
+            testId="desempenho-total-perdidos"
+            rotulo={t("Perdidos")}
+            valor={f.inteiro(resumo.perdidos)}
+            nota={
+              resumo.perdidosSemAtendente > 0
+                ? t("{n} sem atendente").replace("{n}", f.inteiro(resumo.perdidosSemAtendente))
+                : undefined
+            }
+          />
+          <CartaoDeNumero
+            testId="desempenho-total-ganhos-x-perdidos"
+            rotulo={t("Ganhos x perdidos")}
+            valor={f.porcentagem(resumo.taxaDeGanho, 0)}
+            nota={t("dos negócios fechados no período")}
+          />
+          <CartaoDeNumero
+            testId="desempenho-total-conversas"
+            rotulo={t("Conversas")}
+            valor={f.inteiro(resumo.conversas)}
+            nota={t("atendidas no período")}
+          />
+        </FaixaDeNumeros>
+      ) : null}
+
       {/* A meta do mês (issue #3025) e a curva dos ganhos (#3024) abrem a tela,
           lado a lado: é o que o dono olha primeiro. A meta é o ALVO e o
           denominador é da empresa (não do atendente filtrado), então este painel
           não segue o `Select`. `canCompare` (manager+) abre a porta do cadastro. */}
-      <GradeDoPainel>
-        <CelulaDoPainel colunas={5}>
+      <GradeDoPainel className="lg:items-start">
+        <CelulaDoPainel colunas={4}>
           <MetaDoMesPanel
             estado={estadoDaMeta}
             periodo={metasDoMes.data?.data.periodo ?? null}
@@ -197,7 +251,7 @@ export function MetricsClient({ canCompare, currentUserId, fuso, funis }: Props)
             nomes={nomesDaEquipe}
           />
         </CelulaDoPainel>
-        <CelulaDoPainel colunas={7}>
+        <CelulaDoPainel colunas={8}>
           <SeriePanel funis={funis} janela={janela} />
         </CelulaDoPainel>
       </GradeDoPainel>
@@ -208,10 +262,15 @@ export function MetricsClient({ canCompare, currentUserId, fuso, funis }: Props)
           por pessoa convida a otimização local que degrada o todo. */}
       <AtritoPanel podeEditarRegua={canCompare} janela={janela} />
 
+      {/* A tabela por atendente tem 7 colunas: ocupa a linha inteira. */}
       {isLoading ? (
-        <div aria-busy="true" aria-label={t("Carregando o desempenho")}>
-          <EsqueletoDoPainel forma="ranking" />
-        </div>
+        <CartaoDoPainel
+          titulo={canCompare ? t("Performance por atendente") : t("Sua performance")}
+          aria-busy="true"
+          aria-label={t("Carregando o desempenho")}
+        >
+          <EsqueletoDoPainel forma="ranking" quantidade={4} />
+        </CartaoDoPainel>
       ) : metrics ? (
         <PerformancePorAtendente
           metrics={metrics}
@@ -222,55 +281,56 @@ export function MetricsClient({ canCompare, currentUserId, fuso, funis }: Props)
       ) : (
         <EmptyState
           icon={WarningOctagon}
-          headline="Não consegui carregar o desempenho"
+          headline={t("Não consegui carregar o desempenho")}
           subcopy="Tente novamente ou escolha um período menor."
           primary={{ label: t("Tentar de novo"), onClick: () => void refetch() }}
         />
       )}
 
+      {temFunil || canCompare ? (
+        <GradeDoPainel>
+          {temFunil ? (
+            <CelulaDoPainel colunas={canCompare ? 5 : 12}>
+              {metrics ? (
+                <FunilAtual metrics={metrics} />
+              ) : (
+                <CartaoDoPainel titulo={t("Funil atual")} className="h-full">
+                  <EsqueletoDoPainel forma="ranking" quantidade={4} />
+                </CartaoDoPainel>
+              )}
+            </CelulaDoPainel>
+          ) : null}
+          {/* Relatório "Perdas" (#1537): manager+, porque é o funil inteiro — o
+              mesmo critério do /metrics para quem compara. */}
+          {canCompare ? (
+            <CelulaDoPainel colunas={temFunil ? 7 : 12}>
+              <PerdasPanel janela={janela} />
+            </CelulaDoPainel>
+          ) : null}
+        </GradeDoPainel>
+      ) : null}
+
       <GradeDoPainel>
-        {temFunil ? (
-          <CelulaDoPainel colunas={colunasDaLinha}>
-            {metrics ? (
-              <FunilAtual metrics={metrics} />
-            ) : (
-              <CartaoDoPainel titulo={t("Funil atual")} className="h-full">
-                <EsqueletoDoPainel forma="ranking" quantidade={4} />
-              </CartaoDoPainel>
-            )}
-          </CelulaDoPainel>
-        ) : null}
         {/* #4918 — o quadro irmão que a issue pediu: o ganho de quem fechou o
             negócio sendo AGENTE (`owner_kind = 'ai'`). Antes essa linha não existia
             em conta nenhuma; agora tem nome e número, sem rateio em atendente. */}
         {temAgentes ? (
-          <CelulaDoPainel colunas={colunasDaLinha}>
+          <CelulaDoPainel colunas={5}>
             <PerformancePorAgente agentes={agentes} />
           </CelulaDoPainel>
         ) : null}
-        {/* Contatos novos (#5627): a ENTRADA do período, por anúncio de primeiro
-            toque — quantos chegaram e por onde. */}
-        <CelulaDoPainel colunas={colunasDaLinha}>
-          <ContatosNovosPanel janela={janela} />
-        </CelulaDoPainel>
-      </GradeDoPainel>
-
-      <GradeDoPainel>
         {/* Relatório "Por canal" (issue #2390): o mesmo corte de período e de
             atendente da página, agora pelo NÚMERO — a unidade de trabalho da
             operação (rodízio #1330). Fora do filtro de atendente a RLS é quem
             escopa: agent vê as próprias conversas, manager+ a organização. */}
-        <CelulaDoPainel colunas={canCompare ? 5 : 12}>
+        <CelulaDoPainel colunas={7}>
           <CanaisPanel owner={selectedOwner} janela={janela} />
         </CelulaDoPainel>
-        {/* Relatório "Perdas" (#1537): manager+, porque é o funil inteiro — o
-            mesmo critério do /metrics para quem compara. */}
-        {canCompare ? (
-          <CelulaDoPainel colunas={7}>
-            <PerdasPanel janela={janela} />
-          </CelulaDoPainel>
-        ) : null}
       </GradeDoPainel>
+
+      {/* Contatos novos (#5627): a ENTRADA do período, por anúncio de primeiro
+          toque — quantos chegaram e por onde. Tabelas de 6 colunas: linha inteira. */}
+      <ContatosNovosPanel janela={janela} />
 
       {/* Previsão ponderada do funil (issue #1535): por mês × moeda, com os
           baldes "sem data" e "sem probabilidade" à parte. Não segue período
@@ -285,7 +345,7 @@ export function MetricsClient({ canCompare, currentUserId, fuso, funis }: Props)
  * "Ganhos x perdidos" na linha do atendente: a barra de parte do todo com os
  * MESMOS dois números das colunas Ganhos e Perdidos. Local (e não a
  * `BarraDeProporcao` do kit) porque vive dentro da célula da tabela, que no
- * celular vira cartão: aqui não pode haver classe de grade fora de `max-md:`.
+ * celular vira cartão: aqui não pode haver classe de grade fora de `max-lg:`.
  */
 function GanhosXPerdidos({ ganhos, perdidos }: { ganhos: number; perdidos: number }) {
   const t = useT();
@@ -297,7 +357,7 @@ function GanhosXPerdidos({ ganhos, perdidos }: { ganhos: number; perdidos: numbe
     <span
       role="img"
       aria-label={`${t("Ganhos")} ${f.porcentagem(fracaoGanhos, 0)}, ${t("Perdidos")} ${f.porcentagem(fracaoPerdidos, 0)}`}
-      className="inline-flex h-2.5 w-full min-w-[90px] gap-0.5 overflow-hidden rounded-[4px] bg-surface-3 align-middle md:w-[120px]"
+      className="inline-flex h-2.5 w-full min-w-[90px] gap-0.5 overflow-hidden rounded-[4px] bg-surface-3 align-middle max-lg:max-w-[50%] lg:w-[120px]"
     >
       {fracaoGanhos > 0 ? (
         <span
@@ -365,21 +425,29 @@ function PerformancePorAtendente({
   const vazio = metrics.attendants.length === 0 && semDono.won + semDono.lost === 0;
 
   return (
-    <CartaoDoPainel titulo={canCompare ? t("Performance por atendente") : t("Sua performance")}>
-      {vazio ? (
-        <p className="text-sm text-muted-foreground">
-          {t("Sem atividade no período (ganhos/perdidos, conversas ou respostas).")}
-        </p>
-      ) : (
-        <>
+    <CartaoDoPainel
+      titulo={canCompare ? t("Performance por atendente") : t("Sua performance")}
+      // A legenda da barra "Ganhos x perdidos" mora nas ferramentas do cartão.
+      ferramentas={
+        vazio ? undefined : (
           <Legenda
             itens={[
               { rotulo: t("Ganhos"), cor: corDaSerie(0) },
               { rotulo: t("Perdidos"), cor: COR_ANTERIOR },
             ]}
           />
-          <Table className="max-md:block">
-            <TableHeader className="max-md:hidden">
+        )
+      }
+    >
+      {vazio ? (
+        <p className="text-sm text-muted-foreground">
+          {t("Sem atividade no período (ganhos/perdidos, conversas ou respostas).")}
+        </p>
+      ) : (
+        <>
+          <div className={CAIXA_DA_TABELA}>
+          <Table className={TABELA_EM_CARTOES}>
+            <TableHeader className={CABECALHO_EM_CARTOES}>
               <TableRow>
                 <TableHead>{t("Atendente")}</TableHead>
                 <TableHead className="text-right">{t("Ganhos")}</TableHead>
@@ -389,16 +457,16 @@ function PerformancePorAtendente({
                 <TableHead className="text-right">{t("Perdidos")}</TableHead>
                 <TableHead>{t("Ganhos x perdidos")}</TableHead>
                 <TableHead className="text-right">{t("Conversas")}</TableHead>
-                <TableHead className="text-right">{t("1ª resposta (média / mediana)")}</TableHead>
+                <TableHead className="text-right whitespace-normal">{t("1ª resposta (média / mediana)")}</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="max-md:block">
+            <TableBody className={CORPO_EM_CARTOES}>
               {metrics.attendants.map((a) => (
                 <TableRow
                   key={a.user_id}
-                  className="max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:py-2"
+                  className={LINHA_EM_CARTAO}
                 >
-                  <TableCell className="font-medium max-md:col-span-2 max-md:p-0">
+                  <TableCell className={CELULA_DO_NOME}>
                     {attendantLabel(a, t)}
                     {a.user_id === currentUserId ? (
                       <span className="text-muted-foreground"> {t("(você)")}</span>
@@ -415,7 +483,7 @@ function PerformancePorAtendente({
                   </TableCell>
                   <TableCell
                     data-rotulo={t("Ganhos x perdidos")}
-                    className={`${CELULA_DE_NUMERO} max-md:col-span-2 max-md:py-1`}
+                    className={CELULA_DE_NUMERO}
                   >
                     <GanhosXPerdidos ganhos={a.won} perdidos={a.lost} />
                   </TableCell>
@@ -424,7 +492,7 @@ function PerformancePorAtendente({
                   </TableCell>
                   <TableCell
                     data-rotulo={t("1ª resposta (média / mediana)")}
-                    className={`${CELULA_DE_NUMERO} max-md:col-span-2`}
+                    className={CELULA_DE_NUMERO}
                   >
                     {formatarDuracao(a.avg_first_response_seconds)} ·{" "}
                     {formatarDuracao(a.median_first_response_seconds)}
@@ -437,9 +505,9 @@ function PerformancePorAtendente({
               {semDono.won + semDono.lost > 0 ? (
                 <TableRow
                   data-testid="linha-sem-atendente"
-                  className="text-muted-foreground max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:py-2"
+                  className={`text-muted-foreground ${LINHA_EM_CARTAO}`}
                 >
-                  <TableCell className="font-medium max-md:col-span-2 max-md:p-0">
+                  <TableCell className={CELULA_DO_NOME}>
                     {t("Sem atendente")}
                   </TableCell>
                   <TableCell data-rotulo={t("Ganhos")} className={CELULA_DE_NUMERO}>
@@ -453,7 +521,7 @@ function PerformancePorAtendente({
                   </TableCell>
                   <TableCell
                     data-rotulo={t("Ganhos x perdidos")}
-                    className={`${CELULA_DE_NUMERO} max-md:col-span-2 max-md:py-1`}
+                    className={CELULA_DE_NUMERO}
                   >
                     <GanhosXPerdidos ganhos={semDono.won} perdidos={semDono.lost} />
                   </TableCell>
@@ -462,7 +530,7 @@ function PerformancePorAtendente({
                   </TableCell>
                   <TableCell
                     data-rotulo={t("1ª resposta (média / mediana)")}
-                    className={`${CELULA_DE_NUMERO} max-md:col-span-2`}
+                    className={CELULA_DE_NUMERO}
                   >
                     {"—"}
                   </TableCell>
@@ -470,6 +538,7 @@ function PerformancePorAtendente({
               ) : null}
             </TableBody>
           </Table>
+          </div>
         </>
       )}
     </CartaoDoPainel>
@@ -486,22 +555,23 @@ function PerformancePorAgente({ agentes }: { agentes: AttendantMetrics["ai_agent
         "Negócios em que o agente de IA é o dono no fechamento. Ganhos em que ele trabalhou a conversa de um atendente aparecem em «Com agente de IA», na tabela acima.",
       )}
     >
-      <Table className="max-md:block">
-        <TableHeader className="max-md:hidden">
+      <div className={CAIXA_DA_TABELA}>
+          <Table className={TABELA_EM_CARTOES}>
+        <TableHeader className={CABECALHO_EM_CARTOES}>
           <TableRow>
             <TableHead>{t("Agente de IA")}</TableHead>
             <TableHead className="text-right">{t("Ganhos")}</TableHead>
             <TableHead className="text-right">{t("Perdidos")}</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody className="max-md:block">
+        <TableBody className={CORPO_EM_CARTOES}>
           {agentes.map((agente) => (
             <TableRow
               key={agente.agent_id}
               data-testid="linha-do-agente"
-              className="max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:py-2"
+              className={LINHA_EM_CARTAO}
             >
-              <TableCell className="font-medium max-md:col-span-2 max-md:p-0">
+              <TableCell className={CELULA_DO_NOME}>
                 {agente.name ?? t("Agente de IA")}
               </TableCell>
               <TableCell data-rotulo={t("Ganhos")} className={CELULA_DE_NUMERO}>
@@ -514,6 +584,7 @@ function PerformancePorAgente({ agentes }: { agentes: AttendantMetrics["ai_agent
           ))}
         </TableBody>
       </Table>
+          </div>
     </CartaoDoPainel>
   );
 }

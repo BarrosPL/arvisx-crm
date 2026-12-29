@@ -445,6 +445,11 @@ export const FORA_DA_LISTA: readonly { arquivo: string; motivo: string }[] = [
       "o `instanceof Date` ali é a régua do `'infinity'` do `run_after` (`Date | 'infinity'`), não teste de transporte: um número é recusado de propósito",
   },
   {
+    arquivo: "lib/assistente/ficha.ts",
+    motivo:
+      "ArvisX (ficha do negócio, PR-B, 9902): `fichaDaLinha` só normaliza `assistente_fichas.updated_at` (Date do `pg` em `gravarPerfil`, texto do PostgREST em `lerFicha`) para o campo `atualizada_em` que a tela mostra; nenhuma decisão lê essa data",
+  },
+  {
     arquivo: "lib/auth/politica-mfa.ts",
     motivo:
       "`dataValida` é helper PRIVADO sobre `organizations.settings` (jsonb escrito pelo app): o valor é string por construção e o `Date` é defensivo — a borda pública não recebe `unknown`",

@@ -146,7 +146,7 @@ echo "e-mail"
 ok "aceita e-mail válido"     pass   v_email "voce@empresa.com.br"
 ok "rejeita sem @"            reject v_email "voce.empresa.com.br"          "inválido"
 
-echo "idioma: os códigos do menu (pt-BR, es, en, fr), e o atalho numérico do menu"
+echo "idioma: os códigos do menu (pt-BR, es, en, fr, uk), e o atalho numérico do menu"
 # O `en` já era idioma do PRODUTO — `lib/i18n/registro.ts` o registra com nível
 # `telas_principais` e o catálogo vive em `lib/i18n/traducoes/en.json`. Quem não o
 # conhecia era o instalador: o menu oferecia dois e a normalização do `.env`
@@ -164,21 +164,23 @@ ok "aceita en (código)"        pass   v_locale "en"
 ok "aceita en (opção 3)"       pass   v_locale "3"
 ok "aceita fr (código)"        pass   v_locale "fr"
 ok "aceita fr (opção 4)"       pass   v_locale "4"
+ok "aceita uk (código)"        pass   v_locale "uk"
+ok "aceita uk (opção 5)"       pass   v_locale "5"
 ok "aceita Enter (vazio)"      pass   v_locale ""
 # A recusa só conta se a MENSAGEM ensinar a opção nova: um menu que aceita `4` e
 # uma mensagem que não o cita deixa quem digitou `5` sem saber que o francês existe
 # (#6273; até ali a opção fora do menu era `4`, e a mensagem citava o inglês).
 # O número de fora é `99`, e não o seguinte ao último: com o seguinte, todo idioma
 # novo reprovava aqui por passar a existir (foi o que o francês fez, no PR #6282).
-ok "rejeita opção fora do menu"   reject v_locale "99"    "4 (Français)"
-ok "rejeita código não registrado" reject v_locale "en-US" "4 (Français)"
+ok "rejeita opção fora do menu"   reject v_locale "99"    "5 (Українська)"
+ok "rejeita código não registrado" reject v_locale "en-US" "5 (Українська)"
 
 echo "idioma: a gravação usa a MESMA tabela da validação (o código, não o número)"
 # `codigo_do_idioma` é a tabela única das duas pontas. Duas listas divergem no
 # primeiro idioma novo, e o sintoma é mudo: o menu aceita `3`, a normalização não
 # conhece `3` e a instalação nasce em português — foi o defeito do modo `--yes`,
 # que não passa por `v_locale` nenhuma e por isso nem recusa nem avisa.
-for par in "1:pt-BR" "2:es" "3:en" "4:fr" "pt-BR:pt-BR" "es:es" "en:en" "fr:fr" ":pt-BR"; do
+for par in "1:pt-BR" "2:es" "3:en" "4:fr" "5:uk" "pt-BR:pt-BR" "es:es" "en:en" "fr:fr" "uk:uk" ":pt-BR"; do
   entrada="${par%%:*}"; esperado="${par##*:}"; obtido=""
   obtido="$(codigo_do_idioma "$entrada" 2>/dev/null || true)"
   if [ "$obtido" != "$esperado" ]; then
@@ -785,7 +787,10 @@ sim_ok "si (español)"            sim "si"
 sim_ok "sí com acento"           sim "sí"
 sim_ok "Sí maiúsculo"            sim "Sí"
 sim_ok "SÍ em caixa alta"        sim "SÍ"
+sim_ok "так (українською)"       sim "так"
+sim_ok "Т maiúsculo cirílico"   sim "Т"
 sim_ok "espaço em volta"         sim "  s  "
+sim_ok "ні é não"                nao "ні"
 sim_ok "Enter (vazio) é não"     nao ""
 sim_ok "n"                       nao "n"
 sim_ok "nao"                     nao "nao"
@@ -811,6 +816,7 @@ for arquivo in install.sh _common.sh; do
   gemea_ok "$arquivo" "S"      sim
   gemea_ok "$arquivo" "sim"    sim
   gemea_ok "$arquivo" "sí"     sim
+  gemea_ok "$arquivo" "так"    sim
   gemea_ok "$arquivo" "nao"    nao
   gemea_ok "$arquivo" ""       nao
 done
@@ -2557,7 +2563,7 @@ WAHA_API_KEY=fixo-waha-api
 WACALLS_ADMIN_PASSWORD=fixo-wacalls
 WACALLS_API_TOKEN=fixo-wacalls-token'
 
-  instalar_em() {  # instalar_em <pt-BR|es|en|fr> → o install.sh --yes, com aquele idioma no .env
+  instalar_em() {  # instalar_em <pt-BR|es|en|fr|uk> → o install.sh --yes, com aquele idioma no .env
     printf '%s\n%s\nAPP_LOCALE=%s\n' "$BASE_ENV" "$SEGREDOS_FIXOS" "$1" > "$VPS_PROJ/.env"
     : > "${VPS_LOG}.stdin"
     (cd "$VPS_PROJ" && env PATH="$VPS_RAIZ/bin:$PATH" DOCKER_LOG="$VPS_LOG" \
@@ -2566,7 +2572,7 @@ WACALLS_API_TOKEN=fixo-wacalls-token'
       bash "$VPS_RAIZ/install.sh" --yes </dev/null 2>&1 || true) | sed -E 's/\x1b\[[0-9;]*m//g'
   }
 
-  for idioma in pt-BR es en fr; do
+  for idioma in pt-BR es en fr uk; do
     # Mesmo NOME de projeto em todos: o nome entra em chave derivada do diretório,
     # e o diff do fim tem de isolar o idioma, não o sandbox.
     sandbox_ingles "$TMP_EN/vps-$idioma" "crm"
@@ -2608,7 +2614,7 @@ WACALLS_API_TOKEN=fixo-wacalls-token'
   # byte a byte igual ao que sempre foi. Ficam de fora as duas linhas do par VAPID,
   # que a instalação sorteia por conta própria (`completar_par_vapid`, ADR-0006) e
   # não têm relação com o idioma.
-  for par in "pt-BR es" "pt-BR en" "pt-BR fr"; do
+  for par in "pt-BR es" "pt-BR en" "pt-BR fr" "pt-BR uk"; do
     set -- $par
     if ! diff -u <(grep -vE '^(APP_LOCALE|VAPID_PUBLIC_KEY|VAPID_PRIVATE_KEY)=' "$TMP_EN/env-$1") \
                  <(grep -vE '^(APP_LOCALE|VAPID_PUBLIC_KEY|VAPID_PRIVATE_KEY)=' "$TMP_EN/env-$2") \
@@ -3726,6 +3732,75 @@ VAPID_PRIVATE_KEY=\"\""
 ) || fail=1
 rm -rf "$TMP_AVISO"
 
+echo "estrela: na ArvisX o kit nunca pede estrela ao upstream"
+# ArvisX: o pedido de estrela do upstream aponta para o repositório DELE
+# (DeskcommCRM). A regra d5b7391e84 ("instalação sem upstream por padrão") o
+# desliga: pedido_de_estrela (_common.sh) existe, mas não imprime nada nem
+# grava marcador, na instalação e na atualização.
+(
+  PROJECT_DIR="$(mktemp -d)"
+  inst="$(pedido_de_estrela instalacao)"
+  atual="$(pedido_de_estrela atualizacao)"
+  marcador="$(ls -A "$PROJECT_DIR")"
+  rm -rf "$PROJECT_DIR"
+  if [ -n "$inst$atual" ]; then
+    printf '  ✗ o kit pediu estrela (saída: %s)\n' "$inst$atual"; exit 1
+  fi
+  if [ -n "$marcador" ]; then
+    printf '  ✗ o pedido desligado gravou marcador: %s\n' "$marcador"; exit 1
+  fi
+  printf '  ✓ instalação e atualização não pedem estrela nem gravam marcador\n'
+) || fail=1
+TMP_ESTRELA="$(mktemp -d)"
+(
+  montar_vps "$TMP_ESTRELA" "crmestrela" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$DOCKER_LOG"
+case "$1" in
+  compose) case "$*" in *" exec "*) printf 'healthy\n{"data":{"status":"healthy"}}\n' ;; esac; exit 0 ;;
+esac
+exit 0
+STUB
+  mkdir -p "$VPS_PROJ/supabase"; : > "$VPS_PROJ/supabase/baseline.sql"
+  (cd "$VPS_PROJ" && git init -q -b main . \
+    && git -c user.email=t@exemplo -c user.name=teste add -A \
+    && git -c user.email=t@exemplo -c user.name=teste commit -qm base \
+    && git tag v9.9.9) >/dev/null 2>&1
+  unset SUPABASE_ACCESS_TOKEN
+  extra="INTERNAL_SECRET='segredo-de-teste'
+NEXT_PUBLIC_APP_URL='https://crm.exemplo.com.br'"
+  um="$(rodar update.sh "" "$extra")"
+  dois="$(rodar update.sh "" "$extra")"
+  # O painel: o agent.sh segura o cadeado e o update.sh o HERDA pelo fd.
+  painel="$(exec 9>"$VPS_PROJ/.update.lock"; export DESKCOMM_UPDATE_LOCK_FD=9; rodar update.sh "" "$extra")"
+
+  # CONTROLE POSITIVO: sem chegar ao fim, a ausência do pedido não mede nada.
+  for par in "terminal:$um" "terminal-de-novo:$dois" "painel:$painel"; do
+    nome="${par%%:*}"; saida="${par#*:}"
+    if ! grep -q 'Atualização concluída' <<<"$saida"; then
+      printf '  ✗ %s: o update.sh não chegou ao fim — cenário inconclusivo, não verde\n' "$nome"
+      printf '     última linha: %s\n' "$(printf '%s' "$saida" | grep -v '^$' | tail -1)"
+      exit 1
+    fi
+  done
+  # CONTROLE: a rodada do painel tomou mesmo o caminho do cadeado herdado.
+  if ! grep -q 'próximo heartbeat' <<<"$um" || grep -q 'próximo heartbeat' <<<"$painel"; then
+    printf '  ✗ as rodadas não separaram terminal e painel — cenário inconclusivo, não verde\n'; exit 1
+  fi
+  # ArvisX: nenhuma rodada (terminal, de novo, painel) pede estrela ao upstream.
+  for par in "terminal:$um" "terminal-de-novo:$dois" "painel:$painel"; do
+    nome="${par%%:*}"; saida="${par#*:}"
+    if grep -qiE 'docs/obrigado.md|estrela no github' <<<"$saida"; then
+      printf '  ✗ %s: a atualização pediu estrela ao upstream\n' "$nome"; exit 1
+    fi
+  done
+  if [ -e "$VPS_PROJ/.deskcomm-estrela-pedida" ]; then
+    printf '  ✗ a atualização gravou o marcador do pedido desligado\n'; exit 1
+  fi
+  printf '  ✓ nenhuma atualização (terminal ou painel) pede estrela\n'
+) || fail=1
+rm -rf "$TMP_ESTRELA"
+
 echo "e-mails de acesso: o aviso da 1ª atualização respeita a topologia"
 # O aviso acima é o da NUVEM (painel do Supabase + token sbp_). Ele saía em TODA
 # topologia — o install.sh nunca cria o marcador —, e mandava quem tem o
@@ -3740,6 +3815,8 @@ TMP_AVISO_TOPO="$(mktemp -d)"
 printf '%s\n' "$*" >> "$DOCKER_LOG"
 case "$1" in
   compose) case "$*" in *" exec "*) printf 'healthy\n{"data":{"status":"healthy"}}\n' ;; esac; exit 0 ;;
+  # The successful backup fixture models an empty but valid Storage archive.
+  run) case " $* " in *" tar czf - "*) exec tar czf - -T /dev/null ;; esac ;;
 esac
 exit 0
 STUB
@@ -3802,6 +3879,8 @@ TMP_AVISO_ANTIGO="$(mktemp -d)"
 printf '%s\n' "$*" >> "$DOCKER_LOG"
 case "$1" in
   compose) case "$*" in *" exec "*) printf 'healthy\n{"data":{"status":"healthy"}}\n' ;; esac; exit 0 ;;
+  # The successful backup fixture models an empty but valid Storage archive.
+  run) case " $* " in *" tar czf - "*) exec tar czf - -T /dev/null ;; esac ;;
 esac
 exit 0
 STUB

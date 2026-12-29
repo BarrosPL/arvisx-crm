@@ -47,7 +47,7 @@ import {
   listaRetornosNoCrm,
 } from "@/lib/followup/retorno-crm";
 import { duracaoLegivel } from "@/lib/followup/retorno";
-import { ApiError } from "@/lib/api/types";
+import { ApiError, FalhaExplicada } from "@/lib/api/types";
 import { encerraDemanda } from "@/lib/leads/encerramento";
 import { carregaRadarDeRisco } from "@/lib/leads/radar-de-risco";
 import { contatoDoNegocio } from "@/lib/operacao/modelos-de-mensagem";
@@ -55,6 +55,7 @@ import { propoeReativacao } from "@/lib/leads/reactivation";
 import { resolveStageWindow } from "@/lib/leads/risk-radar";
 import { conferirFechamentoDaEquipe } from "@/lib/ai/equipe-pronta/dono-de-etapa";
 import type { McpContext, McpToolDefinition } from "../types";
+import { falhaInterna } from "../falha-interna";
 
 /** Payload de auditoria a partir do ator do ctx (user humano ou agente). */
 function actorAudit(ctx: McpContext): {
@@ -78,6 +79,8 @@ const ENSINO_DE_ALVO: Record<string, string> = {
     "esta oportunidade não tem cliente vinculado, então não há para quem voltar a falar. Vincule um cliente antes de marcar um retorno.",
   cliente_nao_encontrado:
     "informe o identificador da oportunidade (lead_id) ou do cliente (contact_id) — um dos dois é obrigatório e precisa existir nesta organização.",
+  contato_bloqueado:
+    "este cliente bloqueou o atendimento: nenhuma mensagem chega a ele, então não há retorno a marcar. Não tente de novo.",
 };
 
 // ---------------------------------------------------------------------------
@@ -345,6 +348,7 @@ export const crmListFollowups: McpToolDefinition<typeof listarShape> = {
   category: "read",
   requiresRole: "agent",
   requiresScope: "mcp:read",
+  camposDeFiltro: ["lead_id", "contact_id"],
   handler: async (input, ctx) => {
     // ── OS RETORNOS, DURANTE UM TURNO, SÃO OS DO CONTATO DESTA CONVERSA ─────
     //
@@ -500,10 +504,15 @@ export const crmCloseDemand: McpToolDefinition<typeof encerrarShape> = {
         status: (lead as { status?: string }).status ?? null,
       };
     } catch (err) {
-      // ApiError aqui é sempre recusa de NEGÓCIO (não existe, funil sem estágio
-      // terminal, perda sem motivo). Vira ensino; o modelo corrige e segue.
+      // ApiError abaixo de 500 é recusa de NEGÓCIO (não existe, funil sem estágio
+      // terminal, perda sem motivo). Vira ensino; o modelo corrige e segue. De 500
+      // para cima não é recusa: quem chamou recebe o que fazer.
       if (err instanceof ApiError) {
-        return { encerrado: false, motivo: err.code, mensagem: err.message };
+        return {
+          encerrado: false,
+          motivo: err.code,
+          mensagem: err.status >= 500 ? falhaInterna(ctx, "crm_close_demand", err) : err.message,
+        };
       }
       throw err;
     }
@@ -536,7 +545,7 @@ export const crmProposeReactivation: McpToolDefinition<typeof reativacaoShape> =
       .eq("organization_id", ctx.organizationId)
       .eq("id", input.lead_id)
       .maybeSingle();
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(falhaInterna(ctx, "crm_propose_reactivation.negocio", error));
     if (!lead) {
       return {
         proposta_criada: false,
@@ -668,7 +677,7 @@ export const crmEnrollFollowupFlow: McpToolDefinition<typeof inscreverShape> = {
       // Recusa de negócio vira RESPOSTA. Só falha de infraestrutura sobe como
       // exceção — o wrapper do runtime a devolve como `{ error }` e o audit
       // marca a chamada como malsucedida.
-      if (r.status >= 500) throw new ApiError(r.status, r.code, undefined, ctx.requestId, r.message);
+      if (r.status >= 500) throw new FalhaExplicada(r.status, r.code, undefined, ctx.requestId, r.message);
       return {
         inscrito: false,
         motivo: r.code,

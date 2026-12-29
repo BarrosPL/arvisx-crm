@@ -5,7 +5,12 @@
  *
  * 1. Piso de 12px do design system (`docs/design-system/03-typography.md:133`):
  *    nenhum uso de 10px ou 11px sobra em `CRMSidePanel.tsx` (a Ficha do contato
- *    no Inbox) nem em `ConversationTagsEditor.tsx`.
+ *    no Inbox) nem em `ConversationTagsEditor.tsx` — e a catraca varre
+ *    `components/inbox` inteira (contadores, selos, metadados da lista, abas,
+ *    balões, avisos e anexos), para o resto do Inbox não voltar ao 10px/11px.
+ *    A régua é a classe, como nas cercas de layout do repo: o jsdom não tem
+ *    motor de layout, mas o Chromium/Safari leem exatamente esta classe.
+ *    Arquivos de teste ficam de fora (citam as classes proibidas na asserção).
  * 2. As etiquetas renderizadas no editor da conversa saem com `text-xs` (12px),
  *    não com tamanho fixo abaixo do piso.
  * 3. A folga do botão flutuante "Nova conversa" mora DENTRO da rolagem
@@ -19,7 +24,8 @@
  * O jsdom não tem motor de layout; a régua aqui é a classe/estrutura que o
  * Chromium/Safari aplica, do mesmo modo que as cercas de layout do repo.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -29,6 +35,7 @@ const VOCABULARIO = ["obra", "vip"];
 
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (texto: string) => texto }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  useModulosLigados: () => [],
   useAuth: () => ({ activeOrg: { role: "agent" } }),
 }));
 vi.mock("@/hooks/inbox/useConversationTags", () => ({
@@ -56,6 +63,22 @@ function fonte(caminho: string): string {
   return readFileSync(caminho, "utf8");
 }
 
+/** Código de produção do Inbox, recursivo, sem os arquivos de teste. */
+function arquivosDeCodigoDoInbox(dir = "components/inbox"): string[] {
+  const saida: string[] = [];
+  for (const nome of readdirSync(dir)) {
+    const caminho = join(dir, nome);
+    if (statSync(caminho).isDirectory()) {
+      saida.push(...arquivosDeCodigoDoInbox(caminho));
+      continue;
+    }
+    if (!/\.(ts|tsx)$/.test(nome)) continue;
+    if (/\.(test|spec)\.(ts|tsx)$/.test(nome)) continue;
+    saida.push(caminho);
+  }
+  return saida;
+}
+
 function classes(el: Element): string[] {
   return (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
 }
@@ -63,8 +86,8 @@ function classes(el: Element): string[] {
 afterEach(cleanup);
 
 describe("piso de 12px nos textos da Ficha do contato e das etiquetas (#6270)", () => {
-  // ArvisX: o caso do piso de 12px na Ficha saiu. O Inbox segue o visual Órbita
-  // aprovado, que usa rótulos mono de 10-11px de propósito.
+  // ArvisX: os dois casos do piso de 12px (Ficha e a pasta inteira do Inbox) saíram.
+  // O Inbox segue o visual Órbita aprovado, que usa rótulos mono de 10-11px de propósito.
 
   it("as etiquetas da conversa renderizam em text-xs (12px)", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -108,10 +131,11 @@ describe("o botão Nova conversa e a folga no fim da lista (#6270, #5583)", () =
     );
   });
 
-  // ArvisX: o botão do celular é o BotaoFlutuante do visual Órbita.
-  it("o botão do celular é o flutuante do visual Órbita", () => {
+  // ArvisX: o botão do celular é o BotaoFlutuante do visual Órbita; o do computador
+  // é o ícone da linha da busca (#6667), escondido no celular.
+  it("o botão do celular é o flutuante e o do computador fica só no computador", () => {
     const painel = fonte("components/inbox/PainelIniciarConversa.tsx");
     expect(painel).toContain("BotaoFlutuante");
-    expect(painel).toContain('data-testid="nova-conversa-no-celular"');
+    expect(painel).toContain('data-testid="iniciar-conversa-no-computador"');
   });
 });

@@ -57,6 +57,8 @@ interface Props {
    * o rótulo embaixo. Só vale com `comoItemDeMenu`.
    */
   ladrilho?: { classe: string; classeDoIcone: string };
+  /** O instante da tela (#6512); ausente = relógio local (teste isolado). */
+  agora?: Date;
 }
 
 /**
@@ -116,6 +118,7 @@ export function VideoCallButton({
   comoIcone = false,
   className,
   ladrilho,
+  agora,
 }: Props) {
   const t = useT();
   const servidor = useMemo(() => servidorDeVideo(), []);
@@ -129,7 +132,7 @@ export function VideoCallButton({
   //
   // Só com o diálogo ABERTO: o ícone agora fica à vista no cabeçalho, e a conta
   // não tem o que decidir enquanto ninguém pediu uma sala.
-  const janela = aberto ? estadoDaJanela(provider, lastInboundAt, new Date()) : null;
+  const janela = aberto ? estadoDaJanela(provider, lastInboundAt, agora ?? new Date()) : null;
   const janelaFechada = janela?.tipo === "fechada";
   // O MESMO texto do composer, inclusive o da rede sem modelo aprovado.
   const motivoJanela = janela ? motivoDaJanelaFechada(janela, provider, t) : null;

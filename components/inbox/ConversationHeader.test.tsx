@@ -579,3 +579,8 @@ describe("ConversationHeader — por qual número a resposta sai (Spec 31, B2)",
     expect(screen.getByTestId("resposta-sai-por")).toHaveTextContent("A resposta sai por:");
   });
 });
+
+
+// ArvisX: o bloco "celular deitado" do upstream saiu. No cabeçalho Órbita as ações
+// (Transferir, Fechar, busca) já moram no menu "⋯" em qualquer altura de tela.
+

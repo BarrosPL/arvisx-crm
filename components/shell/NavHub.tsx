@@ -3,6 +3,7 @@ import { SecaoRecolhivelNoCelular } from "@/components/area/SecaoRecolhivelNoCel
 import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
 import type { InterfaceSettings } from "@/lib/navigation/interface";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { AvisoSemOrganizacao } from "@/components/shell/AvisoSemOrganizacao";
@@ -77,6 +78,12 @@ interface NavHubProps {
    * no menu "Funis"). Ausente, o rótulo do catálogo.
    */
   rotulos?: Partial<Record<string, string>>;
+  /**
+   * Um cartão que NÃO vem do catálogo, posto no fim de uma seção — para a porta
+   * cuja régua de quem vê não é papel na organização. Quem passa já decidiu
+   * que esta pessoa vê.
+   */
+  cartaoExtra?: { section: string; node: ReactNode };
 }
 
 /**
@@ -135,10 +142,16 @@ export function NavHub({
   estilo = "cartao",
   resumos,
   rotulos,
+  cartaoExtra,
 }: NavHubProps) {
-  const secoes =
+  const doCatalogo =
     secoesProntas ??
     hubSections(group, isPlatformAdmin, role, interfaceSettings, modulosLigados, capacidadesLigadas);
+  // O dono sem organização ativa não tem seção nenhuma do catálogo: a do cartão extra nasce só com ele.
+  const secoes =
+    cartaoExtra && !doCatalogo.some((s) => s.section === cartaoExtra.section)
+      ? [...doCatalogo, { section: cartaoExtra.section, items: [] }]
+      : doCatalogo;
 
   return (
     <div className="flex h-full flex-col gap-6">
@@ -154,6 +167,7 @@ export function NavHub({
       {role === null && (
         <AvisoSemOrganizacao
           idioma={locale}
+          podeEscolherOrg={isPlatformAdmin}
           className="flex flex-col items-start gap-3 text-sm text-muted-foreground"
         />
       )}
@@ -215,7 +229,10 @@ export function NavHub({
               >
                 {traduzir(section, locale)}
               </h2>
-              <div className={cn("grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3", LISTA_NO_CELULAR)}>{cartoes}</div>
+              <div className={cn("grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3", LISTA_NO_CELULAR)}>
+                {cartoes}
+                {section === cartaoExtra?.section && cartaoExtra.node}
+              </div>
             </section>
           );
         }
@@ -229,7 +246,10 @@ export function NavHub({
             className="space-y-4 rounded-lg border border-border bg-surface p-5 max-lg:space-y-3 max-lg:rounded-2xl max-lg:p-4"
             classeDoTitulo="text-base font-semibold text-text"
           >
-            <div className={cn("grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4", LISTA_NO_CELULAR)}>{cartoes}</div>
+            <div className={cn("grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4", LISTA_NO_CELULAR)}>
+              {cartoes}
+              {section === cartaoExtra?.section && cartaoExtra.node}
+            </div>
           </SecaoRecolhivelNoCelular>
         );
       })}

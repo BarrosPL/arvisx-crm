@@ -59,6 +59,7 @@ import {
   diasParaReabrirPerdido,
 } from "@/lib/leads/janela-do-perdido";
 import { modoDeReabertura } from "@/lib/leads/reabertura";
+import { devolverConversaNaRetomada } from "@/lib/leads/cliente-que-volta";
 import {
   categoriasEditaveisDoFunil,
   categoriasQueSobrevivemAoTexto,
@@ -1275,6 +1276,10 @@ function PipelineEditor({
   const [retomaComoNovo, setRetomaComoNovo] = useState(
     modoDeReabertura(pipeline.settings) === "novo_negocio",
   );
+  // A16: ao retomar um negócio, a conversa calada volta ao automático. Desligada por padrão.
+  const [devolveNaRetomada, setDevolveNaRetomada] = useState(
+    devolverConversaNaRetomada(pipeline.settings),
+  );
   /**
    * REABRIR O NEGÓCIO PERDIDO RECENTE (#4076) — opção POR FUNIL, desligada por
    * padrão. O número relido é o que está gravado (`null` = desligado) e é ele
@@ -1502,6 +1507,11 @@ function PipelineEditor({
       won_reason_required: wonRequired,
       comanda_no_ganho: comandaNoGanho,
       reabertura: retomaComoNovo ? "novo_negocio" : "mesmo_registro",
+      // A16: o bloco só vai quando há o que dizer (um funil que nunca ligou continua idêntico),
+      // mas quem JÁ tinha ligado e desmarca manda `false`, senão a escolha antiga seguiria valendo.
+      ...(devolveNaRetomada || devolverConversaNaRetomada(pipeline.settings)
+        ? { retomada: { devolver_conversa: devolveNaRetomada } }
+        : {}),
       // A ENTRADA DAS CONVERSAS DO INBOX (#3011) vai no MESMO patch, pela
       // MESMA porta de escrita do settings — a gravação no banco já existe
       // (`updatePipelineConfig`), e a tela só passa a mandar a chave.
@@ -1877,6 +1887,23 @@ function PipelineEditor({
             checked={retomaComoNovo}
             onCheckedChange={setRetomaComoNovo}
             aria-label={t("Lead encerrado que volta abre um lead novo")}
+          />
+        </ChaveEmLinha>
+      </div>
+      <div className="grid content-start">
+        {/* Ligado, quando um negócio é retomado como novo e a conversa do
+            contato está calada sem ninguém no comando, ela volta ao automático
+            e o agente da etapa assume (upstream 1.171). */}
+        <ChaveEmLinha
+          rotulo={t("Cliente que volta: devolver a conversa à IA e passar ao agente da etapa")}
+          dica={t(
+            "Ligado, quando um negócio é retomado (Retomar como novo negócio) e a conversa do contato está calada sem ninguém no comando, inclusive a que a IA passou para a equipe, ela volta ao automático e o agente da etapa assume. Contato marcado como sempre atendimento humano, ou que recusou o atendimento automatizado, nunca é devolvido. Desligado, a conversa segue como está até alguém devolver.",
+          )}
+        >
+          <Switch
+            checked={devolveNaRetomada}
+            onCheckedChange={setDevolveNaRetomada}
+            aria-label={t("Cliente que volta: devolver a conversa à IA e passar ao agente da etapa")}
           />
         </ChaveEmLinha>
       </div>

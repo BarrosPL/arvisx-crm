@@ -66,7 +66,7 @@ export function AnuncioDoContato({
             </dl>
           )}
           {quando(origem.capturado_em) && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {t("Clicou em {data}").replace("{data}", quando(origem.capturado_em)!)}
             </p>
           )}
@@ -81,7 +81,7 @@ export function AnuncioDoContato({
           )}
           <AnuncioCard anuncio={recente} />
           {quando(recente.recebido_em) && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {t("Clicou em {data}").replace("{data}", quando(recente.recebido_em)!)}
             </p>
           )}

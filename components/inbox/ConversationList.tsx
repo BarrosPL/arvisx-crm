@@ -6,6 +6,7 @@ import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import type { InfiniteData, UseInfiniteQueryResult } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useDepoisDeMontar } from "@/hooks/ui/useDepoisDeMontar";
 import { Check } from "@/lib/ui/icons";
 import { useChannelSessions } from "@/hooks/channels/useChannelSessions";
 import { useConversasComMencao } from "@/hooks/inbox/useConversasComMencao";
@@ -54,6 +55,13 @@ interface Props {
   contatosDaBusca?: Pick<UseInfiniteQueryResult<InfiniteData<ListResponse>, Error>,
     "data" | "fetchNextPage" | "hasNextPage" | "isFetchingNextPage" | "isPending">;
   filters: ConversationsFilters;
+  /**
+   * O instante da tela (#6512). Vem do layout, que começa no relógio do
+   * servidor e só depois de hidratar passa ao do navegador — assim
+   * "Aguardando há…" e a hora do canto não divergem do HTML. Ausente = linha
+   * isolada em teste, cai no relógio local.
+   */
+  agora?: Date;
   selectedId: string | null;
   onSelect: (id: string) => void;
   /** Desliga os filtros auxiliares. Sem ele, o vazio por filtro nao oferece o botao. */
@@ -109,6 +117,7 @@ export function ConversationList({
   listQuery: q,
   contatosDaBusca,
   filters,
+  agora,
   selectedId,
   onSelect,
   onVisibleChange,
@@ -127,6 +136,13 @@ export function ConversationList({
 }: Props) {
   const t = useT();
   const localeDaData = useLocaleDeData();
+  // #6512: a resposta da lista pode chegar DURANTE a hidratação (instalação
+  // nova responde vazio quase imediatamente). O render do cliente então não
+  // pode escolher entre esqueleto e lista/vazio lendo o cache: o HTML do
+  // servidor saiu com esqueleto, e essa diferença de NÓ vira React #418. Até
+  // montar, a lista mostra o mesmo esqueleto do servidor; depois monta e a
+  // resposta aparece — o mesmo remédio do #3736 (`useDepoisDeMontar`).
+  const montado = useDepoisDeMontar();
   /**
    * As conversas com menção pendente (#2372).
    *
@@ -263,7 +279,7 @@ export function ConversationList({
   // caía no vazio por AUSÊNCIA e a tela dizia "Sem conversas por aqui" — caixa
   // vazia em vez de "está vindo". `isPending` continua falso no refetch (há
   // dado), então a regra do #2366 segue de pé: sem dado é primeira carga.
-  if ((q.isPending || contatosDaBusca?.isPending) && items.length === 0) {
+  if (!montado || ((q.isPending || contatosDaBusca?.isPending) && items.length === 0)) {
     return (
       <div className="space-y-3 p-3">
         {[1, 2, 3, 4, 5].map((i) => (
@@ -333,6 +349,7 @@ export function ConversationList({
     return (
       <ConversationListItem
         conversation={c}
+        agora={agora}
         ocultarPrevia={!podeAgir}
         isSelected={c.id === selectedId}
         onSelect={abrirConversa}
@@ -470,7 +487,7 @@ export function ConversationList({
               title={t("Selecionar todas")}
               data-testid="selecionar-todas-visiveis"
               onClick={onSelecionarTodosVisiveis}
-              className="flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-muted-foreground bg-background transition-colors hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+              className="ds-alvo-44-na-selecao flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-muted-foreground bg-background transition-colors hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
             >
               {selecionados && items.every((c) => selecionados.has(c.id)) && (
                 <Check size={12} weight="bold" aria-hidden />

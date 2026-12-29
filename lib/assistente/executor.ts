@@ -173,6 +173,16 @@ export async function executarLeitura(
   }
 }
 
+/**
+ * O nível do CARTÃO: o da capacidade, ou `escrever` quando uma capacidade
+ * `sensivel` pede cartão simples neste momento (`RascunhoDoCartao.nivel`,
+ * decisão D3). Capacidade com alcance no cliente final nunca fica mais leve.
+ */
+export function nivelDoCartao(cap: Capacidade, rascunho: RascunhoDoCartao): "escrever" | "sensivel" {
+  if (cap.nivel === "sensivel" && rascunho.nivel === "escrever" && cap.alcanceNoClienteFinal === undefined) return "escrever";
+  return cap.nivel === "sensivel" ? "sensivel" : "escrever";
+}
+
 export type ResultadoDaProposta =
   | { ok: true; acaoId: string; resumo: string; itens: RascunhoDoCartao["itens"]; nivel: "escrever" | "sensivel"; expiraEm: string }
   | { ok: false; motivo: MotivoDeRecusa; detalhe?: string };
@@ -204,6 +214,7 @@ export async function proporEscrita(
   } catch {
     return recusar("falha_ao_executar");
   }
+  const nivel = nivelDoCartao(c.cap, rascunho);
   const quantidade = Math.max(1, rascunho.itens.length);
   if (quantidade > deps.limiteDeLote) {
     return recusar("lote_acima_do_limite", `${quantidade} > ${deps.limiteDeLote}`);
@@ -213,7 +224,7 @@ export async function proporEscrita(
     {
       conversaId,
       capacidade: c.cap.nome,
-      nivel: c.cap.nivel,
+      nivel,
       entrada: c.entrada as Record<string, unknown>,
       resumo: rascunho.resumo,
       itens: rascunho.itens,
@@ -228,7 +239,7 @@ export async function proporEscrita(
     acaoId,
     resumo: rascunho.resumo,
     itens: rascunho.itens,
-    nivel: c.cap.nivel,
+    nivel,
     expiraEm: expiraEm.toISOString(),
   };
 }
