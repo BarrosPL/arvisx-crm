@@ -70,7 +70,7 @@ describe("totaisDaSelecao", () => {
   });
 });
 
-describe("fornecedor no lançamento (9903)", () => {
+describe("fornecedor no lançamento (9904)", () => {
   const base = { account_id: CONTA, amount_cents: 100, description: "Aluguel", entry_date: "2026-12-30" };
 
   it("aceita fornecedor na saída e recusa na entrada", () => {

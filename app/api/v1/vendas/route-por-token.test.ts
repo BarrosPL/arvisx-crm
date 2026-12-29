@@ -79,9 +79,14 @@ function banco(tabelas: Record<string, Linha[]>) {
   const leituras: Array<{ tabela: string; filtros: Array<[string, unknown]> }> = [];
   function from(tabela: string) {
     const filtros: Array<[string, unknown]> = [];
+    const listas: Array<[string, unknown[]]> = [];
     leituras.push({ tabela, filtros });
     let inserida: Linha | null = null;
-    const casa = () => (tabelas[tabela] ?? []).filter((l) => filtros.every(([c, v]) => l[c] === v));
+    const casa = () =>
+      (tabelas[tabela] ?? []).filter(
+        (l) =>
+          filtros.every(([c, v]) => l[c] === v) && listas.every(([c, vs]) => vs.includes(l[c])),
+      );
     const q: Record<string, unknown> = {
       select: () => q,
       eq(c: string, v: unknown) {
@@ -90,6 +95,16 @@ function banco(tabelas: Record<string, Linha[]>) {
       },
       order: () => q,
       limit: () => q,
+      // `.in` da régua do contato pessoal (`semLinhasPessoais`).
+      in(c: string, vs: unknown[]) {
+        listas.push([c, vs]);
+        return q;
+      },
+      // A lista lê paginada (`lerPaginado`): devolve a página inteira e a contagem.
+      range: async (de: number, ate: number) => {
+        const todas = casa();
+        return { data: todas.slice(de, ate + 1), error: null, count: todas.length };
+      },
       insert(linha: Linha) {
         inserida = { id: "venda-nova", created_at: "2026-12-29T00:00:00Z", ...linha };
         inserts.push({ tabela, linha });
@@ -106,6 +121,9 @@ function banco(tabelas: Record<string, Linha[]>) {
   return { cliente: { from: vi.fn(from) }, inserts, leituras };
 }
 
+/** O negócio e o contato da venda são pessoais? (régua do contato pessoal) */
+const estado = { leadPessoal: false };
+
 const VENDAS = [
   { id: "v-org", organization_id: ORG, lead_id: LEAD, valor_cents: 100 },
   { id: "v-outra", organization_id: OUTRA_ORG, lead_id: LEAD, valor_cents: 999 },
@@ -118,11 +136,17 @@ function montar() {
       { id: OUTRA_ORG, currency: "brl" },
     ],
     crm_leads: [
-      { id: LEAD, organization_id: ORG, contact_id: CONTATO, currency: null },
+      {
+        id: LEAD,
+        organization_id: ORG,
+        contact_id: CONTATO,
+        currency: null,
+        contato_pessoal: estado.leadPessoal,
+      },
       { id: LEAD_DE_FORA, organization_id: OUTRA_ORG, contact_id: CONTATO_DE_FORA, currency: null },
     ],
     contacts: [
-      { id: CONTATO, organization_id: ORG },
+      { id: CONTATO, organization_id: ORG, is_personal: estado.leadPessoal },
       { id: CONTATO_DE_FORA, organization_id: OUTRA_ORG },
     ],
     vendas_registradas: VENDAS,
@@ -153,6 +177,7 @@ function postar(corpo: unknown, headers: Record<string, string> = BEARER) {
 }
 
 beforeEach(() => {
+  estado.leadPessoal = false;
   vi.clearAllMocks();
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true, count: 1, limit: 30, window_sec: 60 } as never);
 });
@@ -324,6 +349,19 @@ describe("GET /api/v1/vendas — token de integração", () => {
     expect(corpo.data.map((v) => v.id)).toEqual(["v-org"]);
     const leitura = admin.leituras.find((l) => l.tabela === "vendas_registradas");
     expect(leitura?.filtros).toContainEqual(["organization_id", ORG]);
+  });
+
+  it("venda de contato pessoal não sai para o token (token não é pessoa)", async () => {
+    tokenDe({ scopes: ["mcp:read"] });
+    estado.leadPessoal = true;
+    montar();
+
+    const res = await GET(
+      new NextRequest(`http://localhost/api/v1/vendas?lead_id=${LEAD}`, { headers: BEARER }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { data: unknown[] }).data).toEqual([]);
   });
 
   it("token sem mcp:read: 403", async () => {

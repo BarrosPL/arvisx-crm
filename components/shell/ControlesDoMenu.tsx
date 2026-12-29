@@ -5,6 +5,7 @@ import { SearchTrigger } from "./SearchTrigger";
 import { TenantSwitcher } from "./TenantSwitcher";
 import { UserMenu } from "./UserMenu";
 import { BotaoDoPainelDoModulo } from "@/components/modulo/PainelDoModulo";
+import { RecadosNoCabecalho } from "@/components/recados/RecadosNoCabecalho";
 import { cn } from "@/lib/utils";
 
 /**
@@ -19,14 +20,22 @@ import { cn } from "@/lib/utils";
  * UMA vez: os mesmos `data-testid`, um atalho Ctrl K, uma consulta do sino.
  * Enquanto a largura não é conhecida (servidor e hidratação), estes blocos
  * desenham só o espaço reservado — a mesma altura, sem nada clicável.
+ *
+ * `recados`: o ícone de recados de quem mantém o sistema, só para o dono da
+ * instalação (`recadosNoCabecalho`, decidido no servidor e repassado pela
+ * casca). No computador o cabeçalho do celular (`TopBar`) some, e o ícone
+ * mora aqui, ao lado do sino; o `TopBar` deixa de montá-lo na tela larga, para
+ * o ícone e a gaveta existirem uma vez só.
  */
 export function ControlesDoAltoDoMenu({
   collapsed,
   reservado = false,
   botaoDeRecolher,
+  recados = false,
 }: {
   collapsed: boolean;
   reservado?: boolean;
+  recados?: boolean;
   /** O botão de recolher do menu: no protótipo ele fecha a linha da busca. */
   botaoDeRecolher?: React.ReactNode;
 }) {
@@ -39,6 +48,7 @@ export function ControlesDoAltoDoMenu({
         <TenantSwitcher lugar="trilho" />
         <SearchTrigger lugar="trilho" />
         <AlertsBell />
+        {recados ? <RecadosNoCabecalho /> : null}
         <BotaoDoPainelDoModulo />
       </div>
     );
@@ -49,6 +59,7 @@ export function ControlesDoAltoDoMenu({
       <div className="mb-1 flex items-center gap-1.5">
         <SearchTrigger lugar="menu" />
         <AlertsBell lugar="menu" />
+        {recados ? <RecadosNoCabecalho /> : null}
         <BotaoDoPainelDoModulo />
         {botaoDeRecolher}
       </div>

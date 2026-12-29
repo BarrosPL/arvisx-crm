@@ -331,7 +331,7 @@ describe("financeiro_resumo", () => {
     ]);
   });
 
-  it("traz o saldo de cada conta ativa, pela mesma leitura da Visão geral (9903)", async () => {
+  it("traz o saldo de cada conta ativa, pela mesma leitura da Visão geral (9904)", async () => {
     const r = (await financeiroResumo.handler({ de: "2026-12-01", ate: "2026-12-24" }, ctx())) as {
       saldo_das_contas: Array<{ name: string; currency: string; saldo_cents: number }>;
     };

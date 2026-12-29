@@ -1,6 +1,12 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 
-import { expect as expectBase, test, type Page, type TestInfo } from "./helpers/test";
+import {
+  esperarARevelacao,
+  expect as expectBase,
+  test,
+  type Page,
+  type TestInfo,
+} from "./helpers/test";
 
 import {
   criarAtoresDasExtensoes,
@@ -158,6 +164,7 @@ test("recupera preparação em HTTP real e mantém tema, idioma e fallback legí
     await capturar(page, testInfo, "recuperacao-dark.png");
 
     await trocarIdiomaPelaTela(page, "es");
+    await esperarARevelacao(page);
     await expect(page.getByRole("heading", { name: "Extensiones", exact: true })).toBeVisible();
     await page.getByRole("tab", { name: "Catálogo", exact: true }).click();
     await expect(page.getByText("Texto disponible en portugués.").first()).toBeVisible();
@@ -167,6 +174,7 @@ test("recupera preparação em HTTP real e mantém tema, idioma e fallback legí
     await capturar(page, testInfo, "recuperacao-es-fallback.png");
 
     await trocarIdiomaPelaTela(page, "pt-BR");
+    await esperarARevelacao(page);
     await expect(page.getByRole("heading", { name: "Extensões", exact: true })).toBeVisible();
     await page.getByRole("tab", { name: "Catálogo", exact: true }).click();
   });

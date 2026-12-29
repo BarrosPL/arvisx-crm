@@ -93,7 +93,7 @@ export const criarLancamentoSchema = z
   /** O negócio. Conferido contra a organização; sem `contact_id`, o banco herda o contato do negócio. */
   crm_lead_id: z.string().uuid().nullish(),
   /**
-   * O fornecedor (migration 9903): do cadastro próprio do Financeiro, só em
+   * O fornecedor (migration 9904): do cadastro próprio do Financeiro, só em
    * SAÍDA. Conferido contra a organização antes de gravar (422 se não for dela).
    */
   supplier_id: z.string().uuid().nullish(),
@@ -189,7 +189,7 @@ export const filtroDeLancamentosSchema = z.object({
   direction: opcional(z.enum(["in", "out"], { message: "Direção inválida: use in ou out." })),
   /** Só os lançamentos desta conta. */
   account_id: opcional(z.string().uuid("Conta inválida.")),
-  /** Só os lançamentos deste fornecedor (migration 9903). */
+  /** Só os lançamentos deste fornecedor (migration 9904). */
   supplier_id: opcional(z.string().uuid("Fornecedor inválido.")),
 });
 export type FiltroDeLancamentos = z.infer<typeof filtroDeLancamentosSchema>;
@@ -445,7 +445,7 @@ export async function criarLancamento(
   if (dados.crm_lead_id && !(await daOrganizacao(supabase, "crm_leads", dados.crm_lead_id, orgId))) {
     return recusa(422, "validation_failed", "Negócio não encontrado nesta organização.");
   }
-  // O fornecedor (migration 9903): do cadastro desta organização. O trigger
+  // O fornecedor (migration 9904): do cadastro desta organização. O trigger
   // `fn_lancamento_fornecedor_da_organizacao` recusa igual no banco.
   if (dados.supplier_id && !(await daOrganizacao(supabase, "financial_suppliers", dados.supplier_id, orgId))) {
     return recusa(422, "validation_failed", "Fornecedor não encontrado nesta organização.");

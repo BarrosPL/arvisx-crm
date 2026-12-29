@@ -269,7 +269,7 @@ export const financeiroResumo: McpToolDefinition<typeof resumoInputShape> = {
             .sort(([a], [b]) => (a === moedaDaOrg ? -1 : b === moedaDaOrg ? 1 : a.localeCompare(b)))
             .map(([moeda, t]) => totaisDaMoeda(moeda, t));
 
-    // O saldo de cada conta (migration 9903): a MESMA leitura da Visão geral.
+    // O saldo de cada conta (migration 9904): a MESMA leitura da Visão geral.
     const saldos = await saldoDasContas(ctx.supabase, ctx.organizationId);
     if (!saldos.ok) return CONSULTA_FALHOU;
 

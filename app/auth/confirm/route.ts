@@ -323,6 +323,18 @@ async function confirmar({
   } catch (e) {
     const motivo = e instanceof Error ? e.message : String(e);
 
+    // ACESSO REVOGADO (upstream): o vínculo foi retirado; a pessoa não ganha
+    // empresa nova por este caminho.
+    if (motivo.includes("acesso_revogado")) {
+      await audit({
+        action: "auth.signup_provision_recusado",
+        actorUserId: usuario.id,
+        metadata: { motivo: "acesso_revogado" },
+        requestId,
+      });
+      return redirectTo("/login?error=acesso_revogado");
+    }
+
     // SEM E-MAIL CONFIRMADO NÃO HÁ EMPRESA. Só chega aqui a sessão que já
     // existia quando o link falhou (`sessaoPreservada`): quem passou pelo
     // `verifyOtp` acabou de ser confirmado pelo provedor. É recusa, não falha —
