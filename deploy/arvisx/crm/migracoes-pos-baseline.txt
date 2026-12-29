@@ -393,3 +393,4 @@
 20261221093000_9785_banco_externo_oracle.sql
 20261221115200_9787_pausa_antes_da_primeira_resposta.sql
 20261221120000_9786_agenda_aviso_por_conexao.sql
+20261227200000_9902_ficha_do_negocio_vira_perfil.sql
