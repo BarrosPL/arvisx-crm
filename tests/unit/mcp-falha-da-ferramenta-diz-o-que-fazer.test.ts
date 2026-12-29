@@ -203,6 +203,85 @@ const MENSAGENS_ESCRITAS_PARA_QUEM_CHAMOU: ReadonlyArray<{ arquivo: string; codi
     codigo: "mensagem: r.message,",
     motivo: "`crm_enroll_followup_flow`: recusa de negócio de `enrollFollowupFlow` (status abaixo de 500).",
   },
+  // ─── Ferramentas do ArvisX (fork): recusas de regra escritas por nós. ───
+  {
+    arquivo: "lib/mcp/tools/atualizar-contato.ts",
+    codigo: "return recusa(err.code, err.message);",
+    motivo:
+      "`crm_update_contact`: recusa de regra de `patchContactHandler` (status abaixo de 500; o de 500 ou maior vai por `falhaInterna` na linha de cima).",
+  },
+  {
+    arquivo: "lib/mcp/tools/atualizar-contato.ts",
+    codigo: "return recusa(erro.code, erro.message);",
+    motivo:
+      "`crm_update_contact`: o padrão do campo personalizado recusou o valor (`erroDePadrao`, lib/leads/padrao-do-campo.ts): diz qual campo e por quê.",
+  },
+  {
+    arquivo: "lib/mcp/tools/comentarios.ts",
+    codigo: "mensagem: erro.message,",
+    motivo:
+      "`comRecusa` dos comentários: recusa de negócio (`ApiError` que não é `internal_error`), escrita nas regras dos comentários; `internal_error` sobe.",
+  },
+  {
+    arquivo: "lib/mcp/tools/criar-contato.ts",
+    codigo: "`${e.message} Nada foi criado; use crm_update_contact no contato que já existe.`,",
+    motivo:
+      "`crm_create_contact`, 409 `contact_exists`: a frase do handler diz qual contato já existe.",
+  },
+  {
+    arquivo: "lib/mcp/tools/criar-contato.ts",
+    codigo:
+      'return recusa("dados_invalidos", e.message || "algum campo não vale e nada foi criado.", {',
+    motivo: "`crm_create_contact`, 422: validação do handler, diz o campo a corrigir.",
+  },
+  {
+    arquivo: "lib/mcp/tools/financeiro.ts",
+    codigo:
+      'if (d.status === 422) return recusa("dados_invalidos", `${d.message} Nada foi gravado.`);',
+    motivo:
+      "`recusaDoDesfecho`, 422: validação escrita em lib/financeiro (o 5xx cai na frase fixa de baixo).",
+  },
+  {
+    arquivo: "lib/mcp/tools/financeiro.ts",
+    codigo: 'if (d.status === 409) return recusa("conflito", `${d.message} Nada foi alterado.`);',
+    motivo: "`recusaDoDesfecho`, 409: conflito de regra escrito em lib/financeiro.",
+  },
+  {
+    arquivo: "lib/mcp/tools/financeiro.ts",
+    codigo: 'return i ? `${i.path.join(".") || "pedido"}: ${i.message}` : "pedido inválido";',
+    motivo: "`primeiroErro`: validação do pedido (zod), diz o campo a corrigir.",
+  },
+  {
+    arquivo: "lib/mcp/tools/financeiro.ts",
+    codigo:
+      'return recusa("ja_pago", `${r.message} Nada foi alterado.`, { entry_id: input.entry_id });',
+    motivo:
+      "baixa: lançamento já pago, frase de regra de `darBaixa` (lib/financeiro/lancamentos.ts).",
+  },
+  {
+    arquivo: "lib/mcp/tools/financeiro.ts",
+    codigo: "return recusa(MOTIVO_DO_ESTORNO[r.motivo], `${r.message} Nada foi feito.`, {",
+    motivo:
+      "estorno: recusa de regra de `estornarLancamento` (só com `motivo` de regra; sem motivo cai na frase fixa).",
+  },
+  {
+    arquivo: "lib/mcp/tools/financeiro.ts",
+    codigo:
+      "return recusa(MOTIVO_DO_PENDENTE[r.motivo], `${r.message} Nada foi alterado.`, { entry_id: input.entry_id });",
+    motivo: "edição de pendente: recusa de regra de `editarPendente` (só com `motivo` de regra).",
+  },
+  {
+    arquivo: "lib/mcp/tools/financeiro.ts",
+    codigo:
+      "return recusa(MOTIVO_DO_PENDENTE[r.motivo], `${r.message} Nada foi feito.`, { entry_id: input.entry_id });",
+    motivo: "cancelamento: recusa de regra de `cancelarLancamento` (só com `motivo` de regra).",
+  },
+  {
+    arquivo: "lib/mcp/tools/proxima-acao.ts",
+    codigo: 'return recusa("proxima_acao_invalida", escrita.error.message);',
+    motivo:
+      "`applyLeadStateUpdate` devolve frase de ensino (`teachInvalidPayload`): diz o que corrigir na próxima ação.",
+  },
 ];
 
 const chave = (arquivo: string, codigo: string) => `${arquivo} :: ${codigo}`;

@@ -240,7 +240,10 @@ describe.each(CAPTURAS)("$ferramenta", ({ ferramenta, chave, tabela, antes, cham
 
     const resposta = await chamar();
 
-    expect(resposta).toEqual({ [chave]: false, motivo: "internal_error", mensagem });
+    // ArvisX: na agenda o 5xx leva a marca `falha_tecnica`, que o traço do turno
+    // lê para registrar `falhou` em vez de `recusado` (MARCA_DE_FALHA_TECNICA).
+    const marca = mensagem === DA_AGENDA ? { falha_tecnica: true } : {};
+    expect(resposta).toEqual({ [chave]: false, ...marca, motivo: "internal_error", mensagem });
     expect(JSON.stringify(resposta)).not.toContain(DETALHE);
     expect(linhasDaFalha()).toEqual([
       { onde: ferramenta, organization_id: ORG, request_id: REQUEST_ID, error: noLog, code: "internal_error" },
@@ -263,7 +266,7 @@ describe("`FalhaExplicada` nas escritas de agenda", () => {
     banco.respostas[tabela] = [...antes];
     troca.estado.erro = new FalhaExplicada(500, "internal_error", undefined, REQUEST_ID, FRASE);
 
-    expect(await chamar()).toEqual({ [chave]: false, motivo: "internal_error", mensagem: FRASE });
+    expect(await chamar()).toEqual({ [chave]: false, falha_tecnica: true, motivo: "internal_error", mensagem: FRASE });
     expect(linhasDaFalha()).toEqual([]);
   });
 });
