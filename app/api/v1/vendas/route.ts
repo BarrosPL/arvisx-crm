@@ -39,7 +39,7 @@ import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { traduzir } from "@/lib/i18n/dicionario";
-import type { Idioma } from "@/lib/i18n/idiomas";
+import { IDIOMA_PADRAO, type Idioma } from "@/lib/i18n/idiomas";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { extractBearer } from "@/lib/mcp/auth";
 import { MOEDA_PADRAO } from "@/lib/money";
@@ -124,7 +124,7 @@ interface Origem {
   quemRegistra: string | null;
   /** `actor_api_token_id` do audit; nulo na sessão. */
   apiTokenId: string | null;
-  idioma?: Idioma;
+  idioma: Idioma;
   /** Lê o negócio: sessão (RLS) ou admin (token). */
   leitorDoNegocio: () => Promise<SupabaseClient>;
   /** Onde mora o recibo de idempotência. */
@@ -153,7 +153,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       moedaDaOrganizacao: (org as { currency: string | null } | null)?.currency ?? null,
       quemRegistra: authz.actor.type === "user" ? authz.actor.id : null,
       apiTokenId: authz.apiTokenId ?? null,
-      idioma: authz.idioma,
+      idioma: authz.idioma ?? IDIOMA_PADRAO,
       leitorDoNegocio: async () => admin,
       dbDoRecibo: async () => admin,
     });
@@ -163,7 +163,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   if (!authz.ok) return authz.response;
   return registrar(req, requestId, {
     orgId: authz.org.orgId,
-    moedaDaOrganizacao: authz.org.currency,
+    moedaDaOrganizacao: authz.org.currency ?? null,
     quemRegistra: authz.user.id,
     apiTokenId: null,
     idioma: authz.user.idioma,
