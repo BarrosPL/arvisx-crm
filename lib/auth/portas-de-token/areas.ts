@@ -161,6 +161,7 @@ const SEM_AREA: readonly EntradaSemArea[] = [
   e("message-template-groups"),
   e("channel-schedules"),
   e("messages/[id]/media"),
+  e("vendas"), // vendas registradas (29/12): token de integração sim; módulo só quando uma área for decidida
 ];
 
 /**
