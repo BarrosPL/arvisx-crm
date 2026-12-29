@@ -33,6 +33,8 @@ vi.mock("@/lib/ai/dispatcher/rate-limit", () => ({
   checkRateLimit: vi.fn(async () => ({ allowed: true })),
 }));
 vi.mock("@/lib/cobranca/trava-do-plano", () => ({ recusaForaDoPlano: vi.fn(async () => null) }));
+// A guarda por endereço (`lib/api/recurso-pessoal.ts`) tem os testes dela; aqui a linha não é pessoal.
+vi.mock("@/lib/api/recurso-pessoal", () => ({ recusaDeRecursoPessoal: vi.fn(async () => null) }));
 vi.mock("@/lib/legal/perfil-do-pais", async () => {
   const actual = await vi.importActual<typeof import("@/lib/legal/perfil-do-pais")>(
     "@/lib/legal/perfil-do-pais",

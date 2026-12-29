@@ -39,6 +39,13 @@ vi.mock("@/lib/ai/dispatcher/rate-limit", () => ({
   checkRateLimit: vi.fn(async () => ({ allowed: true })),
 }));
 vi.mock("@/lib/cobranca/trava-do-plano", () => ({ recusaForaDoPlano: vi.fn(async () => null) }));
+// A guarda por endereço (`lib/api/recurso-pessoal.ts`) tem os testes dela; aqui a linha não é pessoal.
+vi.mock("@/lib/api/recurso-pessoal", () => ({ recusaDeRecursoPessoal: vi.fn(async () => null) }));
+// O contato do DELETE não é pessoal (a regra do contato pessoal tem os testes dela em `lib/inbox/`).
+vi.mock("@/lib/inbox/contato-e-pessoal", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/inbox/contato-e-pessoal")>()),
+  pessoaisEntre: vi.fn(async () => new Set<string>()),
+}));
 vi.mock("@/lib/mcp/auth", async () => {
   const actual = await vi.importActual<typeof import("@/lib/mcp/auth")>("@/lib/mcp/auth");
   return { ...actual, validateBearerToken: vi.fn() };
