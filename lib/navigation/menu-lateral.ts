@@ -17,6 +17,8 @@ import type { Role } from "@/lib/auth/types";
 import type { ModuloOpcional } from "@/lib/instalacao/modulos";
 import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
 
+import { TELAS_DO_FINANCEIRO } from "@/lib/financeiro/telas-do-financeiro";
+
 import { NAV_CATALOG, NAV_GROUPS, type NavGroup, type NavGroupId } from "./catalogo";
 import { destinosDaInterface, type InterfaceSettings } from "./interface";
 import {
@@ -96,6 +98,12 @@ export interface ItemDoMenu {
    */
   tambemEm?: readonly string[];
   /**
+   * Vários destinos que fazem o item aparecer (basta UM visível). O `href`
+   * passa a ser o da primeira tela que a pessoa alcança — o item "Financeiro"
+   * (decisão do Lucas em 30/12/2026) junta telas de destinos diferentes.
+   */
+  decidePorQualquer?: readonly { decidePor: string; href: string }[];
+  /**
    * Ferramenta externa configurada pela empresa (upstream #6197): o rótulo é
    * DADO da empresa (não passa por `t()`); `link` abre em nova aba com `<a>`,
    * `iframe` é a rota interna `/app/ferramenta/<slug>`.
@@ -154,6 +162,17 @@ export const MENU_LATERAL: readonly GrupoDoMenu[] = [
       { href: "/app/servicos", label: "Serviços", icone: "shop" },
       { href: "/app/imports", label: "Importações", icone: "upload" },
       { href: "/app/comandas", label: "Comandas", icone: "receipt" },
+      // UM item para o Financeiro inteiro (decisão do Lucas em 30/12/2026): as
+      // sete telas — Visão geral, A receber, A pagar, Vendas, Honorários,
+      // Relatórios e Ajustes — trocam-se DENTRO dele (abas no computador, o
+      // seletor no celular). Logo depois de Comandas, como no protótipo.
+      {
+        href: "/app/financeiro",
+        label: "Financeiro",
+        icone: "money",
+        tambemEm: ["/app/financeiro", "/app/vendas", "/app/honorarios"],
+        decidePorQualquer: TELAS_DO_FINANCEIRO,
+      },
       { href: "/app/hotelaria", label: "Hotelaria", icone: "building" },
     ],
   },
@@ -191,9 +210,6 @@ export const MENU_LATERAL: readonly GrupoDoMenu[] = [
       { href: "/app/painel", label: "Painel", icone: "chart" },
       { href: "/app/metrics", label: "Desempenho", icone: "trophy" },
       { href: "/app/activities", label: "Atividades", icone: "history" },
-      { href: "/app/faturamento", label: "Faturamento", icone: "money" },
-      { href: "/app/vendas", label: "Vendas", icone: "money" },
-      { href: "/app/honorarios", label: "Honorários", icone: "wallet" },
       { href: "/app/ads/meta", label: "Meta Ads", icone: "megaphone" },
       { href: "/app/ads/google", label: "Google Ads", icone: "google" },
       { href: "/app/ai/evolution", label: "Evolução da IA", icone: "star" },
@@ -237,7 +253,11 @@ export function menuLateral(
   );
   const grupos: GrupoDoMenu[] = [];
   for (const g of MENU_LATERAL) {
-    const items = g.items.filter((i) => {
+    const items = g.items.flatMap((i): ItemDoMenu[] => {
+      if (!i.decidePorQualquer) return [i];
+      const primeira = i.decidePorQualquer.find((d) => visivel.has(d.decidePor));
+      return primeira ? [{ ...i, href: primeira.href, decidePor: primeira.decidePor }] : [];
+    }).filter((i) => {
       if (visivel.has(i.decidePor ?? i.href)) return true;
       // O hub de um grupo (ex.: Configurações = hub de Organização) não é
       // destino do catálogo: aparece se algum destino daquele grupo aparece.

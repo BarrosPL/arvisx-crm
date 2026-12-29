@@ -236,4 +236,12 @@ export {
   Book,
   Cpu,
   Hand,
+  // Módulo Financeiro (fase 1): as abas e os cartões do protótipo `financeiro/`.
+  SquaresFour,
+  ArrowCircleDown,
+  CurrencyCircleDollar,
+  Truck,
+  Bank,
+  HandCoins,
+  SortAscending,
 } from "@phosphor-icons/react/dist/ssr";

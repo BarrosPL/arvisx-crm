@@ -22,7 +22,7 @@ vi.mock("@/lib/api/client", () => ({
 vi.mock("@/components/feedback/ApiErrorToast", () => ({ showApiError: vi.fn() }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
 
-import { Faturamento } from "@/app/app/faturamento/_client";
+import { ResumoDoPeriodo } from "@/app/app/financeiro/relatorios/_resumo";
 import { apiClient } from "@/lib/api/client";
 
 /** O `Intl` separa símbolo e número com espaço inseparável; o teste lê espaço. */
@@ -122,7 +122,7 @@ function montar(moedaDaOrg = "BRL") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <Faturamento podeLancar={false} moedaDaOrg={moedaDaOrg} />
+      <ResumoDoPeriodo moedaDaOrg={moedaDaOrg} />
     </QueryClientProvider>,
   );
 }

@@ -72,13 +72,13 @@ describe("FinanceiroDoVinculo", () => {
     const vencido = screen.getByTestId("financeiro-vencido");
     expect(vencido.textContent).toContain("1 vencido");
     expect(vencido.textContent).toMatch(/100,00/);
-    expect(vencido.getAttribute("href")).toBe("/app/faturamento?crm_lead_id=n1&situacao=vencidos");
+    expect(vencido.getAttribute("href")).toBe("/app/financeiro/a-receber?crm_lead_id=n1&situacao=vencidos");
 
     expect(screen.getByTestId("financeiro-lancamento-1").textContent).toContain("Vencido");
     expect(screen.getByTestId("financeiro-lancamento-2").textContent).toContain("A pagar");
     expect(screen.getByTestId("financeiro-lancamento-3").textContent).toContain("Pago");
     expect(screen.getByTestId("financeiro-ver-no-faturamento").getAttribute("href")).toBe(
-      "/app/faturamento?crm_lead_id=n1",
+      "/app/financeiro/a-receber?crm_lead_id=n1&situacao=todos",
     );
   });
 

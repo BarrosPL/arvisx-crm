@@ -8,6 +8,7 @@
 import { redirect } from "next/navigation";
 
 import { PainelDeVendas } from "@/components/relatorios/painel-de-vendas";
+import { NavegacaoDoFinanceiro } from "@/components/financeiro/NavegacaoDoFinanceiro";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { periodoDoAtalho } from "@/lib/relatorios/atalhos-de-periodo";
@@ -25,6 +26,10 @@ export default async function Page() {
   const tz = fusoDoRelatorio(org.timezone ?? null);
 
   return (
+    <>
+      {/* Vendas é uma das telas do Financeiro (decisão de 30/12/2026): as abas dele no
+          topo, FORA da caixa que rola (senão a faixa de ponta a ponta seria cortada). */}
+      <NavegacaoDoFinanceiro />
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Vendas")}</h1>
@@ -34,5 +39,6 @@ export default async function Page() {
       </div>
       <PainelDeVendas periodoInicial={periodoDoAtalho("mes", new Date(), tz)} tz={tz} />
     </div>
+    </>
   );
 }

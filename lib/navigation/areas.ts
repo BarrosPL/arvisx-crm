@@ -71,7 +71,7 @@ export const CONFIGURAR_DA_AREA: Readonly<Record<AreaDoPrototipo, ConfigurarDaAr
     itens: [
       { slug: "modelos", label: "Modelos de proposta", href: "/app/settings/tenant/proposals/modelos" },
       { slug: "propostas", label: "Propostas", href: "/app/settings/tenant/proposals" },
-      { slug: "financeiro", label: "Financeiro", href: "/app/settings/tenant/financeiro" },
+      { slug: "financeiro", label: "Financeiro", href: "/app/financeiro/ajustes/contas" },
     ],
   },
   agenda: {

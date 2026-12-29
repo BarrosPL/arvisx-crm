@@ -2834,6 +2834,14 @@ select:not([multiple]):not([size]):disabled {
   [data-casca="topo"] [data-busca-geral] > button svg { width: 22px; height: 22px; }
 }
 
+/* O TÍTULO QUE SE TROCA POR UM SELETOR (`ALVO_DO_TITULO_TROCAVEL` no `TopBar`):
+   o "Financeiro / <tela> ▾" do protótipo `financeiro/`. Com ele no cabeçalho,
+   o título lido do `<h1>` e o voltar ao Mais saem; a busca e o Vix ficam. */
+[data-casca="topo"]:has([data-titulo-trocavel] > *) [data-testid="titulo-do-topo"],
+[data-casca="topo"]:has([data-titulo-trocavel] > *) [data-testid="voltar-para-o-mais"] {
+  display: none;
+}
+
 /* A BARRA DA SUB-TELA NO CELULAR (`components/shell/BarraDaSubtela.tsx`): o
    `.bar.bar--fixed` do protótipo `mobile-novo`. Com ela dentro do cabeçalho, o
    título grande, a busca e o Vix saem, e o fundo vira o branco com fio. */

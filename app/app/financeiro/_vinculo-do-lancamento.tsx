@@ -47,6 +47,7 @@ export function VinculoDoLancamento({
   onNegocio,
   classeDoCampo,
   classeDoRotulo,
+  prefixo = "lancamento",
 }: {
   contato: ContatoEscolhido | null;
   negocioId: string;
@@ -54,6 +55,11 @@ export function VinculoDoLancamento({
   onNegocio: (negocioId: string) => void;
   classeDoCampo: string;
   classeDoRotulo: string;
+  /**
+   * O começo dos `id`/`data-testid` dos campos. O diálogo usa "lancamento"; o
+   * filtro de A receber/A pagar, "filtro" — os dois podem estar na tela juntos.
+   */
+  prefixo?: string;
 }) {
   const t = useT();
   const [termo, setTermo] = useState("");
@@ -92,11 +98,11 @@ export function VinculoDoLancamento({
   return (
     <>
       <div className={`${classeDoRotulo} sm:col-span-2`}>
-        <label htmlFor="lancamento-cliente-busca">{t("Cliente")}</label>
+        <label htmlFor={`${prefixo}-cliente-busca`}>{t("Cliente")}</label>
         {contato ? (
           <div
             className="flex min-h-10 items-center justify-between gap-2 rounded-sm border border-border-control bg-surface px-3 py-1.5 font-normal"
-            data-testid="lancamento-cliente-escolhido"
+            data-testid={`${prefixo}-cliente-escolhido`}
           >
             <span className="min-w-0">
               <span className="block truncate text-sm text-text">{rotuloDoContato(contato, t)}</span>
@@ -112,7 +118,7 @@ export function VinculoDoLancamento({
                 onContato(null);
                 onNegocio("");
               }}
-              data-testid="lancamento-trocar-cliente"
+              data-testid={`${prefixo}-trocar-cliente`}
             >
               {t("Trocar")}
             </Button>
@@ -120,10 +126,10 @@ export function VinculoDoLancamento({
         ) : (
           <>
             <input
-              id="lancamento-cliente-busca"
+              id={`${prefixo}-cliente-busca`}
               value={termo}
               placeholder={t("Procure pelo nome ou telefone")}
-              data-testid="lancamento-cliente-busca"
+              data-testid={`${prefixo}-cliente-busca`}
               onChange={(e) => setTermo(e.target.value)}
               className={`${classeDoCampo} font-normal`}
               autoComplete="off"
@@ -140,7 +146,7 @@ export function VinculoDoLancamento({
                         onNegocio("");
                         setTermo("");
                       }}
-                      data-testid={`lancamento-cliente-${c.id}`}
+                      data-testid={`${prefixo}-cliente-${c.id}`}
                     >
                       <span className="text-sm text-text">{rotuloDoContato(c, t)}</span>
                       {c.phone_number ? (
@@ -163,7 +169,7 @@ export function VinculoDoLancamento({
         <select
           value={negocioId}
           disabled={!contato}
-          data-testid="lancamento-negocio"
+          data-testid={`${prefixo}-negocio`}
           onChange={(e) => onNegocio(e.target.value)}
           className={`${classeDoCampo} font-normal disabled:opacity-60`}
         >

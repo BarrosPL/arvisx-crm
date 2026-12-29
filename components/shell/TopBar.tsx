@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { ALVO_DAS_ACOES_DO_TOPO, CLASSE_DO_BOTAO_DO_TOPO, OrbeDoVix } from "./AcoesDoTopo";
 import { IconeDoMenu } from "./IconeDoMenu";
 import { ALVO_DA_BARRA_DA_SUBTELA } from "./BarraDaSubtela";
+import { ALVO_DO_TITULO_TROCAVEL } from "./titulo-trocavel";
 
 import { AvisoDePropostaEmDestaque } from "./AvisoDePropostaEmDestaque";
 import { SearchTrigger } from "./SearchTrigger";
@@ -176,6 +177,10 @@ export function TopBar() {
           <IconeDoMenu nome="left" className="size-[22px]" />
         </Link>
       ) : null}
+      {/* O título que se troca por um seletor (o "Financeiro ▾" do protótipo
+          `financeiro/`): com ele dentro, o título e o voltar ao Mais saem
+          (regra em `app/globals.css`), e a busca e o Vix ficam. */}
+      <div className="contents" data-titulo-trocavel="" id={ALVO_DO_TITULO_TROCAVEL} />
       <div
         ref={caixaDoTitulo}
         className={cn(

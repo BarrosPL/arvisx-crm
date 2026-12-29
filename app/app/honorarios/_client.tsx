@@ -25,7 +25,7 @@ import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
-import { Plus } from "@/lib/ui/icons";
+import { Plus, PuzzlePiece } from "@/lib/ui/icons";
 
 import { CLASSE_DO_CONTROLE as CLASSE, valorSemCentavosZerados } from "./_controle";
 import { Parcelas } from "./_parcelas";
@@ -140,6 +140,11 @@ export function Honorarios({
   return (
     <div className="flex flex-col gap-6">
       {cabecalho}
+      {/* O aviso do protótipo `financeiro/` (Honorários é uma das telas do Financeiro). */}
+      <p className="flex items-center gap-2 text-[13px] text-text-muted" data-testid="aviso-modulo-honorarios">
+        <PuzzlePiece className="size-4 shrink-0" aria-hidden />
+        {t("Módulo opcional: esta tela só aparece quando o módulo Honorários está instalado e ligado para a empresa.")}
+      </p>
 
       {contratos.isError ? (
         <p className="text-sm text-destructive">{t("Não foi possível carregar os contratos.")}</p>
