@@ -394,8 +394,9 @@ describe("autorizarModulo — porta", () => {
     expect(modeloDoCaminho(`/api/v1/messages/${ID}/forward/`)).toBe("/api/v1/messages/[id]/forward");
     expect(modeloDoCaminho("/api/v1/team/assignable")).toBe("/api/v1/team/assignable");
     expect(modeloDoCaminho(`/api/v1/contacts/${ID}`)).toBe("/api/v1/contacts/[id]");
-    // palavra que nenhuma lista conhece vira `[id]` (o prefixo `ai` ainda decide a área)
-    expect(modeloDoCaminho("/api/v1/ai/skills/vendas")).toBe("/api/v1/ai/[id]/[id]");
+    // palavra que nenhuma lista conhece vira `[id]` (o prefixo `ai` ainda decide a área). Era
+    // `vendas` até 29/12/2026, quando `/api/v1/vendas` ganhou porta de token e a palavra virou conhecida.
+    expect(modeloDoCaminho("/api/v1/ai/skills/orcamentos")).toBe("/api/v1/ai/[id]/[id]");
     expect(modeloDoCaminho(`/api/v1/ai/followup-flows/${ID}/publish`)).toBe(
       "/api/v1/ai/followup-flows/[id]/publish",
     );

@@ -214,4 +214,12 @@ export const MODELOS_DA_OPERACAO: readonly ModeloDePorta[] = [
   },
   "/api/v1/honorarios/contratos",
   "/api/v1/honorarios/contratos/[id]/parcelas",
+  // VENDAS REGISTRADAS (decisão do dono, 29/12/2026): os agentes de pós-venda
+  // registram a venda sem navegador. Quem autentica é a própria rota, por
+  // `resolveAuthDual` (sessão OU Bearer `dsk_…`, a organização vinda da linha do
+  // token): `mcp:read` + `viewer` no GET, `mcp:write` + `agent` no POST,
+  // `mcp:write` + `manager` no DELETE (o token nunca é "quem registrou"). O
+  // `[id]` é forma de UUID: `vendas/` não tem irmão literal que dê carona.
+  "/api/v1/vendas",
+  "/api/v1/vendas/[id]",
 ];
