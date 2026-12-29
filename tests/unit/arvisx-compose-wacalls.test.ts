@@ -34,10 +34,25 @@ describe("compose do Easypanel: serviço wacalls (chamada de voz)", () => {
   });
 
   it("usa a imagem do upstream fixada por digest e pull_policy missing", () => {
-    expect(w).toMatch(
-      /image:\s*\$\{WACALLS_IMAGE:-ghcr\.io\/jotadev66\/wacalls@sha256:[0-9a-f]{64}\}/,
-    );
+    expect(w).toMatch(/image:\s*\$\{WACALLS_IMAGE:-[^}@]+@sha256:[0-9a-f]{64}\}/);
     expect(w).toMatch(/pull_policy:\s*\$\{WACALLS_PULL_POLICY:-missing\}/);
+  });
+
+  it("usa a MESMA imagem padrão do docker-compose.prod.yml (nunca a dos autores, parada)", () => {
+    // A imagem dos autores (`ghcr.io/jotadev66/wacalls`) embute um whatsmeow que o
+    // WhatsApp recusa com "Client outdated (405)": a sessão fica em "connecting"
+    // para sempre e o QR nunca sai — a tela de Conexões só carrega (29/12/2026,
+    // produção). O upstream trocou para o fork mantido em 18/11; este compose
+    // ficou para trás. Amarrar ao prod.yml faz o próximo bump chegar aqui também.
+    const prod = fs
+      .readFileSync(path.resolve(__dirname, "../../docker-compose.prod.yml"), "utf8")
+      .replace(/\r\n/g, "\n");
+    const imagem = (texto: string) =>
+      texto.match(/image:\s*\$\{WACALLS_IMAGE:-([^}]+)\}/)?.[1] ?? null;
+    const doProd = imagem(prod);
+    expect(doProd, "docker-compose.prod.yml sem imagem padrão do wacalls").not.toBeNull();
+    expect(imagem(w)).toBe(doProd);
+    expect(w).not.toMatch(/jotadev66/);
   });
 
   it("publica só uma porta, UDP, igual no host e no conteiner", () => {
