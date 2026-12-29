@@ -142,6 +142,8 @@ describe("censo das rotas", () => {
   const EM_OUTRO_LUGAR: Record<string, string> = {
     "messages/route.ts": "listMessagesHandler aplica marcaPermite",
     "reply-address/route.ts": "a rota aplica podeVerPessoal",
+    // ArvisX: o número de envio da conversa de número excluído.
+    "numero-de-envio/route.ts": "a rota lê a conversa pela sessão e aplica podeVerPessoal",
     "participants/route.ts": "contato pessoal não tem participante, em nenhum papel",
     "claim/route.ts": "fn_conversation_assign: a conversa nova ainda não está à vista de quem a assume",
     "close/route.ts": "lerConversa (_handler)",

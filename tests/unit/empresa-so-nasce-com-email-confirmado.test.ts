@@ -47,6 +47,8 @@ vi.mock("@/lib/supabase/admin", () => ({
         },
         eq: () => b,
         is: () => b,
+        // ArvisX: a leitura do vínculo retirado (`revoked_at` não nulo) antes de provisionar.
+        not: () => b,
         limit: () => b,
         single: async () => responder(),
         maybeSingle: async () => responder(),

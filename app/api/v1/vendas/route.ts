@@ -41,6 +41,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { IDIOMA_PADRAO, type Idioma } from "@/lib/i18n/idiomas";
 import { requireSupportWrite } from "@/lib/impersonate/support";
+import { semLinhasPessoais } from "@/lib/inbox/contato-e-pessoal";
 import { extractBearer } from "@/lib/mcp/auth";
 import { MOEDA_PADRAO } from "@/lib/money";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -71,7 +72,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     if (!authz.ok) return authz.response;
     const teto = await tetoDeEscritaDoToken(authz, "vendas_listar", requestId);
     if (teto) return teto;
-    return listar(req, requestId, authz.organizationId, async () => authz.supabase);
+    return listar(req, requestId, authz.organizationId, async () => authz.supabase, true);
   }
   const authz = await requireRole("viewer", { requestId, resource: "vendas", allowPlatformAdmin: "leitura" });
   if (!authz.ok) return authz.response;
@@ -88,6 +89,8 @@ async function listar(
   requestId: string,
   orgId: string,
   db: () => Promise<SupabaseClient>,
+  /** Token não é pessoa: as vendas de contato pessoal não saem para ele (lib/inbox/pessoal.ts). */
+  viaToken = false,
 ): Promise<Response> {
   const url = new URL(req.url);
   const parsed = listarSchema.safeParse({
@@ -118,7 +121,13 @@ async function listar(
       ...(leitura.truncado ? { details: { motivo: "historico_de_vendas_incompleto" } } : {}),
     });
   }
-  return ok(leitura.linhas, { requestId });
+  const linhas = viaToken
+    ? await semLinhasPessoais(orgId, leitura.linhas, {
+        contact_id: "contacts",
+        lead_id: "crm_leads",
+      })
+    : leitura.linhas;
+  return ok(linhas, { requestId });
 }
 
 /**

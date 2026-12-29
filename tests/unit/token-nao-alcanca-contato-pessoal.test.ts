@@ -73,6 +73,9 @@ const NAO_PRECISA_DO_AUXILIAR: Record<string, readonly string[]> = {
     "messages",
     "prospecting/[id]/exportar",
   ],
+  // ArvisX: o financeiro do fork. A lista devolve as colunas do lançamento, com o
+  // id do contato e nenhum dado dele (nome, telefone, conversa).
+  "Lançamento financeiro: só o id do contato, nenhum dado do cadastro.": ["financeiro/lancamentos"],
   "Só pessoa usa: o token recebe 403.": [
     "contacts/import/etiquetas-do-whatsapp",
     "imports/[id]/undo",
@@ -83,7 +86,6 @@ const NAO_PRECISA_DO_AUXILIAR: Record<string, readonly string[]> = {
     "ads/meta/accounts",
     "ads/meta/campaigns",
     "agenda/aviso",
-    "agenda/configuracao",
     "agenda/pessoas",
     "agenda/servicos",
     "agenda/servicos/atualizar",
@@ -91,6 +93,8 @@ const NAO_PRECISA_DO_AUXILIAR: Record<string, readonly string[]> = {
     "agenda/tipos/reativar",
     "ai/agents",
     "ai/agents/[id]",
+    // ArvisX: teste do agente de comentários com um comentário digitado; lê só o agente.
+    "ai/agents/[id]/comentarios/testar",
     "ai/agents/[id]/duplicate",
     "ai/agents/[id]/pause",
     "ai/agents/[id]/proposals/[pid]/apply",
@@ -200,6 +204,8 @@ const ENDERECO_FORA_DO_MAPA: Record<string, readonly string[]> = {
     "financeiro/comandas",
     "honorarios/contratos",
     "messages",
+    // ArvisX: DELETE /vendas/[id] pelo token confere a venda com `semLinhasPessoais`.
+    "vendas",
   ],
 };
 
