@@ -103,7 +103,9 @@ afterEach(() => {
 
 describe("a forma do pedido dos recados é a frase do README", () => {
   it("a frase está no README, literalmente", () => {
-    const readme = readFileSync(path.join(process.cwd(), "README.md"), "utf8").replace(/\s+/g, " ");
+    // ArvisX: o README da raiz é o do fork; a promessa do canal de recados mora na
+    // cópia do README do upstream (`docs/upstream/README.md`), como as outras cercas.
+    const readme = readFileSync(path.join(process.cwd(), "docs/upstream/README.md"), "utf8").replace(/\s+/g, " ");
     expect(readme, "a frase que este teste sustenta sumiu do README: reveja a promessa e a forma do pedido juntas").toContain(
       FRASE_DO_README,
     );

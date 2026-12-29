@@ -29,10 +29,14 @@ describe("aviso crítico", () => {
 describe("aviso normal", () => {
   it("aceita a tela interna, a página de uma versão e a de um aviso de segurança", () => {
     expect(destinoPermitido("aviso", "normal", TELA_DE_ATUALIZACAO)).toBe(TELA_DE_ATUALIZACAO);
-    expect(destinoPermitido("aviso", "normal", `${GITHUB}/releases/tag/v1.170.0`)).toBe("github.com");
-    expect(destinoPermitido("aviso", "normal", `${GITHUB}/security/advisories/GHSA-abcd-1234-wxyz`)).toBe(
-      "github.com",
-    );
+    // ArvisX: sem repositório do upstream (lib/branding.ts, pedido de estrela
+    // desligado), nenhum link externo de aviso é aceito: só a tela interna.
+    expect(GITHUB).toBeNull();
+    expect(destinoPermitido("aviso", "normal", `${GITHUB}/releases/tag/v1.170.0`)).toBeNull();
+    expect(destinoPermitido("aviso", "normal", `${GITHUB}/security/advisories/GHSA-abcd-1234-wxyz`)).toBeNull();
+    expect(
+      destinoPermitido("aviso", "normal", "https://github.com/melgarafael/DeskcommCRM/releases/tag/v1.170.0"),
+    ).toBeNull();
   });
 
   it("recusa a raiz do repositório (mostra link de parceiro), uma issue e outro repositório", () => {
@@ -43,9 +47,8 @@ describe("aviso normal", () => {
   });
 
   it("a UTM é a única query aceita", () => {
-    expect(destinoPermitido("aviso", "normal", `${GITHUB}/releases/tag/v1.2.3?utm_source=recados`)).toBe(
-      "github.com",
-    );
+    // ArvisX: nem com a UTM o link do repositório passa (não há repositório do produto).
+    expect(destinoPermitido("aviso", "normal", `${GITHUB}/releases/tag/v1.2.3?utm_source=recados`)).toBeNull();
     expect(destinoPermitido("aviso", "normal", `${GITHUB}/releases/tag/v1.2.3?ref=x`)).toBeNull();
   });
 });
@@ -90,8 +93,10 @@ describe("oportunidade", () => {
 
 describe("link para o repositório do produto", () => {
   it("reconhece qualquer página do repositório, e só dele", () => {
-    expect(levaAoRepositorioDoProduto(`${GITHUB}/releases/tag/v1.170.0`)).toBe(true);
-    expect(levaAoRepositorioDoProduto(`${GITHUB}/issues/1`)).toBe(true);
+    // ArvisX: sem repositório do produto, nenhuma página é "do repositório".
+    expect(levaAoRepositorioDoProduto(`${GITHUB}/releases/tag/v1.170.0`)).toBe(false);
+    expect(levaAoRepositorioDoProduto(`${GITHUB}/issues/1`)).toBe(false);
+    expect(levaAoRepositorioDoProduto("https://github.com/melgarafael/DeskcommCRM/issues/1")).toBe(false);
     expect(levaAoRepositorioDoProduto(TELA_DE_ATUALIZACAO)).toBe(false);
     expect(levaAoRepositorioDoProduto(`${GITHUB}-outro/releases/tag/v1.170.0`)).toBe(false);
     expect(levaAoRepositorioDoProduto("https://www.parceiro.com.br/programa")).toBe(false);

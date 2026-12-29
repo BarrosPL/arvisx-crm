@@ -330,18 +330,16 @@ describe("a busca", () => {
     const interno = { ...recado("atualize", "aviso"), acao: { rotulo: "Atualizar", url: TELA_DE_ATUALIZACAO } };
     respostas = [json(envelope([versao, interno]))];
 
+    // ArvisX: não há repositório do produto (lib/branding.ts), então o recado com
+    // link para o repositório é descartado já na leitura, com marca do produto ou
+    // própria; o aviso com destino interno continua.
+    expect(repositorio).toBeNull();
     const doProduto = await lerPainelDosRecados(AGORA);
-    expect(doProduto.recados.map((r) => [r.id, r.acao?.destino])).toEqual([
-      ["versao-nova", "github.com"],
-      ["atualize", TELA_DE_ATUALIZACAO],
-    ]);
+    expect(doProduto.recados.map((r) => [r.id, r.acao?.destino])).toEqual([["atualize", TELA_DE_ATUALIZACAO]]);
 
     h.marca = "propria";
     const revendido = await lerPainelDosRecados(AGORA);
-    expect(revendido.recados.map((r) => [r.id, r.acao?.destino])).toEqual([
-      ["versao-nova", undefined],
-      ["atualize", TELA_DE_ATUALIZACAO],
-    ]);
+    expect(revendido.recados.map((r) => [r.id, r.acao?.destino])).toEqual([["atualize", TELA_DE_ATUALIZACAO]]);
   });
 
   it("cache de 6 h; depois de falha, espera 1 h", async () => {

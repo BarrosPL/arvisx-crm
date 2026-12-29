@@ -44,7 +44,12 @@ describe("canal dormente", () => {
     const topo = fonte("components/shell/TopBar.tsx");
     expect(topo).toContain("export function TopBar({ recados = false }");
     expect(topo.match(/<RecadosNoCabecalho\b/g)).toHaveLength(1);
-    expect(topo).toContain("{recados && <RecadosNoCabecalho />}");
+    // ArvisX (visual Órbita): no celular o ícone mora no cabeçalho e na tela larga
+    // nos controles do menu; os dois atrás da MESMA prop `recados`.
+    expect(topo).toContain("{recados && telaLarga !== true ? <RecadosNoCabecalho /> : null}");
+    const menu = fonte("components/shell/ControlesDoMenu.tsx");
+    expect(menu.match(/<RecadosNoCabecalho\b/g)?.length).toBeGreaterThan(0);
+    expect(menu.match(/<RecadosNoCabecalho\b/g)?.length).toBe(menu.match(/\{recados \? <RecadosNoCabecalho \/> : null\}/g)?.length);
     expect(fonte("app/app/_components/AppShell.tsx")).toContain("recados = false");
   });
 

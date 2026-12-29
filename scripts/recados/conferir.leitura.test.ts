@@ -52,16 +52,17 @@ const aviso = (id: string, extra: Record<string, unknown> = {}) => ({
 });
 
 describe("conferidor de publicação", () => {
-  it("o arquivo do assinador real, com a chave de teste dele: tudo aceito, código 0", () => {
+  // ArvisX: o aviso de exemplo do upstream leva ao repositório dele, que aqui não é
+  // destino aceito (lib/branding.ts); o conferidor o descarta e sai com código 1.
+  it("o arquivo do assinador real, com a chave de teste dele: o aviso do upstream cai, código 1", () => {
     const pasta = path.join(process.cwd(), "lib/recados/__fixtures__");
     const arquivo: unknown = JSON.parse(readFileSync(path.join(pasta, "assinado-de-teste.json"), "utf8"));
     const spki = /spki: "([A-Za-z0-9+/=]+)"/.exec(readFileSync(path.join(pasta, "chave-publica-de-teste.txt"), "utf8"));
     const conferencia = conferirArquivo(arquivo, ctx([{ id: "LOCAL", papel: "uso", spki: spki?.[1] ?? "" }]));
-    expect(conferencia).toEqual({ recusa: null, aceitos: 2, descartados: [] });
-    expect(relatorio(conferencia)).toEqual({
-      linhas: ["2 recado(s) aceito(s), 0 descartado(s).", "Tudo certo: as instalações mostram o arquivo inteiro."],
-      codigo: 0,
-    });
+    expect(conferencia.recusa).toBeNull();
+    expect(conferencia.aceitos).toBe(1);
+    expect(conferencia.descartados.map((d) => [d.posicao, d.id])).toEqual([[1, "exemplo-versao-corrige-audio"]]);
+    expect(relatorio(conferencia).codigo).toBe(1);
   });
 
   it("cada descartado sai com posição, id e motivo — e a contagem é a do leitor real", () => {

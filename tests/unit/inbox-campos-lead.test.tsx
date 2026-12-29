@@ -161,7 +161,7 @@ describe("painel do inbox — campos do lead", () => {
 
     await waitFor(() => expect(screen.getByLabelText("Prazo")).toHaveValue("30 days"));
     expect(empresa).toHaveValue("Local draft");
-    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar campos" }));
     await waitFor(() => expect(patch).toHaveBeenCalledWith("/api/v1/leads/l-1", {
       custom_fields: { empresa: "Local draft" },
     }));
@@ -181,7 +181,7 @@ describe("painel do inbox — campos do lead", () => {
     const empresa = await screen.findByLabelText("Empresa");
     await userEvent.clear(empresa);
     await userEvent.type(empresa, "First edit");
-    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar campos" }));
     await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
     await userEvent.clear(empresa);
     await userEvent.type(empresa, "Second edit");
@@ -195,10 +195,10 @@ describe("painel do inbox — campos do lead", () => {
     const saved = { ...lead, custom_fields: { empresa: "First edit", prazo: "30 days" } };
     get.mockResolvedValue({ data: { ...RESPOSTA, leads: [saved] } });
     completeSave({ data: saved });
-    await waitFor(() => expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Salvar campos" })).toBeEnabled());
     expect(empresa).toHaveValue("Second edit");
     expect(screen.getByLabelText("Prazo")).toHaveValue("30 days");
-    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar campos" }));
     await waitFor(() => expect(patch).toHaveBeenNthCalledWith(2, "/api/v1/leads/l-1", {
       custom_fields: { empresa: "Second edit" },
     }));
