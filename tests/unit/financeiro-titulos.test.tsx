@@ -24,7 +24,8 @@ vi.mock("@/lib/api/client", () => ({
 vi.mock("@/components/feedback/ApiErrorToast", () => ({ showApiError: vi.fn() }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
 
-import { situacaoDaUrl, TitulosDoFinanceiro, valorPorMoeda } from "@/app/app/financeiro/_titulos";
+import { situacaoDaUrl } from "@/app/app/financeiro/_situacao-dos-titulos";
+import { TitulosDoFinanceiro, valorPorMoeda } from "@/app/app/financeiro/_titulos";
 import { apiClient } from "@/lib/api/client";
 import type { VinculoFinanceiro } from "@/lib/financeiro/resumo-do-vinculo";
 

@@ -6,7 +6,8 @@ import { moedaDaOrganizacao } from "@/lib/catalogo/moeda-da-org";
 import { filtroDaUrlDoFaturamento } from "@/lib/financeiro/resumo-do-vinculo";
 import { createClient } from "@/lib/supabase/server";
 
-import { situacaoDaUrl, TitulosDoFinanceiro } from "./_titulos";
+import { situacaoDaUrl } from "./_situacao-dos-titulos";
+import { TitulosDoFinanceiro } from "./_titulos";
 
 /**
  * A página de A receber e de A pagar (as duas são a mesma tela com a direção

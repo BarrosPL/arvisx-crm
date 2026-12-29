@@ -73,13 +73,9 @@ import {
 } from "./_lancamentos";
 import { useVinculoInicial, VinculoDoLancamento, type ContatoEscolhido } from "./_vinculo-do-lancamento";
 
-export type SituacaoDosTitulos = "aberto" | "vencidos" | "pagos" | "todos";
+import type { SituacaoDosTitulos } from "./_situacao-dos-titulos";
 
-/** O `?situacao=` da URL (os links da ficha e dos números da Visão geral). */
-export function situacaoDaUrl(valor: string | string[] | undefined): SituacaoDosTitulos {
-  const v = Array.isArray(valor) ? valor[0] : valor;
-  return v === "vencidos" || v === "pagos" || v === "todos" ? v : "aberto";
-}
+export type { SituacaoDosTitulos };
 
 /** O `status` do GET de lançamentos para cada situação da tela. */
 export const STATUS_DA_SITUACAO: Record<SituacaoDosTitulos, string | null> = {
