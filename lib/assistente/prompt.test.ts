@@ -113,7 +113,7 @@ describe("o prompt do Vix", () => {
 describe("o prompt em duas partes (cache)", () => {
   it("a parte fixa proíbe afirmar feito sem cartão executado (trava de afirmação, fase 1)", () => {
     expect(montarPromptEmPartes({ ...base, podePropor: true }).fixo).toMatch(
-      /Nunca diga que fez, montou, criou, instalou, ativou ou guardou algo sem que o cartão dessa ação esteja como executada/,
+      /NUNCA diga que fez antes de a ferramenta rodar e o resultado do cartão dizer que foi feito/,
     );
   });
 
