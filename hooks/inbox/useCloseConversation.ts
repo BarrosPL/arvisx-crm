@@ -84,6 +84,14 @@ export function useCloseConversation() {
         );
         return;
       }
+      if (devolucao.motivo === "conversa_sem_mensagem_direta") {
+        toast.info(
+          t(
+            "Conversa encerrada. A IA não voltou: comentário público do YouTube não recebe mensagem direta, e a conversa continua com a equipe.",
+          ),
+        );
+        return;
+      }
       toast.warning(
         t(
           "Conversa encerrada, mas não consegui devolver o atendimento ao automático — a trava continua. Use Devolver ao automático na conversa para tentar de novo.",

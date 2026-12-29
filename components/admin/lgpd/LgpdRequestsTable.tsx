@@ -23,7 +23,7 @@ import type {
   AdminLgpdStatus,
   AdminLgpdRequestType,
 } from "@/hooks/useAdminLGPDRequests";
-import { contagemDoPrazo } from "@/lib/lgpd/contagem-do-prazo";
+import { contagemDoPrazo, TERMINAIS } from "@/lib/lgpd/contagem-do-prazo";
 import { useT } from "@/hooks/i18n/useT";
 
 import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
@@ -68,6 +68,7 @@ const STATUS_LABELS: Record<AdminLgpdStatus, string> = {
   completed: "Concluído",
   failed: "Falhou",
   pending_review: "Revisão",
+  refused: "Recusado",
 };
 
 
@@ -193,7 +194,13 @@ export function LgpdRequestsTable({
                   {dataCurta(row.due_at, idioma)}
                 </TableCell>
                 <TableCell>
-                  <Badge variant={RISK_VARIANT[row.risk_level]}>{t(RISK_LABELS[row.risk_level])}</Badge>
+                  {/* Pedido encerrado não tem prazo em curso: o `risk_level` da rota
+                      ignora o status e marcaria "Vencido" um pedido já concluído ou recusado. */}
+                  {TERMINAIS.has(row.status) ? (
+                    <span className="text-xs text-muted-foreground">—</span>
+                  ) : (
+                    <Badge variant={RISK_VARIANT[row.risk_level]}>{t(RISK_LABELS[row.risk_level])}</Badge>
+                  )}
                 </TableCell>
                 <TableCell className="text-sm">{t(STATUS_LABELS[row.status] ?? row.status)}</TableCell>
                 <TableCell className="text-right">

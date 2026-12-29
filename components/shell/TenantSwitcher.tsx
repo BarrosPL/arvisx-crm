@@ -104,7 +104,7 @@ export function TenantSwitcher({
             disabled={isPending || !!user.support}
             className="gap-2"
             aria-label={`${t("Organização")}: ${active?.name ?? t("Selecionar org")}`}
-            title={user.support ? "Saia do acompanhamento para trocar de organização" : undefined}
+            title={user.support ? t("Saia do acompanhamento para trocar de organização") : undefined}
             data-testid="tenant-switcher"
           >
             <Storefront size={16} weight="duotone" aria-hidden />
@@ -127,7 +127,7 @@ export function TenantSwitcher({
             }
             title={
               user.support
-                ? "Saia do acompanhamento para trocar de organização"
+                ? t("Saia do acompanhamento para trocar de organização")
                 : lugar === "trilho"
                   ? (active?.name ?? undefined)
                   : undefined

@@ -3,7 +3,8 @@
  * `/app/lgpd/requests` e para o hub de `/account-suspended`.
  *
  * O critério é o que a lista já usava para o aviso de prazo (`SlaBanner`):
- * todo status que não é terminal. Terminais são `completed` e `failed`; os
+ * todo status que não é terminal. Terminais são `completed`, `failed` e `refused`
+ * (`STATUS_ENCERRADOS` de `lib/lgpd/types.ts`, régua do upstream); os
  * outros (`received`, `processing`, `pending_review`) ainda correm prazo.
  * Morava como `TERMINAL_STATUSES` dentro do banner; saiu para cá para o hub
  * perguntar a mesma coisa sem escrever uma segunda lista que diverge.
@@ -14,7 +15,9 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export const STATUS_TERMINAIS_DA_LGPD: readonly string[] = ["completed", "failed"];
+import { STATUS_ENCERRADOS } from "@/lib/lgpd/types";
+
+export const STATUS_TERMINAIS_DA_LGPD: readonly string[] = STATUS_ENCERRADOS;
 
 export function pedidoDaLgpdEmAberto(status: string): boolean {
   return !STATUS_TERMINAIS_DA_LGPD.includes(status);

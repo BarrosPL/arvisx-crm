@@ -105,10 +105,11 @@ const EXCECOES: Record<string, Excecao> = {
     motivo: "comentário que explica por que `@` no meio de um e-mail não abre a menção; não sai",
     achados: ["ana@clinica.com"],
   },
-  "app/vitrine-agenda/_client.tsx": {
+  "lib/mcp/guia/conteudo.gerado.ts": {
     categoria: "AMOSTRA",
-    motivo: "dado de demonstração da vitrine pública da agenda (nome de fonte fictício); não envia nada a ninguém",
-    achados: ["ana@clinica.com"],
+    motivo:
+      "texto dos roteiros do MCP (gerado por `pnpm skills:sync`): o e-mail é o argumento de exemplo de `crm_create_contact`, que o agente lê como modelo; ninguém recebe nada",
+    achados: ["maria@lojadamaria.com.br"],
   },
   "hostgator-setup-kit/test-validators.sh": {
     categoria: "AMOSTRA",

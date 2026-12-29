@@ -36,6 +36,7 @@ import {
   type LgpdRequestType,
   type SlaBucket,
 } from "@/hooks/useLgpdRequests";
+import { STATUS_ENCERRADOS } from "@/lib/lgpd/types";
 import { SlaBanner } from "./SlaBanner";
 
 // ── Label helpers ─────────────────────────────────────────────────────────────
@@ -53,6 +54,7 @@ const STATUS_LABELS: Record<LgpdRequestStatus, string> = {
   completed: "Entregue",
   failed: "Falhou",
   pending_review: "Revisão pendente",
+  refused: "Recusado",
 };
 
 const STATUS_VARIANT: Record<LgpdRequestStatus, "neutral" | "info" | "success" | "error" | "warning"> = {
@@ -61,6 +63,7 @@ const STATUS_VARIANT: Record<LgpdRequestStatus, "neutral" | "info" | "success" |
   completed: "success",
   failed: "error",
   pending_review: "warning",
+  refused: "neutral",
 };
 
 const SLA_VARIANT: Record<SlaBucket, "error" | "warning" | "success"> = {
@@ -207,6 +210,7 @@ export function RequestsTable({
             <SelectItem value="completed">{t(STATUS_LABELS.completed)}</SelectItem>
             <SelectItem value="failed">{t(STATUS_LABELS.failed)}</SelectItem>
             <SelectItem value="pending_review">{t(STATUS_LABELS.pending_review)}</SelectItem>
+            <SelectItem value="refused">{t(STATUS_LABELS.refused)}</SelectItem>
           </SelectContent>
         </Select>
 
@@ -319,6 +323,7 @@ export function RequestsTable({
               </TableRow>
             ) : (
               rows.map((r) => {
+                const encerrado = STATUS_ENCERRADOS.includes(r.status);
                 const subject = r.contact_id
                   ? contatos.data?.[r.contact_id]
                     ? rotuloDoContato(contatos.data[r.contact_id], t)
@@ -351,12 +356,17 @@ export function RequestsTable({
                       data-rotulo={t("Vence")}
                       className="whitespace-nowrap max-md:p-0 max-md:before:mr-1.5 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]"
                     >
-                      {diaDoPrazo(r.due_at, t)}
+                      {encerrado ? "—" : diaDoPrazo(r.due_at, t)}
                     </TableCell>
                     <TableCell className="max-md:p-0">
-                      <Badge variant={SLA_VARIANT[r.sla_bucket]} className="whitespace-nowrap" title={t(SLA_LABELS[r.sla_bucket])}>
-                        {seloDoPrazo(r.due_at, t)}
-                      </Badge>
+                      {/* Pedido encerrado (#6753) não corre prazo: sem selo de atraso. */}
+                      {encerrado ? (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      ) : (
+                        <Badge variant={SLA_VARIANT[r.sla_bucket]} className="whitespace-nowrap" title={t(SLA_LABELS[r.sla_bucket])}>
+                          {seloDoPrazo(r.due_at, t)}
+                        </Badge>
+                      )}
                     </TableCell>
                     <TableCell className="text-right max-md:ml-auto max-md:p-0">
                       <Button asChild size="sm" variant="secondary" className="max-md:min-w-11 md:h-7">
