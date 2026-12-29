@@ -193,7 +193,8 @@ export const TITULO_DO_QUE_O_DONO_DEFINIU = "### O que o dono definiu";
  * Teto da ficha no texto do agente (PR-B do "Vix implantador"). A ficha vai no
  * prefixo fixo (system prompt), que entra no cache do provedor: 4.000
  * caracteres (≈ 1.000 tokens) bastam para o que o dono conta numa entrevista,
- * e somados à base (`TETO_DA_BASE_NO_TEXTO`) cabem no teto da versão.
+ * e, com a base encolhida para `TETO_DA_BASE_COM_FICHA`, cabem no teto da
+ * versão (20.000 caracteres, `versionCreateSchema`) no pior caso, em todo papel.
  */
 export const TETO_DA_FICHA_NO_TEXTO = 4000;
 
@@ -259,6 +260,14 @@ export function textoDaBase(perfil: PerfilDoNegocio): string {
 /** Teto da cópia da base no texto do agente: o resto continua só na fonte de conhecimento. */
 export const TETO_DA_BASE_NO_TEXTO = 6000;
 
+/**
+ * Com a ficha no texto, a cópia da base encolhe: ficha cheia (4.000) mais base
+ * cheia (6.000) passavam do teto da versão no papel de Propostas (medido:
+ * 20.472 caracteres). A base inteira continua na fonte de conhecimento. Sem
+ * ficha, nada muda (o texto de antes, byte a byte).
+ */
+export const TETO_DA_BASE_COM_FICHA = 4000;
+
 function secaoDaBaseNoTexto(perfil: PerfilDoNegocio, temFicha = false): string {
   const base = textoDaBase(perfil);
   if (base === "") {
@@ -267,8 +276,9 @@ function secaoDaBaseNoTexto(perfil: PerfilDoNegocio, temFicha = false): string {
       ? "Preços e horários oficiais estão no catálogo e na agenda; políticas e perguntas frequentes, na base de conhecimento. O que o dono definiu está logo abaixo."
       : "Serviços, preços, horários, políticas e perguntas frequentes NÃO estão neste texto: consulte o catálogo, a agenda e a base de conhecimento.";
   }
-  const cortou = base.length > TETO_DA_BASE_NO_TEXTO;
-  const texto = cortou ? `${base.slice(0, TETO_DA_BASE_NO_TEXTO).trimEnd()}\n[...] O restante está na base de conhecimento.` : base;
+  const teto = temFicha ? TETO_DA_BASE_COM_FICHA : TETO_DA_BASE_NO_TEXTO;
+  const cortou = base.length > teto;
+  const texto = cortou ? `${base.slice(0, teto).trimEnd()}\n[...] O restante está na base de conhecimento.` : base;
   return [
     "Informações que o dono da empresa escreveu (use para responder; se o catálogo, a agenda ou a base de conhecimento disserem outra coisa, valem eles, e se a pergunta não estiver aqui nem lá, não invente: diga que vai confirmar com a equipe):",
     texto,

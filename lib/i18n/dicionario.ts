@@ -25758,7 +25758,7 @@ export const DICIONARIO: Traducoes = {
   "Não foi possível trocar o modo agora.": { es: "No fue posible cambiar el modo ahora." },
   "Atualizar a Equipe pronta": { es: "Actualizar el Equipo listo" },
   "versão nova de": { es: "versión nueva de" },
-  "A versão nova leva o que mudou desde a última instalação (por exemplo, o material ligado à equipe).": { es: "La versión nueva lleva lo que cambió desde la última instalación (por ejemplo, el material vinculado al equipo)." },
+  "A versão nova leva o que mudou desde a última instalação (por exemplo, a ficha do negócio ou o material ligado à equipe).": { es: "La versión nueva lleva lo que cambió desde la última instalación (por ejemplo, la ficha del negocio o el material vinculado al equipo)." },
   "ATENÇÃO: a equipe está ATIVA. A partir daqui, clientes reais recebem as respostas da versão nova.": { es: "ATENCIÓN: el equipo está ACTIVO. A partir de aquí, clientes reales reciben las respuestas de la versión nueva." },
   "A equipe está em ensaio: só os telefones de teste falam com ela.": { es: "El equipo está en ensayo: solo los teléfonos de prueba hablan con él." },
   "Para desfazer, volte a versão de cada agente (peça ao Vix ou use a tela do agente).": { es: "Para deshacer, vuelva a la versión anterior de cada agente (pídaselo a Vix o use la pantalla del agente)." },

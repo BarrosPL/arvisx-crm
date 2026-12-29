@@ -176,6 +176,8 @@ export interface PerfilGravado {
   mudancas: ReturnType<typeof diferencaDaFicha>;
   /** A Equipe pronta está instalada? Então a ficha nova só chega a ela por `equipe_atualizar`. */
   equipeInstalada: boolean;
+  /** O modo da equipe instalada (D3: em ensaio, atualizar é cartão simples; ativa, reforçado). */
+  modoDaEquipe: "ensaio" | "ativo" | null;
 }
 
 /**
@@ -211,14 +213,15 @@ export async function gravarPerfil(
     const atual = fichaDaLinha(rows[0] ?? null);
     const mudancas = diferencaDaFicha(atual, mudanca);
     const { rows: equipe } = await db.query(
-      "select estado, respostas from equipe_pronta_perfis where organization_id = $1 for update",
+      "select estado, modo, respostas from equipe_pronta_perfis where organization_id = $1 for update",
       [orgId],
     );
     const equipeInstalada = equipe[0]?.estado === "instalado";
+    const modoDaEquipe = equipeInstalada ? (equipe[0]?.modo === "ativo" ? "ativo" : "ensaio") : null;
     if (mudancas.length === 0) {
       await db.query("commit");
       aberta = false;
-      return { ficha: atual, mudancas, equipeInstalada };
+      return { ficha: atual, mudancas, equipeInstalada, modoDaEquipe };
     }
 
     const depois: FichaGravada = { ...atual };
@@ -253,7 +256,7 @@ export async function gravarPerfil(
 
     await db.query("commit");
     aberta = false;
-    return { ficha: depois, mudancas, equipeInstalada };
+    return { ficha: depois, mudancas, equipeInstalada, modoDaEquipe };
   } catch (erro) {
     if (aberta) await db.query("rollback").catch(() => undefined);
     throw erro instanceof Error && erro.message.startsWith("falha_") ? erro : new Error("falha_ao_gravar_a_ficha");

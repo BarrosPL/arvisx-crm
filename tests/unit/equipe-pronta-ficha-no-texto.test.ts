@@ -109,7 +109,10 @@ describe("com ficha: a seção 'O que o dono definiu' entra no bloco da empresa"
   it(`teto de ${TETO_DA_FICHA_NO_TEXTO} caracteres: o resto fica de fora, com aviso`, () => {
     const enorme = Object.fromEntries(Object.keys(fichaVazia()).filter((c) => c !== "atualizada_em").map((c) => [c, "x".repeat(1500)]));
     const bloco = blocoEstaEmpresa(PERFIL, { ...CTX, fichaDoDono: enorme });
-    const secao = bloco.slice(bloco.indexOf(TITULO_DO_QUE_O_DONO_DEFINIU));
+    const resto = bloco.slice(bloco.indexOf(TITULO_DO_QUE_O_DONO_DEFINIU));
+    // Só a seção da ficha: a do ramo (pacote de nicho) vem logo depois, com título próprio.
+    const fim = resto.indexOf("\n### ", TITULO_DO_QUE_O_DONO_DEFINIU.length);
+    const secao = fim === -1 ? resto : resto.slice(0, fim);
     expect(secao).toMatch(/O restante da ficha não coube aqui/);
     expect(secao.length).toBeLessThan(TETO_DA_FICHA_NO_TEXTO + 800);
     // A versão continua válida, no pior caso (ficha cheia e base cheia), em todo papel.
