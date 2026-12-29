@@ -12,7 +12,7 @@ import {
   telaAtual,
   telasVisiveis,
   TELAS_DO_FINANCEIRO,
-} from "@/lib/financeiro/telas-do-financeiro";
+} from "@/lib/navigation/telas-do-financeiro";
 import { MENU_LATERAL, menuLateral } from "@/lib/navigation/menu-lateral";
 
 const itensDoMenu = (grupos: ReturnType<typeof menuLateral>) => grupos.flatMap((g) => g.items);

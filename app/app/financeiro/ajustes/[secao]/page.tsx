@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
-import { secaoDeAjustesDoEndereco } from "@/lib/financeiro/telas-do-financeiro";
+import { secaoDeAjustesDoEndereco } from "@/lib/navigation/telas-do-financeiro";
 import { moduloDaEmpresaLigado } from "@/lib/organizacao/capacidades";
 import { createAdminClient } from "@/lib/supabase/admin";
 

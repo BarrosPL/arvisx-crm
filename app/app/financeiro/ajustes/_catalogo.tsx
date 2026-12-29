@@ -33,7 +33,7 @@ import {
 import { useMoedaDaOrgAtiva } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
-import { SUBTELAS_DE_AJUSTES, type IdDaSubtelaDeAjustes } from "@/lib/financeiro/telas-do-financeiro";
+import { SUBTELAS_DE_AJUSTES, type IdDaSubtelaDeAjustes } from "@/lib/navigation/telas-do-financeiro";
 import { MOEDA_PADRAO, MOEDAS_SERVIDAS, formatCents, parseReaisToCents } from "@/lib/money";
 import { Info, ListChecks, Plus } from "@/lib/ui/icons";
 import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
@@ -455,7 +455,7 @@ function ModalDoCatalogo({
     percent: ini("percent"),
     amount: centsIni("amount_cents"),
     day: ini("day_of_month", "5"),
-    document: ini("document"),
+    documento: ini("document"),
     email: ini("email"),
     phone: ini("phone"),
     default_account_plan_id: ini("default_account_plan_id"),
@@ -683,7 +683,7 @@ function ModalDoCatalogo({
         {nome(t("Nome"), t("Ex.: Distribuidora Modelo"))}
         <label className={ROTULO}>
           {t("CPF, CNPJ ou NIF (opcional)")}
-          <input value={v.document} onChange={muda("document")} placeholder={t("Só números")} className={CAMPO} data-testid="campo-documento" />
+          <input value={v.documento} onChange={muda("documento")} placeholder={t("Só números")} className={CAMPO} data-testid="campo-documento" />
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className={ROTULO}>
@@ -723,7 +723,7 @@ function ModalDoCatalogo({
     if (nomeOk)
       corpo = {
         name: v.name.trim(),
-        document: v.document.trim() || null,
+        document: v.documento.trim() || null,
         email: v.email.trim() || null,
         phone: v.phone.trim() || null,
         default_account_plan_id: v.default_account_plan_id || null,

@@ -32,10 +32,10 @@ const BASE = path.join(RAIZ, "app", "app");
  */
 const NAV_ALLOWLIST: Record<string, string> = {
   "/app": "redirect para /app/inbox — não é tela, é o ponto de entrada",
-  "/app/financeiro": "Visão geral do Financeiro (fase 1, 30/12/2026), alcançada pelo item «Financeiro» do menu lateral e pelas abas do Financeiro (lib/financeiro/telas-do-financeiro.ts); o destino do catálogo é o do Faturamento/catálogo financeiro (PAGINAS_COM_DESTINO)",
-  "/app/financeiro/a-receber": "A receber do Financeiro, alcançada pelo item «Financeiro» do menu lateral e pelas abas do Financeiro (lib/financeiro/telas-do-financeiro.ts); o destino do catálogo é o do Faturamento/catálogo financeiro (PAGINAS_COM_DESTINO)",
-  "/app/financeiro/a-pagar": "A pagar do Financeiro, alcançada pelo item «Financeiro» do menu lateral e pelas abas do Financeiro (lib/financeiro/telas-do-financeiro.ts); o destino do catálogo é o do Faturamento/catálogo financeiro (PAGINAS_COM_DESTINO)",
-  "/app/financeiro/relatorios": "Relatórios do Financeiro (o antigo painel do Faturamento), alcançada pelo item «Financeiro» do menu lateral e pelas abas do Financeiro (lib/financeiro/telas-do-financeiro.ts); o destino do catálogo é o do Faturamento/catálogo financeiro (PAGINAS_COM_DESTINO)",
+  "/app/financeiro": "Visão geral do Financeiro (fase 1, 30/12/2026), alcançada pelo item «Financeiro» do menu lateral e pelas abas do Financeiro (lib/navigation/telas-do-financeiro.ts); o destino do catálogo é o do Faturamento/catálogo financeiro (PAGINAS_COM_DESTINO)",
+  "/app/financeiro/a-receber": "A receber do Financeiro, alcançada pelo item «Financeiro» do menu lateral e pelas abas do Financeiro (lib/navigation/telas-do-financeiro.ts); o destino do catálogo é o do Faturamento/catálogo financeiro (PAGINAS_COM_DESTINO)",
+  "/app/financeiro/a-pagar": "A pagar do Financeiro, alcançada pelo item «Financeiro» do menu lateral e pelas abas do Financeiro (lib/navigation/telas-do-financeiro.ts); o destino do catálogo é o do Faturamento/catálogo financeiro (PAGINAS_COM_DESTINO)",
+  "/app/financeiro/relatorios": "Relatórios do Financeiro (o antigo painel do Faturamento), alcançada pelo item «Financeiro» do menu lateral e pelas abas do Financeiro (lib/navigation/telas-do-financeiro.ts); o destino do catálogo é o do Faturamento/catálogo financeiro (PAGINAS_COM_DESTINO)",
   "/app/financeiro/ajustes": "redirect para /app/financeiro/ajustes/contas — não é tela",
   "/app/agenda/historico":
     "página própria do Histórico (protótipo #/agenda/historico), alcançada pelo botão Histórico no topo da Agenda",

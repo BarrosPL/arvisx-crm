@@ -17,7 +17,7 @@ import type { Role } from "@/lib/auth/types";
 import type { ModuloOpcional } from "@/lib/instalacao/modulos";
 import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
 
-import { TELAS_DO_FINANCEIRO } from "@/lib/financeiro/telas-do-financeiro";
+import { TELAS_DO_FINANCEIRO } from "@/lib/navigation/telas-do-financeiro";
 
 import { NAV_CATALOG, NAV_GROUPS, type NavGroup, type NavGroupId } from "./catalogo";
 import { destinosDaInterface, type InterfaceSettings } from "./interface";

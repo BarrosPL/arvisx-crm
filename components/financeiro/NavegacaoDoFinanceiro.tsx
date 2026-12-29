@@ -32,7 +32,7 @@ import {
   telasVisiveis,
   type IdDaTelaDoFinanceiro,
   type TelaDoFinanceiro,
-} from "@/lib/financeiro/telas-do-financeiro";
+} from "@/lib/navigation/telas-do-financeiro";
 import type { TotaisDaSelecao } from "@/lib/financeiro/saldos";
 import {
   ArrowCircleDown,
