@@ -10228,6 +10228,7 @@ export type Database = {
           sale_id: string | null;
           source_ref: string | null;
           status: string;
+          supplier_id: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -10257,6 +10258,7 @@ export type Database = {
           sale_id?: string | null;
           source_ref?: string | null;
           status?: string;
+          supplier_id?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -10285,6 +10287,7 @@ export type Database = {
           sale_id?: string | null;
           source_ref?: string | null;
           status?: string;
+          supplier_id?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -10331,10 +10334,75 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "financial_entries_supplier_id_fkey";
+            columns: ["supplier_id"];
+            isOneToOne: false;
+            referencedRelation: "financial_suppliers";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "financial_entries_reverses_entry_id_fkey";
             columns: ["reverses_entry_id"];
             isOneToOne: false;
             referencedRelation: "financial_entries";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      financial_suppliers: {
+        Row: {
+          created_at: string;
+          default_account_plan_id: string | null;
+          document: string | null;
+          email: string | null;
+          id: string;
+          is_active: boolean;
+          name: string;
+          notes: string | null;
+          organization_id: string;
+          phone: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          default_account_plan_id?: string | null;
+          document?: string | null;
+          email?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          notes?: string | null;
+          organization_id: string;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          default_account_plan_id?: string | null;
+          document?: string | null;
+          email?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          notes?: string | null;
+          organization_id?: string;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "financial_suppliers_default_account_plan_id_fkey";
+            columns: ["default_account_plan_id"];
+            isOneToOne: false;
+            referencedRelation: "account_plans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "financial_suppliers_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
             referencedColumns: ["id"];
           },
         ];
@@ -18827,6 +18895,43 @@ export type Database = {
         Returns: string;
       };
       fn_registrar_jid_do_aviso: { Args: { p_jid: string; p_org: string }; Returns: undefined };
+      fn_financeiro_saldo_das_contas: {
+        Args: { p_org: string };
+        Returns: {
+          account_id: string;
+          currency: string;
+          entradas_cents: number;
+          is_active: boolean;
+          kind: string;
+          name: string;
+          opening_balance_cents: number;
+          saidas_cents: number;
+          saldo_cents: number;
+        }[];
+      };
+      fn_financeiro_totais_da_selecao: {
+        Args: {
+          p_account?: string;
+          p_ate?: string;
+          p_contact?: string;
+          p_currency?: string;
+          p_de?: string;
+          p_direction?: string;
+          p_hoje: string;
+          p_lead?: string;
+          p_org: string;
+          p_supplier?: string;
+        };
+        Returns: {
+          aberto_cents: number;
+          aberto_qtd: number;
+          currency: string;
+          pago_cents: number;
+          pago_qtd: number;
+          vencido_cents: number;
+          vencido_qtd: number;
+        }[];
+      };
       fn_relatorio_financeiro: {
         Args: { p_ate: string; p_de: string; p_org: string };
         Returns: Json;

@@ -34,6 +34,7 @@
 import { TEXTOS_CADENCIAS } from "./cadencias";
 import { TEXTOS_CADENCIAS_ORIGINAIS } from "./cadencias-originais";
 import { TEXTOS_HOTELARIA } from "./hotelaria";
+import { TEXTOS_FINANCEIRO } from "./financeiro";
 import { entradaDoCatalogo } from "./catalogos";
 import type { Idioma } from "./idiomas";
 import { TEXTOS_AGENDA_CONFIGURACAO } from "./agenda-configuracao";
@@ -357,6 +358,8 @@ export const DICIONARIO: Traducoes = {
   ...TEXTOS_CADENCIAS_ORIGINAIS,
   ...TEXTOS_CADENCIAS,
   ...TEXTOS_HOTELARIA,
+  // Módulo Financeiro, fase 1 (fornecedores, saldo por conta, A receber e A pagar).
+  ...TEXTOS_FINANCEIRO,
   // Operação do dia e relatório diário (lib/operacao, app/app/operacao).
   "não registrado": { es: "no registrado" },
   "outros": { es: "otros" },

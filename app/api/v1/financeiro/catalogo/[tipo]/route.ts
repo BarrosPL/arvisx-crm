@@ -1,5 +1,6 @@
 /**
- * O catálogo financeiro: contas, formas de pagamento e plano de contas.
+ * O catálogo financeiro: contas, formas de pagamento, plano de contas, regras de
+ * comissão, recorrências e, desde a 9903, fornecedores.
  *
  * ⚠️ COM SESSÃO usa o client de SESSÃO: a RLS já diz quem lê (a organização) e
  * quem escreve (manager+), e repetir a regra aqui criaria uma segunda fonte da
@@ -163,7 +164,7 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
     // 23503 é a FK: forma de pagamento apontando para conta que não é da
     // organização, ou que não existe.
     if (error.code === "23503") {
-      return fail("validation_failed", t("A conta informada não existe nesta organização."), 422, {
+      return fail("validation_failed", t(mensagemDaReferencia(e.tipo)), 422, {
         requestId,
       });
     }
@@ -210,6 +211,17 @@ async function moedaPedidaOuDaConta(
     return (data as { currency?: string | null } | null)?.currency ?? null;
   }
   return null;
+}
+
+/**
+ * A recusa da FK (23503), com o nome do que estava errado: no fornecedor é a
+ * categoria padrão (trigger `fn_fornecedor_categoria_da_organizacao`, migration
+ * 9903); nas outras entidades, a conta.
+ */
+function mensagemDaReferencia(tipo: string): string {
+  return tipo === "fornecedores"
+    ? "A categoria padrão precisa ser um plano de contas de saída desta organização."
+    : "A conta informada não existe nesta organização.";
 }
 
 const alterarSchema = z.object({ id: z.string().uuid() }).passthrough();
@@ -264,7 +276,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
     // Os mesmos da criação: 23503 é conta de outra organização (ou inexistente),
     // 23514 é a regra de comissão que ficaria sem alvo. Recusa, não erro.
     if (error.code === "23503") {
-      return fail("validation_failed", t("A conta informada não existe nesta organização."), 422, {
+      return fail("validation_failed", t(mensagemDaReferencia(e.tipo)), 422, {
         requestId,
       });
     }

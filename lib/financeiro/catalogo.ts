@@ -28,6 +28,11 @@ export const ENTIDADES_DO_CATALOGO = {
   // O MOLDE do lançamento que se repete. Entra aqui pelo mesmo motivo das
   // outras: é o que o negócio define uma vez e o cron consome todo mês.
   recorrencias: "recurring_entries",
+  // PARA QUEM A EMPRESA PAGA (migration 9903, decisão do Lucas em 30/12/2026):
+  // cadastro próprio do Financeiro, separado dos contatos do CRM. A pagar
+  // escolhe o fornecedor daqui. Mesma forma das outras (nome + ativo +
+  // organização), e a mesma porta: desativa-se, não se apaga.
+  fornecedores: "financial_suppliers",
 } as const;
 
 export type EntidadeDoCatalogo = keyof typeof ENTIDADES_DO_CATALOGO;
@@ -144,12 +149,40 @@ export const recorrenciaSchema = z.object({
   day_of_month: z.number().int().min(1).max(31),
 });
 
+/** Texto opcional: vazio vira `null` (o campo apagado na edição apaga de verdade). */
+const textoOpcional = (max: number) =>
+  z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+    z.string().trim().max(max).nullish(),
+  );
+
+/**
+ * O fornecedor (migration 9903). Só o nome é obrigatório; documento (CPF, CNPJ
+ * ou NIF), e-mail, telefone, categoria padrão e observação são opcionais.
+ *
+ * A CATEGORIA PADRÃO é um plano de contas de SAÍDA desta organização — quem
+ * confere é o trigger `fn_fornecedor_categoria_da_organizacao` (23503), e a
+ * rota traduz a recusa com nome. Ela já vem escolhida no novo a pagar.
+ */
+export const fornecedorSchema = z.object({
+  name: z.string().trim().min(2, "O nome precisa de pelo menos 2 caracteres").max(120),
+  document: textoOpcional(40),
+  email: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+    z.string().trim().max(200).email("E-mail inválido.").nullish(),
+  ),
+  phone: textoOpcional(40),
+  default_account_plan_id: z.preprocess((v) => (v === "" ? null : v), z.string().uuid().nullish()),
+  notes: textoOpcional(500),
+});
+
 export const SCHEMA_POR_ENTIDADE = {
   contas: contaSchema,
   formas_de_pagamento: formaDePagamentoSchema,
   planos_de_conta: planoDeContaSchema,
   regras_de_comissao: regraDeComissaoSchema,
   recorrencias: recorrenciaSchema,
+  fornecedores: fornecedorSchema,
 } as const;
 
 /**
@@ -185,6 +218,7 @@ const SCHEMA_PARCIAL_POR_ENTIDADE = {
     .partial()
     .refine((v) => !("attendant_user_id" in v && "event_type_id" in v) || temAlvo(v), SEM_ALVO),
   recorrencias: recorrenciaSchema.partial(),
+  fornecedores: fornecedorSchema.partial(),
 } as const;
 
 /**
@@ -216,6 +250,7 @@ export const COLUNAS_POR_ENTIDADE: Record<EntidadeDoCatalogo, string> = {
     "id, name, attendant_user_id, event_type_id, percent, is_active, created_at",
   recorrencias:
     "id, name, account_id, account_plan_id, direction, amount_cents, currency, day_of_month, is_active, created_at",
+  fornecedores: "id, name, document, email, phone, default_account_plan_id, notes, is_active, created_at",
 };
 
 /** O que a tela chama cada coisa. Nunca o nome da tabela. */
@@ -225,6 +260,7 @@ export const ROTULO_DA_ENTIDADE: Record<EntidadeDoCatalogo, string> = {
   planos_de_conta: "Plano de contas",
   regras_de_comissao: "Regra de comissão",
   recorrencias: "Lançamento recorrente",
+  fornecedores: "Fornecedor",
 };
 
 export function ehEntidadeDoCatalogo(v: string): v is EntidadeDoCatalogo {
