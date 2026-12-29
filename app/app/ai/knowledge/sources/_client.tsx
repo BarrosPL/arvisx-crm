@@ -69,6 +69,7 @@ export function AcervoClient({ titulo, sub, initialSources, initialChave, agente
     name: "acervo-de-conhecimento",
     postgresChanges: { event: "*", schema: "public", table: "ai_knowledge_sources" },
     onChange: recarregar,
+    queryKeys: [sourcesQueryKey(), chaveQueryKey()],
   });
 
   const lista = (sources ?? []).filter((s) => s.status !== "archived");

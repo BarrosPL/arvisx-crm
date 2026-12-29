@@ -64,7 +64,16 @@ const DialogContent = React.forwardRef<
           // inteiro está no bloco do modal em `app/globals.css`.
           // Protótipo `.modal`: até 520px, cantos de 14px, respiro de 20px, sem
           // borda (só a sombra `--sh-3`).
-          "ds-modal fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[520px] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto bg-surface p-5 shadow-xl sm:rounded-lg",
+          //
+          // `grid-cols-[minmax(0,1fr)]` e `[&>*]:min-w-0`: sem isso a coluna
+          // implícita do grid é `auto` e cresce até o `min-content` de um filho
+          // largo (lista de contatos, seletor de modelo), e o diálogo passa a
+          // rolar para o lado no celular (#6269). `overflow-x-hidden` e
+          // `[touch-action:pan-y_pinch-zoom]` deixam ao dedo só a rolagem
+          // vertical e o zoom de pinça (o app permite zoom; sem `pinch-zoom`
+          // a pinça que começa no diálogo não amplia a tela); o
+          // `translate-x/y-[-50%]` continua sendo a centralização.
+          "ds-modal fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[520px] translate-x-[-50%] translate-y-[-50%] grid-cols-[minmax(0,1fr)] gap-4 overflow-x-hidden overflow-y-auto overscroll-contain bg-surface p-5 shadow-xl [touch-action:pan-y_pinch-zoom] sm:rounded-lg [&>*]:min-w-0",
           className,
         )}
         {...props}

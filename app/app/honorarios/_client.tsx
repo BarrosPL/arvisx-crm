@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 
 import { CabecalhoDaTela } from "@/components/operacao/kit";
+import { Paginacao } from "@/components/ui/paginacao";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -71,13 +72,22 @@ export function Honorarios({
   const [selecionado, setSelecionado] = useState<string | null>(null);
   const [criando, setCriando] = useState(false);
 
+  const [pagina, setPagina] = useState(1);
+  const [tamanho, setTamanho] = useState(20);
+  // A chave começa por ["honorarios", "contratos"]: a invalidação do criar a alcança.
   const contratos = useQuery({
-    queryKey: ["honorarios", "contratos"],
-    queryFn: async () => (await apiClient.get<{ data: Contrato[] }>("/api/v1/honorarios/contratos")).data,
+    queryKey: ["honorarios", "contratos", pagina, tamanho],
+    queryFn: async () =>
+      await apiClient.get<{ data: Contrato[]; meta?: { total: number; total_pages: number } }>(
+        `/api/v1/honorarios/contratos?page=${pagina}&per_page=${tamanho}`,
+      ),
     retry: false,
+    placeholderData: (anterior) => anterior,
   });
+  const lista = contratos.data?.data ?? [];
+  const meta = contratos.data?.meta;
+  if (meta && pagina > meta.total_pages) setPagina(meta.total_pages);
 
-  const lista = contratos.data ?? [];
   // O protótipo abre já com as parcelas de um contrato: o primeiro da lista.
   useEffect(() => {
     if (!selecionado && lista[0]) setSelecionado(lista[0].id);
@@ -175,9 +185,24 @@ export function Honorarios({
           </Table>
         </Card>
       )}
+      {meta && meta.total > 0 ? (
+        <Paginacao
+          pagina={pagina}
+          totalDePaginas={meta.total_pages}
+          total={meta.total}
+          tamanho={tamanho}
+          onPagina={setPagina}
+          onTamanho={(n) => {
+            setTamanho(n);
+            setPagina(1);
+          }}
+          carregando={contratos.isFetching}
+        />
+      ) : null}
 
       {escolhido ? (
         <Parcelas
+          key={escolhido.id}
           contratoId={escolhido.id}
           nomeDoContrato={nomeDoContrato(escolhido, t)}
           podeGerenciar={podeGerenciar}

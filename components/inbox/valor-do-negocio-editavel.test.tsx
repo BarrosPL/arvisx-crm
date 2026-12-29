@@ -159,6 +159,29 @@ describe("painel do inbox — quem pode apagar venda (#5087)", () => {
 });
 
 describe("painel do inbox — valor do negócio editável", () => {
+  it("nome do contato longo trunca com reticências e guarda o nome inteiro no title (#6269)", async () => {
+    renderPainel();
+    // No ArvisX o nome mora no topo do painel (o `h2` do protótipo, pelo
+    // `NomeDoContatoEditavel`), não no cartão "Contato".
+    const titulo = await screen.findByRole("heading", { level: 2, name: /Fulana/ });
+    const nome = titulo.querySelector<HTMLElement>(".truncate") ?? titulo;
+    const classes = (nome.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
+    // O aside não rola mais para o lado (`overflow-x-hidden`): sem `truncate` +
+    // `max-w-full` um nome sem espaço é cortado na borda, sem reticências.
+    expect(classes).toContain("truncate");
+    expect((titulo.getAttribute("class") ?? "").split(/\s+/)).toContain("max-w-full");
+    expect(screen.getAllByTitle(/Fulana|Editar nome/).length).toBeGreaterThan(0);
+  });
+
+  it("o campo de valor usa text-base no celular para não disparar o zoom do iOS (#6269)", async () => {
+    renderPainel();
+    const campo = await screen.findByTestId("inbox-valor-input");
+    const classes = (campo.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
+    expect(classes).toContain("text-base");
+    // No ArvisX o campo do protótipo é 14px a partir do `md` (era `md:text-xs`).
+    expect(classes).toContain("md:text-sm");
+  });
+
   it("1. o campo aparece acima do 'Mover para' (protótipo) e grava «1.234,56» como 123456 centavos", async () => {
     renderPainel();
     const user = userEvent.setup();

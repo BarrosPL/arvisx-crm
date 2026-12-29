@@ -29,7 +29,9 @@ import { SeletorDeIdioma } from "@/components/shell/SeletorDeIdioma";
 import { useT } from "@/hooks/i18n/useT";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, SignOut, ShieldCheck } from "@/lib/ui/icons";
+import { useConviteDeInstalacao } from "@/lib/pwa/convite-de-instalacao";
+import { pedirInstalacao } from "@/lib/pwa/pedido-de-instalacao";
+import { Check, DownloadSimple, SignOut, ShieldCheck } from "@/lib/ui/icons";
 
 function initials(name: string | null, email: string): string {
   if (name && name.trim()) {
@@ -52,6 +54,7 @@ export function UserMenu({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho
   const { signOut } = useAuth();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const convite = useConviteDeInstalacao();
 
   if (lugar === "menu") return <ContaNoMenu />;
 
@@ -186,6 +189,23 @@ export function UserMenu({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho
               <DropdownMenuSeparator />
             </>
           )}
+          {/*
+            INSTALAR O APLICATIVO (ADR-0006, F5). Só aparece quando há uma ação
+            direta: o navegador já ofereceu a instalação (abre o diálogo dele) ou é
+            iPhone (leva ao passo a passo). Some depois de instalar.
+          */}
+          {convite !== null && (
+            <DropdownMenuItem
+              data-testid="instalar-aplicativo-no-menu"
+              onClick={() => {
+                if (convite === "pedido") void pedirInstalacao().catch(() => undefined);
+                else router.push("/app/settings/aplicativo");
+              }}
+            >
+              <DownloadSimple size={16} className="mr-2" aria-hidden />
+              {t("Instalar o aplicativo")}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem disabled={isPending} onClick={() => startTransition(async () => { await signOut(); })}>
             <SignOut size={16} className="mr-2" aria-hidden />
             {t("Sair")}
@@ -210,6 +230,7 @@ function ContaNoMenu() {
   const { signOut } = useAuth();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const convite = useConviteDeInstalacao();
   const { theme, setTheme } = useTheme();
   const idioma = useIdioma();
   const emVigor = idiomaVisivelPorCodigo(idioma);
@@ -337,6 +358,20 @@ function ContaNoMenu() {
                 <IconeDoMenu nome="server" />
                 {t("Admin da plataforma")}
               </Link>
+            </DropdownMenuItem>
+          )}
+          {/* INSTALAR O APLICATIVO (ADR-0006, F5): só com ação direta; some depois de instalar. */}
+          {convite !== null && (
+            <DropdownMenuItem
+              className={item}
+              data-testid="instalar-aplicativo-no-menu"
+              onClick={() => {
+                if (convite === "pedido") void pedirInstalacao().catch(() => undefined);
+                else router.push("/app/settings/aplicativo");
+              }}
+            >
+              <DownloadSimple size={16} aria-hidden />
+              {t("Instalar o aplicativo")}
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />

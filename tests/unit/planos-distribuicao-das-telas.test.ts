@@ -40,7 +40,7 @@ const SELETOR = permitidos(false, "admin").filter(
 
 describe("a distribuição bate com o seletor de telas", () => {
   // As telas do upstream (merge deskcomm 1141) entraram nos degraus pelo critério de docs/arvisx/PLANOS.md.
-  it("13 + 29 + 45 = 87, o tamanho do seletor (a página do Vix vale em todo plano e saiu do seletor)", () => {
+  it("13 + 29 + 45 = 87, o tamanho do seletor (a página do Vix e as integrações Feegow, Loja Integrada e Yampi valem em todo plano e saíram do seletor)", () => {
     expect(ESSENCIAL).toHaveLength(13);
     expect(STANDARD_A_MAIS).toHaveLength(29);
     expect(PREMIUM_A_MAIS).toHaveLength(45);

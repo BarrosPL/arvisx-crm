@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { HubDasConfiguracoes } from "@/components/settings/HubDasConfiguracoes";
+import { AvisoSemOrganizacao } from "@/components/shell/AvisoSemOrganizacao";
 import { secoesDasConfiguracoes } from "@/components/settings/secoes-das-configuracoes";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { modulosLigados } from "@/lib/instalacao/modulos";
@@ -56,5 +57,20 @@ export default async function SettingsHubPage() {
     agencia,
     Boolean(user.is_platform_admin && !user.support && atualizacaoPelaTelaLigada()),
   );
-  return <HubDasConfiguracoes secoes={secoes} nomeDaEmpresa={activeOrg?.name ?? null} />;
+  return (
+    <HubDasConfiguracoes
+      secoes={secoes}
+      nomeDaEmpresa={activeOrg?.name ?? null}
+      // Sem organização nenhuma seção sobra: o aviso é a porta para
+      // `/get-started` que o NavHub do upstream mostra (#6449).
+      avisoSemOrganizacao={
+        activeOrg ? null : (
+          <AvisoSemOrganizacao
+            idioma={user.idioma}
+            className="flex flex-col items-start gap-3 text-sm text-muted-foreground"
+          />
+        )
+      }
+    />
+  );
 }

@@ -78,6 +78,26 @@ const STATUS_OPTIONS: Array<{ value: NonNullable<LeadFilters["status"]>; label: 
   { value: "lost", label: "Perdidos" },
 ];
 
+/**
+ * QUANTOS FILTROS ESTÃO LIGADOS — o número do botão «Filtros» no celular
+ * (#6466), a mesma régua do Inbox (#5465).
+ *
+ * A busca ENTRA aqui: abaixo de `md` ela também mora dentro da gaveta, então
+ * esconder o termo digitado sem contá-lo faria a lista parecer vazia por
+ * defeito. "Todos"/"all" explícitos não são filtro escolhido.
+ */
+export function contarFiltrosAtivos(filters: LeadFilters): number {
+  return [
+    !!filters.search?.trim(),
+    !!filters.owner && filters.owner !== "any",
+    !!filters.status && filters.status !== "all",
+    !!filters.overdueOnly,
+    !!filters.lostReason,
+    !!filters.lostCategory,
+    marcadoresDoFiltro(filters.tag).length > 0,
+  ].filter(Boolean).length;
+}
+
 export function FilterBar({
   filters,
   onChange,

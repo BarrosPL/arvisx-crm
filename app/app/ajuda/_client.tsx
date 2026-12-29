@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
-import { blocosVisiveis } from "@/lib/ajuda/hub";
+import { blocosVisiveis, rotuloDaVersao } from "@/lib/ajuda/hub";
 import { destinosDaInterface } from "@/lib/navigation/interface";
 import { BookOpen, CaretRight } from "@/lib/ui/icons";
 import { BlocoDoPapel } from "./_papel";
@@ -88,7 +88,18 @@ export function AjudaConteudo({
                     >
                       <CaretRight size={16} />
                     </span>
-                    <span className="min-w-0 flex-1 text-sm font-semibold">{t(item.texto)}</span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="text-sm font-semibold">{t(item.texto)}</span>
+                      {/* Só o rótulo, sem comparar com a instalação (#3863, doc
+                          517): o artigo vem na mesma imagem que o exibe, então o
+                          aviso de atraso aqui só apareceria falso. Ele é da F3. */}
+                      <span className="text-[11px] text-text-muted">
+                        {t("Vale a partir da versão {versao}").replace(
+                          "{versao}",
+                          rotuloDaVersao(item.desde),
+                        )}
+                      </span>
+                    </span>
                     <CaretRight size={14} aria-hidden className="shrink-0" />
                   </Link>
                 </li>

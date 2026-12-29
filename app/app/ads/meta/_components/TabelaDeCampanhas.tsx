@@ -12,6 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
+import { Paginacao } from "@/components/ui/paginacao";
 import { useT } from "@/hooks/i18n/useT";
 import { CaretDown, CaretUp } from "@/lib/ui/icons";
 import {
@@ -254,9 +255,16 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos, rodape }: Props) {
       soAtivas ? linhasOrdenadas.filter((linha) => linha.status === "ACTIVE") : linhasOrdenadas,
     [linhasOrdenadas, soAtivas],
   );
+  const [pagina, setPagina] = useState(1);
+  const [tamanho, setTamanho] = useState(20);
+  const totalDePaginas = Math.max(1, Math.ceil(linhasVisiveis.length / tamanho));
+  const paginaAtual = Math.min(pagina, totalDePaginas);
+  const linhasDaPagina = linhasVisiveis.slice((paginaAtual - 1) * tamanho, paginaAtual * tamanho);
+
   /** Troca e grava no mesmo gesto: a escolha vale já e sobrevive ao próximo F5. */
   function trocarCriterio(novo: CriterioDeOrdenacao) {
     setCriterio(novo);
+    setPagina(1);
     gravarOrdemLembrada(armazenamentoLocal(), novo);
   }
 
@@ -362,7 +370,10 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos, rodape }: Props) {
             <input
               type="checkbox"
               checked={soAtivas}
-              onChange={(evento) => setSoAtivas(evento.target.checked)}
+              onChange={(evento) => {
+                setSoAtivas(evento.target.checked);
+                setPagina(1);
+              }}
               className="size-4 accent-[var(--color-accent)]"
             />
             {t("Só ativas")}
@@ -507,7 +518,7 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos, rodape }: Props) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {linhasVisiveis.map((linha) => {
+              {linhasDaPagina.map((linha) => {
                 const rotulo = rotuloDoIndicador(linha.resultado.indicador);
                 return (
                   <TableRow key={linha.campanhaId}>
@@ -578,6 +589,24 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos, rodape }: Props) {
               })}
             </TableBody>
           </Table>
+        </div>
+      )}
+      {linhasVisiveis.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs text-text-muted">
+            {t("A paginação considera as campanhas carregadas.")}
+          </p>
+          <Paginacao
+            pagina={paginaAtual}
+            totalDePaginas={totalDePaginas}
+            total={linhasVisiveis.length}
+            tamanho={tamanho}
+            onPagina={setPagina}
+            onTamanho={(n) => {
+              setTamanho(n);
+              setPagina(1);
+            }}
+          />
         </div>
       )}
     </CartaoDoPainel>

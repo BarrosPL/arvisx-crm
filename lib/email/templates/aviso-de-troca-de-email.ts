@@ -32,12 +32,14 @@ export function buildAvisoDeTrocaDeEmail(opts: AvisoDeTrocaDeEmailOpcoes): {
 } {
   const t = (texto: string) => traduzir(texto, opts.idioma);
   const subject = t("O e-mail de login da sua conta foi trocado");
-  const quando = t("O e-mail de login da sua conta foi trocado pelo administrador da plataforma em {data}.")
-    .replace("{data}", opts.data);
+  const quando = t(
+    "O e-mail de login da sua conta foi trocado pelo administrador da plataforma em {data}.",
+  ).replace("{data}", opts.data);
   const oQueFazer = t("Se você não reconhece a mudança, fale com o administrador da sua empresa.");
   const deAgoraEmDiante = t("Este endereço deixa de receber os e-mails de acesso desta conta.");
 
   const html = estruturaDeEmail(opts.marca, {
+    preheader: quando,
     titulo: subject,
     corpo: `<p style="margin:0 0 16px">${escapeHtml(quando)}</p>
     <p style="margin:0"><strong>${escapeHtml(oQueFazer)}</strong></p>`,

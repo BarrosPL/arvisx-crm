@@ -37,6 +37,7 @@ import { ApiError } from "@/lib/api/types";
 import { audit } from "@/lib/audit";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { atendimentoConfigPatchSchema, routingConfigSchema, validateRequest } from "@/lib/schemas";
+import { esconderContatosDeOutrosVendedoresLigado } from "@/lib/schemas/settings";
 import { destinoDoHandoffDaOrg, mesclarSettingsDeAtendimento } from "@/lib/schemas/routing";
 import { lerFiltroDeEntrada } from "@/lib/agent-engine/guardrails/filtro-de-entrada";
 import { avisosDoFiltroParaQuemConfigura } from "@/lib/atendimento/avisos-do-filtro-de-entrada";
@@ -78,11 +79,16 @@ export async function GET(req: NextRequest): Promise<Response> {
   // O filtro de entrada da IA mora ao lado (`settings.ai_entry_filter`) e ainda
   // não tem tela: lê-se e grava-se por esta rota.
   const entry_filter = lerFiltroDeEntrada(settings);
+  // #4381 — a opção de recortar Contatos no modo "Só os seus", lida pela MESMA
+  // régua que a RLS aplica: a tela não pode mostrar desligado o que o banco lê
+  // como ligado (e vice-versa).
+  const esconder_contatos_de_outros_vendedores = esconderContatosDeOutrosVendedoresLigado(settings);
   return ok(
     {
       ...routing,
       visibility_mode,
       destino_do_handoff,
+      esconder_contatos_de_outros_vendedores,
       entry_filter,
       entry_filter_warnings: avisosDoFiltroParaQuemConfigura(entry_filter, authz.idioma ?? IDIOMA_PADRAO),
     },
@@ -147,6 +153,9 @@ export async function PATCH(req: NextRequest): Promise<Response> {
   // A mescla (não-destrutiva em dois níveis) mora em `lib/schemas/routing.ts`,
   // onde o teste a lê pela mesma função.
   const { settings: nextSettings, routing, destino_do_handoff } = mesclarSettingsDeAtendimento(currentSettings, input);
+  const contatosSoOsSeus = esconderContatosDeOutrosVendedoresLigado({
+    crm: nextSettings.crm,
+  });
 
   const { error: updErr } = await supabase
     .from("organizations")
@@ -177,6 +186,9 @@ export async function PATCH(req: NextRequest): Promise<Response> {
             },
           }
         : {}),
+      // A opção muda o que o Atendente enxerga na base de contatos — é decisão
+      // de visibilidade e a auditoria tem que mostrá-la (#4381).
+      esconder_contatos_de_outros_vendedores: contatosSoOsSeus,
       // O destino do handoff muda para QUEM a IA entrega a conversa — é a
       // decisão mais visível desta rota, e a auditoria tem que mostrá-la.
       ...(destino_do_handoff !== null ? { destino_do_handoff } : {}),
@@ -195,6 +207,7 @@ export async function PATCH(req: NextRequest): Promise<Response> {
         lerFiltroDeEntrada(nextSettings),
         authz.idioma ?? IDIOMA_PADRAO,
       ),
+      esconder_contatos_de_outros_vendedores: contatosSoOsSeus,
     },
     { requestId },
   );

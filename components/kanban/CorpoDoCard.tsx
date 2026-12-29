@@ -15,6 +15,7 @@ import { etapasParaMover } from "@/lib/kanban/ordem-das-etapas";
 import type { Lead } from "@/lib/types/leads";
 import type { Stage } from "@/lib/kanban/types";
 import { cn } from "@/lib/utils";
+import { useChatFlutuante } from "./chat-flutuante/contexto";
 
 /**
  * O corpo do cartão do funil como o protótipo desenha (`.deal__meta` e
@@ -23,6 +24,9 @@ import { cn } from "@/lib/utils";
  */
 export function MetaDoCard({ lead }: { lead: Lead }) {
   const t = useT();
+  // Na tela do funil, "sem ler" abre o chat flutuante (mesmo gesto do item
+  // "Abrir conversa" do ⋯); fora dela (sem o provider) vai ao Inbox.
+  const chat = useChatFlutuante();
   const abertas = lead.tarefas?.abertas ?? 0;
   const arquivos = (lead.anexos ?? []).reduce((a, b) => a + b.total, 0);
   const semLer = lead.conversa?.unread ?? 0;
@@ -64,8 +68,22 @@ export function MetaDoCard({ lead }: { lead: Lead }) {
       {semLer > 0 && lead.conversa && (
         <Link
           href={`/app/inbox?id=${lead.conversa.id}`}
-          onClick={(e) => e.stopPropagation()}
-          title={t("Abrir esta conversa no Inbox")}
+          onClick={(e) => {
+            e.stopPropagation();
+            // Clique "puro" no funil abre a janela; com modificador (ou fora do
+            // funil) o navegador segue o href, que é o Inbox de sempre.
+            if (!chat || !lead.conversa) return;
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            e.preventDefault();
+            chat.abrir(lead.conversa.id);
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
+          title={
+            chat
+              ? t("Abrir esta conversa aqui, sem sair do funil")
+              : t("Abrir esta conversa no Inbox")
+          }
+          data-abre={chat ? "chat-flutuante" : "inbox"}
           className="inline-flex items-center gap-1 hover:text-accent"
         >
           <ChatCircle size={14} aria-hidden />

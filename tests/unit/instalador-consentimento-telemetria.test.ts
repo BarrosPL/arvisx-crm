@@ -68,6 +68,24 @@ describe("consentimento de telemetria no primeiro install", () => {
     expect(template).toContain("# SENTRY_DSN=");
   });
 
+  // ArvisX: o caso "VPS" do upstream saiu. O install.sh da ArvisX não oferece
+  // Sentry da comunidade — pede só o DSN do próprio operador ("Relatórios de
+  // erro (opcional)"), sem a pergunta "Enviar relatórios de erro anonimizados?".
+  // O texto sobre a gravação mascarada só faz sentido no instalador local, que
+  // manteve a pergunta do upstream.
+  it.each([
+    ["Ubuntu", local],
+  ])("%s explains masked error replay before asking for consent", (_, script) => {
+    const start = script.indexOf("Telemetria de erros (opcional)");
+    const question = script.indexOf("Enviar relatórios de erro anonimizados?", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(question).toBeGreaterThan(start);
+    const prompt = script.slice(start, question);
+    expect(prompt).toContain("Não há rastreamento de desempenho nem gravação contínua");
+    expect(prompt).toContain("O relatório pode incluir uma gravação dos instantes antes do erro");
+    expect(prompt).toContain("texto e mídia mascarados");
+  });
+
   it("o instalador grava o token do 'sim' e nunca a chave vazia", () => {
     expect(install).toContain('if [ -z "${SENTRY_DSN+x}" ]; then');
     expect(install).toContain('SENTRY_DSN="off"');

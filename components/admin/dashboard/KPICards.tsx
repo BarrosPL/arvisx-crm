@@ -15,7 +15,7 @@ function KPICard({
   tom,
 }: {
   label: string;
-  value: number;
+  value: number | null;
   subtitle: string;
   tom?: "warning" | "danger";
 }) {
@@ -31,7 +31,7 @@ function KPICard({
       )}
     >
       <span className="text-xs font-medium text-text-subtle">{label}</span>
-      <b className="font-display text-[1.375rem] leading-[1.05] lg:text-[1.75rem] font-semibold tracking-tight tabular-nums">{value}</b>
+      <b className="font-display text-[1.375rem] leading-[1.05] lg:text-[1.75rem] font-semibold tracking-tight tabular-nums">{value ?? "—"}</b>
       <span className="text-xs font-medium text-text-subtle">{subtitle}</span>
     </div>
   );
@@ -60,12 +60,14 @@ export function KPICards({ kpis }: { kpis: DashboardKPIs }) {
         subtitle={t("requisições próximas do prazo")}
         tom={kpis.lgpd_at_risk > 0 ? "warning" : undefined}
       />
-      {/* "acumulado": o número vem de `ai_budgets.current_month_consumed_cents`,
-          que nada zera — ver `app/api/v1/admin/dashboard/kpis/route.ts`. */}
       <KPICard
         label={t("Budgets IA")}
         value={kpis.ai_budget_warnings}
-        subtitle={t("tenants com gasto acumulado ≥80% do teto")}
+        subtitle={
+          kpis.ai_budget_warnings === null
+            ? t("indisponível")
+            : t("tenants com gasto no mês ≥80% do teto")
+        }
       />
     </div>
   );

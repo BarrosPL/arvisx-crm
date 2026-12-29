@@ -33,6 +33,7 @@ import { moduloLigado } from "@/lib/instalacao/modulos";
 
 import type { Agendamento as AgendamentoDaTela } from "@/components/agenda/tipos";
 
+import { OrientacaoDaAgendaExterna } from "@/components/agenda/OrientacaoDaAgendaExterna";
 import { AgendaClient } from "./_client";
 
 
@@ -111,7 +112,10 @@ export async function montarAgenda(modo: "agenda" | "historico") {
   // Módulo `amigo` com a conexão ativa: a agenda é a do Amigo. A grade continua
   // mostrando os espelhos (e remarcar/cancelar por ela vai ao Amigo), mas marcar
   // de novo é pela tela do Amigo, com paciente, unidade e médico escolhidos.
-  const agendaNoAmigo = (await agendaAuthority(supabase, activeOrg.orgId)).provider === "amigo";
+  // Feegow (upstream 1.146+) entra no mesmo lugar: qualquer agenda que não é a local.
+  const provedorDaAgenda = (await agendaAuthority(supabase, activeOrg.orgId)).provider;
+  const agendaExterna = provedorDaAgenda === "local" ? null : provedorDaAgenda;
+  const podeAbrirFeegow = ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
   // A porta "Lista de espera" do cabeçalho (protótipo "Órbita") só aparece com o
   // módulo instalado: sem ele a rota faz `notFound()`.
   const listaDeEsperaLigada = await moduloLigado(createAdminClient(), "lista_de_espera");
@@ -367,12 +371,9 @@ export async function montarAgenda(modo: "agenda" | "historico") {
 
   return (
     <>
-    {agendaNoAmigo && (
+    {agendaExterna && (
       <p className="px-6 pt-4 text-sm text-muted-foreground">
-        {traduzir("A agenda desta clínica está no Amigo: as consultas daqui espelham as de lá.", user.idioma)}{" "}
-        <Link href="/app/integrations/amigo?aba=agenda" className="underline">
-          {traduzir("Marcar uma consulta no Amigo", user.idioma)}
-        </Link>
+        <OrientacaoDaAgendaExterna agenda={agendaExterna} podeAbrirFeegow={podeAbrirFeegow} noTopo />
       </p>
     )}
     <AgendaClient
@@ -426,7 +427,9 @@ export async function montarAgenda(modo: "agenda" | "historico") {
       // O piso da rota de marcar é `agent`; `viewer` — e o acompanhamento só de
       // leitura, que `resolveActiveOrg` resolve como `viewer` — levaria 403. A
       // tela esconder é cortesia: quem decide segue sendo a rota.
-      podeMarcar={!agendaNoAmigo && ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent}
+      agendaExterna={agendaExterna}
+      podeAbrirFeegow={podeAbrirFeegow}
+      podeMarcar={!agendaExterna && ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent}
       tiposIniciais={(tipos ?? []).map((t) => ({
         id: t.id,
         nome: t.name,

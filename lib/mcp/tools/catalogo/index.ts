@@ -18,6 +18,7 @@ import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
 import { TOOLS_ACOMPANHAMENTO } from "./acompanhamento";
 import { TOOLS_AGENDAMENTO } from "./agendamento";
 import { TOOLS_AGENTES } from "./agentes";
+import { TOOLS_FEEGOW } from "./feegow";
 import { TOOLS_AMIGO } from "./amigo";
 import { TOOLS_ATENDIMENTO } from "./atendimento";
 import { TOOLS_COMENTARIOS } from "./comentarios";
@@ -60,6 +61,7 @@ const semAsDaCasa = (lista: ReadonlyArray<McpToolCatalogEntry>) =>
 export const TOOL_CATALOG: ReadonlyArray<McpToolCatalogEntry> = [
   ...TOOLS_AGENDAMENTO,
   ...TOOLS_AMIGO,
+  ...TOOLS_FEEGOW,
   ...semAsDaCasa(TOOLS_ATENDIMENTO),
   ...TOOLS_ESCALACAO,
   ...semAsDaCasa(TOOLS_FUNIL),

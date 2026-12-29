@@ -827,7 +827,8 @@ export function ConversationListItem({
               className="min-w-0 text-xs leading-tight text-text-muted max-md:hidden"
               aria-label={`${t("Posição")} ${queuePosition} ${t("na fila")}`}
             >
-              {queuePosition}º {t("na fila")}
+              {queuePosition}
+              {localeDaData?.code === "fr" ? (queuePosition === 1 ? "er" : "e") : "º"} {t("na fila")}
             </span>
           )}
           {/* O SELO DO EXEMPLO (`.tag--gold` com a estrela, no protótipo). Fica
@@ -912,7 +913,8 @@ export function ConversationListItem({
               aria-label={`${t("Posição")} ${queuePosition} ${t("na fila")}`}
               className="order-4 ml-auto min-w-0 truncate text-[12.5px] whitespace-nowrap text-text-subtle md:hidden"
             >
-              {queuePosition}º {t("na fila")}
+              {queuePosition}
+              {localeDaData?.code === "fr" ? (queuePosition === 1 ? "er" : "e") : "º"} {t("na fila")}
             </span>
           )}
         </div>

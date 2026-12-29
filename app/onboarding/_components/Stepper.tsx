@@ -62,7 +62,7 @@ export function Stepper({ passos }: { passos: PassoVisivel[] }) {
                   !isActive && !feito && "border-border-control",
                 )}
               >
-                {feito ? <Check size={12} weight="bold" aria-hidden /> : i + 1}
+                {feito ? <Check size={12} weight="bold" aria-hidden /> : <span aria-hidden>{i + 1}</span>}
               </span>
               {/* Some visualmente abaixo de `sm`: os rótulos são frases (`Quem
                   trabalha com ele`, `Onde ele organiza`), não palavras — com 7
@@ -70,7 +70,11 @@ export function Stepper({ passos }: { passos: PassoVisivel[] }) {
                   resto. A tela de cada passo já mostra o título por extenso
                   (`<h2>`), então o rótulo aqui é reforço, não a única fonte —
                   `sr-only` mantém ele lido por leitor de tela mesmo escondido. */}
-              <span className="sr-only sm:not-sr-only">{t(p.rotulo)}</span>
+              <span className="sr-only sm:not-sr-only">
+                {t(p.rotulo)}
+                {/* O check é só desenho: quem usa leitor de tela ouve que a etapa foi concluída. */}
+                {feito ? <span className="sr-only"> ({t("Concluída")})</span> : null}
+              </span>
             </li>
           );
         })}

@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
+import { Paginacao } from "@/components/ui/paginacao";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -512,6 +513,10 @@ export function ProspectingClient() {
   const [createdAgents, setCreatedAgents] = useState<{ id: string; name: string }[]>([]);
   // As desmarcadas ficam escondidas por padrão; este botão só decide se aparecem.
   const [mostrarDesmarcadas, setMostrarDesmarcadas] = useState(false);
+  // A lista de empresas da campanha vem inteira; a página é um recorte na tela.
+  // A seleção do cabeçalho continua valendo para TODAS as empresas, não só a página.
+  const [paginaDaLista, setPaginaDaLista] = useState(1);
+  const [tamanhoDaLista, setTamanhoDaLista] = useState(20);
   // Filtros da lista (`filtros-da-lista.ts`): só escondem da vista, não mudam a fila.
   const [filtros, setFiltros] = useState<ReadonlySet<FiltroDaLista>>(new Set());
   // #4359: a lista principal esconde as arquivadas; este interruptor as traz de
@@ -1215,6 +1220,21 @@ export function ProspectingClient() {
   function verAsArquivadas() {
     setVerArquivadas(true);
   }
+
+  // Trocar de campanha ou de recorte volta à página 1; a lista que encolhe
+  // (uma desmarcada sumiu) cai na última página que ainda existe.
+  const chaveDaLista = `${campaign?.id ?? ""}|${mostrarDesmarcadas}|${tamanhoDaLista}|${[...filtros].sort().join(",")}`;
+  const [chaveDaListaVista, setChaveDaListaVista] = useState(chaveDaLista);
+  if (chaveDaListaVista !== chaveDaLista) {
+    setChaveDaListaVista(chaveDaLista);
+    setPaginaDaLista(1);
+  }
+  const paginasDaLista = Math.max(1, Math.ceil(visiveis.length / tamanhoDaLista));
+  const paginaVistaDaLista = Math.min(paginaDaLista, paginasDaLista);
+  const visiveisDaPagina = visiveis.slice(
+    (paginaVistaDaLista - 1) * tamanhoDaLista,
+    paginaVistaDaLista * tamanhoDaLista,
+  );
   async function setSelection(candidateIds: string[], selected: boolean) {
     if (!campaign) return;
     await perform(
@@ -1304,9 +1324,10 @@ export function ProspectingClient() {
                   placeholder={data.configured ? "••••••••••••••••••" : undefined}
                   required
                   minLength={10}
+                  aria-describedby="prospecting-key-descricao"
                   className="mt-2"
                 />
-                <p className="mt-2 text-[13px] text-muted-foreground">
+                <p id="prospecting-key-descricao" className="mt-2 text-[13px] text-muted-foreground">
                   {t("A chave fica cifrada no servidor. Cada busca tem seu próprio limite de gasto.")}
                 </p>
               </div>
@@ -3458,7 +3479,7 @@ export function ProspectingClient() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {visiveis.map((c) => (
+                        {visiveisDaPagina.map((c) => (
                           <TableRow key={c.id}>
                             {canSelect && (
                               <TableCell className="max-lg:basis-auto!">
@@ -3559,6 +3580,17 @@ export function ProspectingClient() {
                       </TableBody>
                     </Table>
                   </div>
+                  {visiveis.length > 0 && (
+                    <Paginacao
+                      className="border-t p-4"
+                      pagina={paginaVistaDaLista}
+                      totalDePaginas={paginasDaLista}
+                      total={visiveis.length}
+                      tamanho={tamanhoDaLista}
+                      onPagina={setPaginaDaLista}
+                      onTamanho={setTamanhoDaLista}
+                    />
+                  )}
                 </CartaoDoKit>
               )}
             </>

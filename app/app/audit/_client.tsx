@@ -3,12 +3,13 @@
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 
 import { useT } from "@/hooks/i18n/useT";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DownloadSimple } from "@/lib/ui/icons";
+import { PaginacaoPorCursor } from "@/components/ui/paginacao-por-cursor";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -85,13 +86,37 @@ export function AuditClient() {
     [actionInput, resourceType, from, to],
   );
 
+  const chave = JSON.stringify(filters);
+  const chaveAtual = useRef(chave);
+  useEffect(() => {
+    chaveAtual.current = chave;
+  }, [chave]);
+  const [chaveDaPagina, setChaveDaPagina] = useState(chave);
+  const [pagina, setPagina] = useState(1);
+  if (chaveDaPagina !== chave) {
+    setChaveDaPagina(chave);
+    setPagina(1);
+  }
   const q = useAuditQuery(filters);
   // O protótipo mostra o NOME de quem agiu; o id curto fica só para quem já saiu da equipe.
   const equipe = useTeamMembers();
   const nomeDoAtor = new Map(
     (equipe.data?.data ?? []).map((m) => [m.user_id, m.full_name || m.email || m.user_id.slice(0, 8)] as const),
   );
-  const rows = useMemo(() => q.data?.pages.flatMap((p) => p.data) ?? [], [q.data]);
+  const paginasCarregadas = q.data?.pages.length ?? 0;
+  const rows = q.data?.pages[pagina - 1]?.data ?? [];
+  const temProxima = pagina < paginasCarregadas || Boolean(q.hasNextPage);
+  async function proximaPagina() {
+    if (pagina < paginasCarregadas) {
+      setPagina(pagina + 1);
+      return;
+    }
+    const chaveAntes = chave;
+    const resultado = await q.fetchNextPage();
+    if (chaveAtual.current === chaveAntes && (resultado.data?.pages.length ?? 0) > pagina) {
+      setPagina(pagina + 1);
+    }
+  }
 
   function handleExport() {
     const qs = new URLSearchParams();
@@ -227,18 +252,14 @@ export function AuditClient() {
         </DialogContent>
       </Dialog>
 
-      {q.hasNextPage && (
-        <div className="flex justify-center">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-text"
-            onClick={() => q.fetchNextPage()}
-            disabled={q.isFetchingNextPage}
-          >
-            {q.isFetchingNextPage ? t("Carregando…") : t("Carregar mais")}
-          </Button>
-        </div>
+      {paginasCarregadas > 0 && (
+        <PaginacaoPorCursor
+          pagina={pagina}
+          temProxima={temProxima}
+          carregando={q.isFetchingNextPage}
+          onPagina={setPagina}
+          onProxima={() => void proximaPagina()}
+        />
       )}
     </div>
   );
