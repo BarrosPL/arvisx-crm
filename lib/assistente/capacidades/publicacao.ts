@@ -105,7 +105,7 @@ function motivoDaRecusa(codigo: string): string {
 const agentePublicar = capacidade({
   nome: "agente_publicar",
   descricao:
-    "Propõe PUBLICAR o rascunho de um agente de IA (`agente_id` vem de configuracao_agentes), o mesmo que o botão Publicar da tela do agente faz. ATENÇÃO: publicado, o agente passa a responder CLIENTES REAIS, sozinho, nos canais ligados a ele. Só proponha se a pessoa pedir para publicar; antes, diga isso com clareza e sugira testar (agente_testar). O cartão é reforçado: mostra os canais e a pessoa precisa digitar a palavra confirmar. Só administrador.",
+    "Propõe PUBLICAR o rascunho de um agente de IA (`agente_id` vem de configuracao_agentes), o mesmo que o botão Publicar da tela do agente faz. ATENÇÃO: publicado, o agente passa a responder CLIENTES REAIS, sozinho, nos canais ligados a ele. Só proponha se a pessoa pedir para publicar. Quando ela pedir, chame esta ferramenta NESTA resposta (o cartão reforçado já é a confirmação; não pergunte antes se pode propor) e diga isso com clareza no mesmo texto; se ela ainda não testou, sugira testar (agente_testar). O cartão é reforçado: mostra os canais e a pessoa precisa digitar a palavra confirmar. Só administrador.",
   nivel: "sensivel",
   papelMinimo: "admin",
   alcanceNoClienteFinal: "liga_agente",
