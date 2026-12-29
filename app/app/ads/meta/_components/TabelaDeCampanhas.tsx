@@ -32,7 +32,10 @@ import {
 } from "@/lib/plataformas-de-anuncio/meta/tabela-de-campanhas";
 import type { LinhaDeCampanha } from "@/lib/plataformas-de-anuncio/types";
 
-import { CartaoDoPainel } from "@/components/painel";
+import { CartaoDoPainel, SeletorSegmentado, useFormatosDoPainel } from "@/components/painel";
+import { ChartLineUp } from "@/lib/ui/icons";
+
+import type { FiltroDeGasto } from "./PainelDasCampanhas";
 /**
  * As 16 colunas.
  *
@@ -54,7 +57,7 @@ import { CartaoDoPainel } from "@/components/painel";
  * por que uma campanha "ativa" não está entregando, que é a pergunta que traz
  * alguém a esta tela.
  */
-const ESTADO_LEGIVEL: Record<string, string> = {
+export const ESTADO_LEGIVEL: Record<string, string> = {
   ACTIVE: "Ativa",
   PAUSED: "Pausada",
   DELETED: "Excluída",
@@ -220,10 +223,38 @@ interface Props {
   avisos?: string[];
   /** Rodapé do cartão ("Período · lido em"), que a tela monta. */
   rodape?: ReactNode;
+  /**
+   * O seletor "Com gasto · Todas" (protótipo `ads-desempenho`). Controlado pela
+   * tela quando ela passa os dois — o "Ver todas na tabela" do painel põe a
+   * tabela em "Todas". Sem eles, a tabela guarda o próprio estado. Abre em
+   * "Com gasto".
+   */
+  filtroDeGasto?: FiltroDeGasto;
+  aoMudarFiltroDeGasto?: (filtro: FiltroDeGasto) => void;
 }
 
-export function TabelaDeCampanhas({ linhas, moeda, avisos, rodape }: Props) {
+/** O gasto que conta como "Com gasto": medido e maior que zero. */
+function gastou(linha: LinhaDeCampanha): boolean {
+  return linha.gasto !== null && linha.gasto > 0;
+}
+
+export function TabelaDeCampanhas({
+  linhas,
+  moeda,
+  avisos,
+  rodape,
+  filtroDeGasto,
+  aoMudarFiltroDeGasto,
+}: Props) {
   const t = useT();
+  const f = useFormatosDoPainel();
+  const [filtroProprio, setFiltroProprio] = useState<FiltroDeGasto>("com");
+  const quantasGastaram = useMemo(() => linhas.filter(gastou).length, [linhas]);
+  // Leitura sem nenhum gasto (conta parada no período): "Com gasto" esvaziaria
+  // a tabela com uma frase que não é verdade ("nenhuma ativa"). Ela abre em
+  // "Todas", que é o que existe para ler.
+  const filtroEscolhido = filtroDeGasto ?? filtroProprio;
+  const filtro: FiltroDeGasto = quantasGastaram === 0 ? "todas" : filtroEscolhido;
   const localeDaData = useLocaleDeData();
 
   /**
@@ -252,9 +283,18 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos, rodape }: Props) {
   const [soAtivas, setSoAtivas] = useState(false);
   const linhasVisiveis = useMemo(
     () =>
-      soAtivas ? linhasOrdenadas.filter((linha) => linha.status === "ACTIVE") : linhasOrdenadas,
-    [linhasOrdenadas, soAtivas],
+      linhasOrdenadas.filter(
+        (linha) =>
+          (filtro === "todas" || gastou(linha)) && (!soAtivas || linha.status === "ACTIVE"),
+      ),
+    [linhasOrdenadas, soAtivas, filtro],
   );
+
+  function trocarFiltroDeGasto(novo: FiltroDeGasto) {
+    setFiltroProprio(novo);
+    aoMudarFiltroDeGasto?.(novo);
+    setPagina(1);
+  }
   const [pagina, setPagina] = useState(1);
   const [tamanho, setTamanho] = useState(20);
   const totalDePaginas = Math.max(1, Math.ceil(linhasVisiveis.length / tamanho));
@@ -338,20 +378,34 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos, rodape }: Props) {
   };
 
   if (linhas.length === 0) {
+    /*
+      Vazio tem duas causas opostas e dizer só "nenhuma campanha" esconderia a
+      segunda: ou a conta não tem campanha nenhuma, ou tem e nenhuma delas
+      existia no período escolhido. A segunda se resolve mudando o período, e
+      quem não souber disso vai concluir que a integração está quebrada.
+
+      Desenho do `.vazio` do protótipo `ads-desempenho`: ícone, título, a mesma
+      frase de sempre e o carimbo "Período · lido em" embaixo.
+    */
     return (
-      <CartaoDoPainel titulo={t("Campanhas")} rodape={rodape}>
-        <p className="rounded-md border border-border p-4 text-sm text-text-muted">
-          {/*
-          Vazio tem duas causas opostas e dizer só "nenhuma campanha" esconderia
-          a segunda: ou a conta não tem campanha nenhuma, ou tem e nenhuma delas
-          existia no período escolhido. A segunda se resolve mudando o período,
-          e quem não souber disso vai concluir que a integração está quebrada.
-        */}
+      <section
+        data-testid="meta-ads-vazio"
+        className="grid justify-items-center gap-2 rounded-md border border-dashed border-border-strong bg-surface px-4 py-7 text-center"
+      >
+        <span
+          aria-hidden
+          className="grid size-11 place-items-center rounded-full bg-surface-elevated text-text-subtle"
+        >
+          <ChartLineUp size={22} />
+        </span>
+        <h2 className="font-display text-base font-[650]">{t("Nenhuma campanha neste período")}</h2>
+        <p className="max-w-[520px] text-[13px] text-text-muted">
           {t(
             "Nenhuma campanha neste período. Ou a conta ainda não tem campanhas, ou elas foram criadas depois da data escolhida.",
           )}
         </p>
-      </CartaoDoPainel>
+        {rodape ? <p className="mt-1 text-xs leading-[1.45] text-text-subtle">{rodape}</p> : null}
+      </section>
     );
   }
 
@@ -366,6 +420,37 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos, rodape }: Props) {
           fora da tela justamente em tela estreita, que é onde ele mais importa.
         */
         <>
+          <SeletorSegmentado<FiltroDeGasto>
+            rotulo={t("Campanhas")}
+            testId="meta-ads-tabela-filtro-de-gasto"
+            className="max-lg:basis-full"
+            valor={filtro}
+            aoMudar={trocarFiltroDeGasto}
+            opcoes={[
+              {
+                valor: "com",
+                rotulo: (
+                  <>
+                    {t("Com gasto")}
+                    <span className="font-mono text-[11px] font-medium text-text-subtle">
+                      {f.inteiro(quantasGastaram)}
+                    </span>
+                  </>
+                ),
+              },
+              {
+                valor: "todas",
+                rotulo: (
+                  <>
+                    {t("Todas")}
+                    <span className="font-mono text-[11px] font-medium text-text-subtle">
+                      {f.inteiro(linhas.length)}
+                    </span>
+                  </>
+                ),
+              },
+            ]}
+          />
           <label className="flex min-h-11 shrink-0 items-center gap-2 text-sm text-text-muted lg:mr-2 lg:min-h-0">
             <input
               type="checkbox"
