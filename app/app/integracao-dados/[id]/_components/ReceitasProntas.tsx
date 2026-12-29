@@ -18,6 +18,7 @@ import { randomId } from "@/lib/random-id";
 import { ApiError } from "@/lib/api/types";
 import { useT } from "@/hooks/i18n/useT";
 import { RECEITAS, receitaDe } from "@/lib/external-db/receitas/registro";
+import type { TipoBanco } from "@/lib/external-db/types";
 import {
   chaveDoRotulo,
   chaveUnica,
@@ -58,7 +59,7 @@ import { DotsThree } from "@/lib/ui/icons";
 interface Props {
   connectionId: string;
   /** Só mostra para conexão mysql. */
-  motor: "mysql" | "postgres";
+  motor: TipoBanco;
   /** Só o administrador edita; os demais só leem. */
   canWrite: boolean;
 }
@@ -448,7 +449,8 @@ function problemaDoEditor(
   return null;
 }
 
-function receitasDisponiveis(motor: "mysql" | "postgres"): DefinicaoDeReceita[] {
+function receitasDisponiveis(motor: TipoBanco): DefinicaoDeReceita[] {
+  if (motor === "oracle") return [];
   return [...RECEITAS.values()].filter((r) => r.motores.includes(motor));
 }
 

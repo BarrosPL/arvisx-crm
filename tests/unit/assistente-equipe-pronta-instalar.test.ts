@@ -224,7 +224,7 @@ describe("equipe_atualizar", () => {
       ...sobre,
     }) as never;
 
-  it("⭐ D3 aberta: cartão REFORÇADO sempre, de administrador, pelo instalador da tela, desfeito voltando a versão", async () => {
+  it("⭐ D3 decidida: a capacidade declara REFORÇADO (o mais forte), de administrador, pelo instalador da tela, desfeito voltando a versão", async () => {
     const { NIVEL_DO_CARTAO_DE_ATUALIZAR_A_EQUIPE } = await import("@/lib/assistente/capacidades/equipe-pronta");
     expect(NIVEL_DO_CARTAO_DE_ATUALIZAR_A_EQUIPE).toBe("sensivel");
     expect(atualizar.nivel).toBe(NIVEL_DO_CARTAO_DE_ATUALIZAR_A_EQUIPE);
@@ -235,21 +235,24 @@ describe("equipe_atualizar", () => {
     expect(atualizar.alcanceNoClienteFinal).toBeUndefined();
   });
 
-  it("⭐ o cartão nomeia só os desatualizados e pede a palavra confirmar; em ensaio, diz que só os telefones de teste falam", async () => {
+  it("⭐ D3, em ensaio: cartão SIMPLES, nomeia só os desatualizados e diz que só os telefones de teste falam", async () => {
     trocarDependenciasDaEquipePronta({ estado: async () => estado() });
     const r = await atualizar.preparar!({} as never, ctx);
+    expect(r.nivel).toBe("escrever");
     expect(r.resumo).toContain("Atendimento, Agendamento");
     expect(r.resumo).not.toContain("Propostas");
     expect(r.resumo).toMatch(/telefones de teste/);
-    expect(r.resumo).toMatch(/digite a palavra confirmar/);
+    expect(r.resumo).not.toMatch(/digite a palavra confirmar/);
     expect(r.itens.map((i) => i.rotulo)).toEqual(["Atendimento", "Agendamento"]);
   });
 
-  it("⭐ equipe ATIVA: o cartão avisa que clientes reais recebem a versão nova", async () => {
+  it("⭐ D3, equipe ATIVA: cartão REFORÇADO, avisa que clientes reais recebem a versão nova e pede confirmar", async () => {
     trocarDependenciasDaEquipePronta({ estado: async () => estado({ modo: "ativo" }) });
     const r = await atualizar.preparar!({} as never, ctx);
+    expect(r.nivel).toBeUndefined();
     expect(r.resumo).toMatch(/ATIVA/);
     expect(r.resumo).toMatch(/clientes reais/);
+    expect(r.resumo).toMatch(/digite a palavra confirmar/);
   });
 
   it("sem cartão: equipe não instalada, tudo em dia, ou agente editado à mão (a decisão é da tela)", async () => {

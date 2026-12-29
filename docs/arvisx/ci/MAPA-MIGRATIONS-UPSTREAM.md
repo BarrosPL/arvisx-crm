@@ -45,16 +45,25 @@ em poucas semanas. A regra abaixo resolve cada colisão na hora da sincronizaç�
 
 | Upstream (arquivo original) | Versão | ArvisX (arquivo) | Motivo |
 |---|---|---|---|
-| (preenchido no bloco C) | | | |
+| `20261224180000_9802_indicacao_repasses.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261224180001_9870_indicacao_repasses.sql` | o número colide com uma migration nossa da faixa 9802-9809; o carimbo colidia com a nossa 9852 (20261224180000) e ganhou +1 s (regra 3) |
+| `20261224150000_9803_memoria_lida_pela_gestao.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261224150000_9871_memoria_lida_pela_gestao.sql` | o número colide com uma migration nossa da faixa 9802-9809 |
+| `20261224160000_9804_contato_pessoal_da_pessoa_do_cadastro.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261224160000_9872_contato_pessoal_da_pessoa_do_cadastro.sql` | o número colide com uma migration nossa da faixa 9802-9809 |
+| `20261224170000_9805_proposta_segue_o_negocio.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261224170000_9873_proposta_segue_o_negocio.sql` | o número colide com uma migration nossa da faixa 9802-9809 |
+| `20261224163500_9806_contagens_do_inbox_sem_jit.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261224163500_9874_contagens_do_inbox_sem_jit.sql` | o número colide com uma migration nossa da faixa 9802-9809 |
+| `20261225100000_9807_faturacao_do_negocio.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261225100001_9875_faturacao_do_negocio.sql` | o número colide com uma migration nossa da faixa 9802-9809; o carimbo colidia com a nossa 9856 (20261225100000) e ganhou +1 s (regra 3) |
+| `20261225100100_9808_faturacao_do_negocio_na_anonimizacao.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261225100100_9876_faturacao_do_negocio_na_anonimizacao.sql` | o número colide com uma migration nossa da faixa 9802-9809 |
+| `20261225100200_9809_faturacao_acompanha_a_troca_de_funil.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261225100200_9877_faturacao_acompanha_a_troca_de_funil.sql` | o número colide com uma migration nossa da faixa 9802-9809 |
 
 ## Migrations do ArvisX criadas pela sincronização
 
 | Arquivo | O que faz |
 |---|---|
 | `20261226120000_9900_reconciliacao_deskcomm_1160.sql` | junta 9711+9825 (`fn_gasto_de_ia_do_mes`, `fn_update_budget_consumption`), 9735+9844 (`fn_publish_ai_agent_version`), 9765+9846 (`fn_inbox_contagens`); recoloca a régua do setor da 9839 nas policies que a 9750 reescreve |
+| `20261226150000_9901_devolver_do_setor_sobre_a_9793.sql` | junta 9793 (upstream: a conversa sem dono só para conversa nova/setor/participante; contato pessoal só de quem marcou) + 9837/9838 (devolver ao automático a conversa vista pelo SETOR) em `fn_conversation_assign` |
 
 ## Migrations do upstream alteradas ao entrar
 
 | Arquivo | Alteração |
 |---|---|
 | `20261216013721_9732_canal_de_sms.sql` | `meta_social` mantido nos dois CHECKs de `channel_sessions` |
+| as 8 renumeradas (9870-9877) | quando o cabeçalho começava pelo número, a primeira linha diz o novo e o original (`-- 9874 (upstream 9806)`) |

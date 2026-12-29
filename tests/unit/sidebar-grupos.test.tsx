@@ -22,6 +22,13 @@ const authRef: { user: Pick<AuthUser, "is_platform_admin">; activeOrg: ActiveOrg
   activeOrg: null,
 };
 
+// O jsdom 31.3 responde `matchMedia` pela largura (1024px casa `min-width: 64rem`),
+// e a casca montaria o seletor de organizacao do computador. Estes casos medem
+// o menu sem esse seletor, como no jsdom anterior.
+vi.mock("@/lib/ui/tela-larga", async (original) => ({
+  ...(await original<object>()),
+  useTelaLarga: () => false,
+}));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
   useAuth: () => authRef,
   usePermission: () => false,

@@ -85,6 +85,13 @@ const org = {
 } as ActiveOrg;
 
 let contexto: { user: AuthUser; activeOrg: ActiveOrg | null } = { user: usuario, activeOrg: org };
+// O jsdom 31.3 responde `matchMedia` pela largura (1024px casa `min-width: 64rem`),
+// e a casca montaria o seletor de organizacao do computador. Estes casos medem
+// o menu sem esse seletor, como no jsdom anterior.
+vi.mock("@/lib/ui/tela-larga", async (original) => ({
+  ...(await original<object>()),
+  useTelaLarga: () => false,
+}));
 vi.mock("@/hooks/auth/AuthProvider", () => ({ useAuth: () => contexto }));
 
 const simbolo = () => document.querySelector("[data-simbolo-da-marca]");

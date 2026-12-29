@@ -243,7 +243,7 @@ export function PainelDeVendas({ periodoInicial, tz }: { periodoInicial: Periodo
             />
             <CartaoDeNumero
               testId="cartao-conversao"
-              rotulo={t("Conversão")}
+              rotulo={t("Taxa de fechamento")}
               valor={painel.conversao === null ? null : f.porcentagem(painel.conversao)}
               nota={`${f.inteiro(painel.negocios_ganhos)} ${t("ganhos")} · ${f.inteiro(painel.perdidos)} ${t("perdidos")}`}
             />

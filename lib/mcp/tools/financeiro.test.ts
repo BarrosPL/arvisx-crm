@@ -231,7 +231,16 @@ beforeEach(() => {
   semear();
   h.audit.mockReset().mockResolvedValue(undefined);
   h.chave.mockReset();
-  rpc = vi.fn(async () => ({
+  rpc = vi.fn(async (...a: unknown[]) =>
+    a[0] === "fn_financeiro_saldo_das_contas"
+      ? {
+          data: [
+            { account_id: CONTA, name: "Caixa", kind: "cash", currency: "brl", is_active: true, opening_balance_cents: 1000, entradas_cents: 20000, saidas_cents: 5000, saldo_cents: 16000 },
+            { account_id: "velha", name: "Velha", kind: "bank", currency: "BRL", is_active: false, opening_balance_cents: 0, entradas_cents: 0, saidas_cents: 0, saldo_cents: 0 },
+          ],
+          error: null,
+        }
+      : {
     data: {
       entradas_cents: 30000,
       saidas_cents: 5000,
@@ -242,7 +251,7 @@ beforeEach(() => {
       },
     },
     error: null,
-  }));
+  });
 });
 
 describe("registro, catálogo, escopo e papel", () => {
@@ -320,6 +329,14 @@ describe("financeiro_resumo", () => {
       ["BRL", 15000],
       ["USD", 10000],
     ]);
+  });
+
+  it("traz o saldo de cada conta ativa, pela mesma leitura da Visão geral (9904)", async () => {
+    const r = (await financeiroResumo.handler({ de: "2026-12-01", ate: "2026-12-24" }, ctx())) as {
+      saldo_das_contas: Array<{ name: string; currency: string; saldo_cents: number }>;
+    };
+    expect(rpc).toHaveBeenCalledWith("fn_financeiro_saldo_das_contas", { p_org: ORG });
+    expect(r.saldo_das_contas.map((c) => [c.name, c.currency, c.saldo_cents])).toEqual([["Caixa", "BRL", 16000]]);
   });
 
   it("sem datas usa o mês corrente no fuso da empresa", async () => {

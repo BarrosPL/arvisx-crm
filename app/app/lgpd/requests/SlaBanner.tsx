@@ -2,7 +2,7 @@
 import { Aviso } from "@/components/ui/aviso";
 import { useT } from "@/hooks/i18n/useT";
 import type { LgpdRequest } from "@/hooks/useLgpdRequests";
-import { pedidoDaLgpdEmAberto } from "@/lib/lgpd/pedido-em-aberto";
+import { STATUS_ENCERRADOS } from "@/lib/lgpd/types";
 
 interface SlaBannerProps {
   requests: LgpdRequest[];
@@ -10,8 +10,8 @@ interface SlaBannerProps {
 
 export function SlaBanner({ requests }: SlaBannerProps) {
   const t = useT();
-  // A régua de "em aberto" é a mesma do hub de /account-suspended.
-  const active = requests.filter((r) => pedidoDaLgpdEmAberto(r.status));
+  // Encerrados vêm de `STATUS_ENCERRADOS` (#6738), que inclui o `refused`.
+  const active = requests.filter((r) => !STATUS_ENCERRADOS.includes(r.status));
 
   const critical = active.filter(
     (r) => r.sla_bucket === "overdue" || r.sla_bucket === "critical",

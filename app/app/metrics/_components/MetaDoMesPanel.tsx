@@ -101,22 +101,17 @@ export function MetaDoMesPanel({
           {mes ? ` · ${mes}` : ""}
         </>
       }
-      rodape={
-        estado === "ok" ? (
-          <>
-            {t("Fixo no mês corrente; não segue o filtro de atendente.")}
-            {podeConfigurar ? (
-              <>
-                {" "}
-                <Link
-                  href="/app/settings/metas"
-                  className="font-semibold text-primary underline-offset-4 hover:underline"
-                >
-                  {t("Definir a meta")}
-                </Link>
-              </>
-            ) : null}
-          </>
+      // Protótipo `ads-desempenho`: a regra do quadro é o subtítulo, sempre à
+      // vista, e "Definir a meta" vai para as ferramentas do cartão.
+      subtitulo={t("Fixo no mês corrente; não segue o filtro de atendente.")}
+      ferramentas={
+        estado === "ok" && podeConfigurar ? (
+          <Link
+            href="/app/settings/metas"
+            className="inline-flex min-h-11 items-center text-[13px] font-semibold text-accent underline-offset-4 hover:underline lg:min-h-0"
+          >
+            {t("Definir a meta")}
+          </Link>
         ) : undefined
       }
     >
@@ -151,12 +146,14 @@ export function MetaDoMesPanel({
               )}
             </p>
             {podeConfigurar ? (
-              <Link
-                href="/app/settings/metas"
-                className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-              >
-                {t("Definir a meta")}
-              </Link>
+              <div>
+                <Link
+                  href="/app/settings/metas"
+                  className="inline-flex h-11 items-center rounded-sm border border-border-control bg-surface px-4 text-sm font-semibold text-text hover:bg-surface-elevated lg:h-[38px]"
+                >
+                  {t("Definir a meta")}
+                </Link>
+              </div>
             ) : (
               <p className="text-sm text-muted-foreground">
                 {t("Só quem administra a empresa define a meta.")}
@@ -169,29 +166,43 @@ export function MetaDoMesPanel({
           ? metas.map((m) => (
               <div
                 key={m.id}
-                className="grid gap-2 border-t border-border py-3 first:border-t-0 first:pt-0"
+                className="grid gap-1.5 border-t border-border py-2.5 first:border-t-0 first:pt-0"
                 data-meta={m.indicador}
               >
-                <div className="flex flex-wrap items-baseline justify-between gap-2.5">
-                  <span className="min-w-0 truncate font-bold">
+                {/* `.meta-l` do protótipo `ads-desempenho`: nome e "% da meta"
+                    na linha de cima, "x de y" grande, o trilho e, embaixo, o
+                    que falta e a projeção. Os `data-meta` continuam os mesmos. */}
+                <div className="flex items-baseline justify-between gap-2 text-[13px]">
+                  <b className="min-w-0 truncate font-bold">
                     {m.escopo === "vendedor"
                       ? (nomes?.[m.vendedor_id ?? ""] ?? t("Vendedor"))
                       : m.escopo === "funil"
                         ? (m.pipeline_nome ?? t("Funil"))
                         : t("Empresa (total)")}
-                  </span>
-                  <span className="shrink-0 font-display text-2xl leading-none font-[650] tabular-nums">
-                    <span data-meta="percentual">{m.percentual}%</span>
-                    <small className="ml-1 font-sans text-xs font-medium text-text-subtle">
-                      {t("da meta")}
-                    </small>
+                  </b>
+                  <span className="shrink-0 text-text-subtle">
+                    <span data-meta="percentual" className="tabular-nums">
+                      {m.percentual}%
+                    </span>{" "}
+                    {t("da meta")}
                   </span>
                 </div>
 
-                <div className="relative h-3 w-full overflow-hidden rounded-md bg-surface-3">
+                <div className="font-display text-[22px] leading-tight font-[650] tabular-nums">
+                  <span data-meta="realizado">{numeroDaMeta(m, m.realizado)}</span>{" "}
+                  <small className="font-sans text-[13px] font-medium text-text-subtle">
+                    {t("de")}{" "}
+                    <span className="tabular-nums" data-meta="alvo">
+                      {numeroDaMeta(m, m.alvo)}
+                    </span>{" "}
+                    {m.indicador === "valor_vendido" ? t("vendidos") : t("Vendas ganhas")}
+                  </small>
+                </div>
+
+                <div className="relative h-2.5 w-full overflow-hidden rounded-[5px] bg-surface-elevated">
                   <div
                     data-meta="barra"
-                    className="absolute inset-y-0 left-0 rounded-md transition-[width]"
+                    className="absolute inset-y-0 left-0 rounded-[5px] transition-[width]"
                     style={{
                       width: `${Math.min(100, Math.max(0, m.percentual))}%`,
                       background: m.atingida ? "var(--color-success)" : corDaSerie(0),
@@ -199,17 +210,10 @@ export function MetaDoMesPanel({
                   />
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-[13px] text-text-muted">
-                  <span>
-                    <span className="font-bold text-text tabular-nums" data-meta="realizado">
-                      {numeroDaMeta(m, m.realizado)}
-                    </span>{" "}
-                    {t("de")}{" "}
-                    <span className="tabular-nums" data-meta="alvo">
-                      {numeroDaMeta(m, m.alvo)}
-                    </span>{" "}
-                    {m.indicador === "valor_vendido" ? t("vendidos") : t("Vendas ganhas")}
-                  </span>
+                {/* A projeção até o fim do mês (#4796) usa o MESMO cálculo para
+                    os dois indicadores: quantidade projetada em vendas, valor
+                    projetado na moeda da organização. */}
+                <p className="text-xs leading-[1.45] text-text-subtle">
                   <span className={m.atingida ? "font-bold text-success" : undefined}>
                     {m.atingida ? (
                       t("Meta atingida.")
@@ -223,20 +227,16 @@ export function MetaDoMesPanel({
                       </>
                     )}
                   </span>
-                </div>
-
-                {/* A projeção até o fim do mês (#4796) usa o MESMO cálculo para
-                    os dois indicadores: quantidade projetada em vendas, valor
-                    projetado na moeda da organização. */}
-                {m.projecao !== null ? (
-                  <p className="text-xs leading-normal text-text-subtle">
-                    {t("No ritmo atual, o mês fecha em")}{" "}
-                    <span className="font-bold text-text tabular-nums" data-meta="projecao">
-                      {numeroDaMeta(m, m.projecao)}
-                    </span>
-                    .
-                  </p>
-                ) : null}
+                  {m.projecao !== null ? (
+                    <>
+                      {" · "}
+                      {t("No ritmo atual, o mês fecha em")}{" "}
+                      <span className="tabular-nums" data-meta="projecao">
+                        {numeroDaMeta(m, m.projecao)}
+                      </span>
+                    </>
+                  ) : null}
+                </p>
 
                 {m.realizado_truncado ? (
                   <p className="text-xs text-muted-foreground" data-meta="piso">

@@ -14,6 +14,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useAuth } from "@/hooks/auth/AuthProvider";
+import { useConsultaDepoisDeMontar } from "@/hooks/ui/useDepoisDeMontar";
 import { apiClient } from "@/lib/api/client";
 import { roleAtLeast } from "@/lib/auth/types";
 
@@ -22,14 +23,21 @@ export const CHAVE_DA_CONTAGEM_DE_SUGESTOES = ["social-comments", "sugestoes", "
 export function useContagemDeSugestoes(): number {
   const { activeOrg } = useAuth();
   const podeVer = roleAtLeast(activeOrg?.role, "manager");
-  const { data } = useQuery({
-    queryKey: [...CHAVE_DA_CONTAGEM_DE_SUGESTOES, activeOrg?.orgId ?? null],
-    enabled: podeVer && !!activeOrg?.orgId,
-    refetchInterval: 60_000,
-    queryFn: async () => {
-      const r = await apiClient.get<{ data: { aguardando: number } }>("/api/v1/social-comments/sugestoes/contagem");
-      return r.data.aguardando;
-    },
-  });
+  const habilitada = podeVer && !!activeOrg?.orgId;
+  // O menu lê este número na casca, antes de a página hidratar: com o cache já
+  // cheio, o primeiro render divergiria do HTML do servidor (React #418). A
+  // marca de montagem é a mesma dos outros contadores (`useConsultaDepoisDeMontar`).
+  const { data } = useConsultaDepoisDeMontar(
+    useQuery({
+      queryKey: [...CHAVE_DA_CONTAGEM_DE_SUGESTOES, activeOrg?.orgId ?? null],
+      enabled: habilitada,
+      refetchInterval: 60_000,
+      queryFn: async () => {
+        const r = await apiClient.get<{ data: { aguardando: number } }>("/api/v1/social-comments/sugestoes/contagem");
+        return r.data.aguardando;
+      },
+    }),
+    habilitada,
+  );
   return podeVer ? (data ?? 0) : 0;
 }

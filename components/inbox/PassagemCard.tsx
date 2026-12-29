@@ -208,7 +208,7 @@ function Corpo({ cartao, tituloId }: { cartao: CartaoDaPassagem; tituloId: strin
                   <span className="italic">{t("Sem a frase registrada no rastro.")}</span>
                 )}
                 {veto.codigo !== null && (
-                  <code className="ml-1 rounded-[4px] bg-muted px-1 py-0.5 text-[11px]">
+                  <code className="ml-1 rounded-[4px] bg-muted px-1 py-0.5 text-xs">
                     {veto.codigo}
                   </code>
                 )}
@@ -313,7 +313,7 @@ function Rodape({
 
   if (cartao.estado === "reconhecida") {
     return (
-      <p className="mt-2 text-[11px] text-muted-foreground">
+      <p className="mt-2 text-xs text-muted-foreground">
         {cartao.assumidaPor === null
           ? t("Alguém da equipe já assumiu este atendimento.")
           : `${t("Assumida por")} ${cartao.assumidaPor}`}
@@ -323,7 +323,7 @@ function Rodape({
 
   if (cartao.estado === "devolvida") {
     return (
-      <p className="mt-2 text-[11px] text-muted-foreground">
+      <p className="mt-2 text-xs text-muted-foreground">
         {t("Atendimento devolvido ao automático — ninguém assumiu.")}
       </p>
     );
@@ -351,7 +351,7 @@ function Rodape({
               </Link>
             </Button>
           ) : (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {t("Confirme na ficha do contato se ele pediu para não receber mais mensagens.")}
             </p>
           )}
@@ -362,7 +362,7 @@ function Rodape({
       // aqui seria dois botões para um ato; ficar mudo deixaria o cartão mais
       // caro da entrega sem nada a dizer para metade dos leitores.
       return (
-        <p className="mt-2 text-[11px] text-muted-foreground">
+        <p className="mt-2 text-xs text-muted-foreground">
           {cartao.acao.donoNome === null
             ? t("Outra pessoa está atendendo. Se precisar assumir, use Transferir no topo da conversa.")
             : `${cartao.acao.donoNome} ${t("está atendendo. Se precisar assumir, use Transferir no topo da conversa.")}`}

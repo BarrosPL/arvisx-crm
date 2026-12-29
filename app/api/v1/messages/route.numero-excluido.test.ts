@@ -96,10 +96,12 @@ describe("POST /api/v1/messages — conversa de número excluído", () => {
     const res = await POST(pedido());
 
     expect(res.status).toBe(201);
+    // O 4º argumento é a régua de alcance da sessão (`podeAbrirConversa`): a
+    // conversa do contato no número vivo só é reaberta por quem a alcança.
     expect(mockedAbrir).toHaveBeenCalledWith(expect.anything(), ORG, {
       contact_id: CONTATO,
       channel_session_id: NUMERO_B,
-    });
+    }, expect.any(Function));
     expect(mockedSend).toHaveBeenCalledTimes(1);
     expect(mockedSend.mock.calls[0]![2].conversation_id).toBe(NOVA);
     expect((await res.json()).data.conversation_id).toBe(NOVA);
@@ -115,7 +117,7 @@ describe("POST /api/v1/messages — conversa de número excluído", () => {
     expect(mockedAbrir).toHaveBeenCalledWith(expect.anything(), ORG, {
       contact_id: CONTATO,
       channel_session_id: NUMERO_A,
-    });
+    }, expect.any(Function));
   });
 
   it("sem regra que decida entre dois números: 409 com as opções, e nada é enviado", async () => {

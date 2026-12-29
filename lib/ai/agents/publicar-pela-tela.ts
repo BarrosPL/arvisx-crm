@@ -15,6 +15,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { publishAgentVersion } from "@/lib/ai/agents/publish";
 import { PUBLISH_ERROR_CODES } from "@/lib/ai/agents/validation";
 import { audit } from "@/lib/audit";
+import { logger } from "@/lib/logger";
 import { toolIdAceito } from "@/lib/mcp/servidor-externo/ids";
 import { VALID_TOOL_IDS } from "@/lib/mcp/tools";
 
@@ -53,12 +54,26 @@ export async function publicarVersaoDoAgente(
 
   // Pre-flight: tool_ids do target version são válidos no catálogo MCP atual?
   // (catálogo evolui — validar à hora do publish, fora da transação SQL.)
-  const { data: targetV } = await admin
+  const { data: targetV, error: erroDaLeitura } = await admin
     .from("ai_agent_versions")
     .select("id, agent_id, organization_id, tool_ids, status")
     .eq("id", versionId)
     .eq("organization_id", organizationId)
     .maybeSingle();
+
+  // Upstream 1.17x: leitura que não respondeu não é "versão não encontrada":
+  // sai como falha interna, e a causa fica no log com o `request_id` do pedido.
+  if (erroDaLeitura) {
+    logger.error("[ai_agents/publish] a leitura da versão não concluiu", {
+      organization_id: organizationId,
+      agent_id: agentId,
+      version_id: versionId,
+      request_id: requestId,
+      error: (erroDaLeitura.message ?? "sem detalhe").slice(0, 500),
+      ...(erroDaLeitura.code ? { code: erroDaLeitura.code } : {}),
+    });
+    return { ok: false, code: "internal_error", status: 500, message: t("Erro ao publicar.") };
+  }
 
   if (!targetV || targetV.agent_id !== agentId) {
     return { ok: false, code: "version_not_found", status: 404, message: t("Version não encontrada.") };

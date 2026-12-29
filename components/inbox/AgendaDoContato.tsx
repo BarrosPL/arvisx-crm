@@ -5,8 +5,13 @@
  * o horário) ou "Nenhum horário marcado.", e o "Marcar" no título da seção.
  *
  * Lê a MESMA rota da Agenda (`GET /api/v1/agenda/agendamentos?contact_id=`),
- * com o recorte de agora até 180 dias: a rota recusa listagem sem recorte, e o
+ * com o recorte de agora até 60 dias: a rota recusa listagem sem recorte, e o
  * que o atendimento quer saber é o que vem pela frente.
+ *
+ * ⚠️ O teto é da rota: períodos acima de `MAXIMO_DE_DIAS` (62, em
+ * `lib/agenda/consulta.ts`) voltam 422 `agenda_listagem_janela_invalida`. Com
+ * 180 dias a seção nunca carregava e o console acusava o 422 a cada conversa
+ * aberta (e2e `extensoes-turno-laudos`, CI do bloco B em 27/12/2026).
  */
 import Link from "next/link";
 import { useMemo } from "react";
@@ -29,6 +34,9 @@ interface Proximo {
   contatoId?: string | null;
 }
 
+/** Abaixo do `MAXIMO_DE_DIAS` (62) da rota, com folga para a virada do horário de verão. */
+const DIAS_PARA_A_FRENTE = 60;
+
 const SITUACOES_ENCERRADAS = new Set(["cancelado", "cancelada", "faltou", "nao_compareceu", "concluido", "concluida"]);
 
 export function AgendaDoContato({ contactId, conversationId }: { contactId: string; conversationId: string }) {
@@ -36,7 +44,7 @@ export function AgendaDoContato({ contactId, conversationId }: { contactId: stri
   const locale = useLocaleDeData();
   const recorte = useMemo(() => {
     const de = new Date();
-    const ate = new Date(de.getTime() + 180 * 24 * 60 * 60 * 1000);
+    const ate = new Date(de.getTime() + DIAS_PARA_A_FRENTE * 24 * 60 * 60 * 1000);
     return { de: de.toISOString(), ate: ate.toISOString() };
   }, []);
   const q = useQuery({

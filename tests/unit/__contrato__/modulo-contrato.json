@@ -1,5 +1,5 @@
 {
-  "host_api_version": 2,
+  "host_api_version": 3,
   "areas": [
     "contatos",
     "negocios",
@@ -196,6 +196,8 @@
     ],
     "analise": [
       "GET /api/v1/financeiro/lancamentos",
+      "GET /api/v1/financeiro/lancamentos/totais",
+      "GET /api/v1/financeiro/saldos",
       "GET /api/v1/honorarios/contratos",
       "GET /api/v1/honorarios/contratos/[id]/parcelas",
       "GET /api/v1/metrics/atrito",
@@ -498,7 +500,7 @@
         {
           "nome": "agendaSettingsWriteSchema",
           "origem": "@/lib/schemas/settings",
-          "hash": "e5b0ab5a9419b500"
+          "hash": "35421081b1da0084"
         }
       ],
       "resposta": []
@@ -938,7 +940,7 @@
         {
           "nome": "querySchema",
           "origem": "local",
-          "hash": "d756cf9ca31cad76"
+          "hash": "271d8cc98e331e68"
         }
       ],
       "resposta": []
@@ -1383,12 +1385,22 @@
         {
           "nome": "criarLancamentoSchema",
           "origem": "@/lib/financeiro/lancamentos",
-          "hash": "d7e1dfb63dda0316"
+          "hash": "0bfe0e795fb67026"
         },
         {
           "nome": "filtroDeLancamentosSchema",
           "origem": "@/lib/financeiro/lancamentos",
-          "hash": "f83af75cd6d37d6a"
+          "hash": "2a38c101aa882943"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/financeiro/lancamentos/totais": {
+      "corpo": [
+        {
+          "nome": "filtroDosTotaisSchema",
+          "origem": "@/lib/financeiro/saldos",
+          "hash": "4ed970ec543fd30c"
         }
       ],
       "resposta": []
@@ -1953,7 +1965,7 @@
         {
           "nome": "configuracaoDeCampanhasSchema",
           "origem": "@/lib/campanhas/configuracao",
-          "hash": "af8d65667f1e2056"
+          "hash": "e4f4dac744d29299"
         }
       ],
       "resposta": []
@@ -2073,7 +2085,7 @@
         {
           "nome": "vocabularioDeTagsSchema",
           "origem": "@/lib/schemas/tags",
-          "hash": "ae8fa751d8a15906"
+          "hash": "6b070a0dfc968d9d"
         }
       ],
       "resposta": [

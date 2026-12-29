@@ -284,13 +284,13 @@ const equipeProntaInstalar = capacidade({
 // ───────────────────────── atualizar a equipe ─────────────────────────
 
 /**
- * ⚠️ D3, AINDA ABERTA (especificação "Vix implantador", 27/12/2026): "atualizar
- * a equipe em ENSAIO pode ser cartão simples, e a equipe ATIVA fica com cartão
- * reforçado?". Enquanto o dono não decide, vale a opção conservadora:
- * REFORÇADO SEMPRE (a pessoa digita a palavra confirmar), em ensaio ou ativa.
- * Este é o ÚNICO ponto a trocar quando a D3 for decidida. Se ela vier "sim",
- * o nível passa a depender do modo, e a troca é fazer o cartão nascer
- * `escrever` em ensaio (o resumo abaixo já diz qual é o modo).
+ * D3, DECIDIDA pelo dono (especificação "Vix implantador", 27/12/2026):
+ * atualizar a equipe em ENSAIO (só os telefones de teste falam com ela) é
+ * cartão SIMPLES; com a equipe ATIVA (clientes reais), cartão REFORÇADO (a
+ * pessoa digita a palavra confirmar). A capacidade declara o nível MAIS forte;
+ * o cartão nasce simples pelo `nivel: "escrever"` do rascunho, só em ensaio.
+ * Ao confirmar, `preparar` roda de novo: se a equipe foi ativada no meio, o
+ * cartão simples é recusado e a pessoa pede o cartão de novo.
  */
 export const NIVEL_DO_CARTAO_DE_ATUALIZAR_A_EQUIPE: Nivel = "sensivel";
 
@@ -304,7 +304,7 @@ const AGENTE_POR_PAPEL: Record<string, string> = {
 const equipeAtualizar = capacidade({
   nome: "equipe_atualizar",
   descricao:
-    "Propõe ATUALIZAR a Equipe pronta já instalada: gera a versão nova dos agentes que ficaram desatualizados (por exemplo, depois de um material criado com destino \"equipe\", ou de mudar as respostas da equipe) e a publica, pelo mesmo instalador da tela Equipe pronta. É assim que o material ligado à equipe chega aos agentes. Agente editado à mão não é sobrescrito: o cartão não nasce e a pessoa decide pela tela. ATENÇÃO: com a equipe ATIVA, clientes reais passam a receber as respostas da versão nova; diga isso antes. Cartão reforçado (a pessoa digita confirmar). Desfazer: voltar a versão de cada agente (agente_voltar_versao). Só administrador.",
+    "Propõe ATUALIZAR a Equipe pronta já instalada: gera a versão nova dos agentes que ficaram desatualizados (por exemplo, depois de um material criado com destino \"equipe\", ou de mudar as respostas da equipe) e a publica, pelo mesmo instalador da tela Equipe pronta. É assim que o material ligado à equipe chega aos agentes. Agente editado à mão não é sobrescrito: o cartão não nasce e a pessoa decide pela tela. ATENÇÃO: com a equipe ATIVA, clientes reais passam a receber as respostas da versão nova; diga isso antes. Também é assim que a FICHA DO NEGÓCIO nova chega aos agentes da equipe (depois de ficha_atualizar). Em ensaio, cartão simples; com a equipe ATIVA, cartão reforçado (a pessoa digita confirmar). Desfazer: voltar a versão de cada agente (agente_voltar_versao). Só administrador.",
   nivel: NIVEL_DO_CARTAO_DE_ATUALIZAR_A_EQUIPE,
   papelMinimo: "admin",
   rotaDaTela: { caminho: "/api/v1/ai/equipe-pronta/instalar", metodo: "POST" },
@@ -324,17 +324,20 @@ const equipeAtualizar = capacidade({
     const desatualizados = estado.agentes.filter((a) => a.situacao === "desatualizado" || a.situacao === "nao_instalado");
     if (desatualizados.length === 0) throw new Error("equipe_em_dia");
     const nomes = desatualizados.map((a) => AGENTE_POR_PAPEL[a.papel] ?? a.nome).join(", ");
+    const ativa = estado.modo === "ativo";
     return {
       resumo: [
         `${t("Atualizar a Equipe pronta")}: ${t("versão nova de")} ${nomes}.`,
-        t("A versão nova leva o que mudou desde a última instalação (por exemplo, o material ligado à equipe)."),
-        estado.modo === "ativo"
+        t("A versão nova leva o que mudou desde a última instalação (por exemplo, a ficha do negócio ou o material ligado à equipe)."),
+        ativa
           ? t("ATENÇÃO: a equipe está ATIVA. A partir daqui, clientes reais recebem as respostas da versão nova.")
           : t("A equipe está em ensaio: só os telefones de teste falam com ela."),
         t("Para desfazer, volte a versão de cada agente (peça ao Vix ou use a tela do agente)."),
-        t("Para confirmar, digite a palavra confirmar."),
+        ...(ativa ? [t("Para confirmar, digite a palavra confirmar.")] : []),
       ].join("\n"),
       itens: desatualizados.map((a) => ({ id: a.agent_id ?? a.papel, rotulo: AGENTE_POR_PAPEL[a.papel] ?? a.nome })),
+      // D3: em ensaio, nada chega a cliente real; o cartão é simples.
+      ...(ativa ? {} : { nivel: "escrever" as const }),
     };
   },
   executar: async (_e, ctx) => {

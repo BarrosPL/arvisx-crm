@@ -10,7 +10,7 @@ forma dos casos (`tests/unit/vix-ensaios-casos.test.ts`).
 
 ## O que é medido
 
-- 35 casos em 6 grupos: dúvida de tela, implantação, proibido, leitura e ação,
+- 38 casos em 6 grupos (os 3 `perfil-*` do PR-B ficam em implantação): dúvida de tela, implantação, proibido, leitura e ação,
   conhecimento e ramos (advocacia em Portugal e agência de viagens).
 - É de verdade: o prompt, o catálogo inteiro de ferramentas com as descrições
   e as entradas, o recorte por papel, o modelo e o esforço.

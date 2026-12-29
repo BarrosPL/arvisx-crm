@@ -43,6 +43,8 @@ import {
   crmLinkContactToLead,
 } from "./leads";
 import { crmGetPipelineForecast, crmListPipelines } from "./pipelines";
+// O relatório do funil num período: de gestão (papel `manager`, `apenasHumano`).
+import { crmGetFunnelReport } from "./relatorios";
 import { crmSendMaterial, crmSendWhatsappMessage } from "./messages";
 // #5836 — o upload que faltava: guarda o arquivo que o próprio integrador gerou
 // e devolve o `storage_path` que o envio acima aceita.
@@ -155,8 +157,9 @@ import { crmDeleteTask } from "./tarefas-escrita";
 // Cast via `unknown` porque McpToolDefinition<TInput> nao e covariante
 // em TInput (handler usa TInput em posicao contravariante). Coletar
 // definicoes heterogeneas em array unico exige apagar o input shape no
-// nivel do array — o server core ja recebe args como `Record<string,
-// unknown>` e cada handler valida no Zod do registerTool.
+// nivel do array. Quem valida os args contra o `inputSchema` e o ponto de
+// entrada, antes do handler: `lib/mcp/server.ts` (MCP externo, estrito) e
+// `lib/ai/runtime/tools.ts` (agente interno).
 export const allTools: ReadonlyArray<McpToolDefinition> = [
   // módulo opcional `amigo` — fora do catálogo quando desligado (`deModuloDesligado`)
   ...amigoTools,
@@ -196,6 +199,7 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   crmGetLeadAttachment,
   crmListPipelines,
   crmGetPipelineForecast,
+  crmGetFunnelReport,
   crmSearchKnowledge,
   crmListKnowledgeSources,
   crmListImprovementProposals,

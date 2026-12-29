@@ -25,9 +25,15 @@
 import type { NextRequest, NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import { lerCorpoComTeto, TETO_DO_AVISO } from "@/lib/api/corpo-com-teto";
 import { fail, ok } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
+import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  lojaEmMaisDeUmaEmpresa,
+  recusarLojaEmMaisDeUmaEmpresa,
+} from "@/lib/nuvemshop/loja-em-varias-empresas";
 import { createLgpdRequest, findContactByExternalId } from "@/lib/lgpd/repository";
 import {
   abrirCicloLgpd,
@@ -35,6 +41,7 @@ import {
   gravarPonteiroLgpd,
   type LinhaDoPonteiro,
 } from "../ponteiro-lgpd";
+import { abrirPedidosDerivados, registrarFalhaDoDerivado } from "../pedido-derivado";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -91,7 +98,9 @@ function verifyHmacSha256(
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
   // 1. Read raw body for HMAC
-  const rawBody = await req.text();
+  const lido = await lerCorpoComTeto(req, TETO_DO_AVISO, {});
+  if (!lido.ok) return lido.response;
+  const rawBody = await lido.corpo.text();
 
   // 2. Parse JSON
   let body: NuvemshopCustomerRedactPayload;
@@ -118,6 +127,14 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     .eq("store_metadata->>store_id", storeId)
     .maybeSingle();
 
+  if (lojaEmMaisDeUmaEmpresa(lookupErr)) {
+    return recusarLojaEmMaisDeUmaEmpresa(
+      rawBody,
+      req.headers.get("x-linkedstore-hmac-sha256"),
+      storeId,
+      "customer/redact",
+    );
+  }
   if (lookupErr || !integration) {
     console.warn(`[lgpd-customer-redact] tenant not found for store_id=${storeId}`);
     // Intentional 404 — this is a LGPD endpoint; fail-open would be wrong.
@@ -238,8 +255,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       receivedAt: now,
       slaDays: 15,
       payload: {
-        // Store customer object for worker — PII stays here, not in audit log
-        customer: body.customer ?? null,
+        // Minimização: só o id na loja. O worker acha o contato por `contact_id`
+        // e `external_customer_id` e não lê e-mail, telefone nem documento;
+        // o e-mail serve só à busca acima, em memória (migration 9768 limpa os antigos).
+        customer: customerId !== null ? { id: body.customer?.id } : null,
         store_id: storeId,
         orders_to_redact: body.orders_to_redact ?? [],
         webhook_log_id: webhookLogId,
@@ -298,6 +317,82 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       webhook_log_id: webhookLogId,
     },
   });
+
+  // 9b. Organizações que já tiveram a loja e ainda guardam pedidos deste
+  //     cliente recebem um pedido derivado só com o id do cliente na loja
+  //     (issue #6680). Ele nasce `received` e SEM sinal ao worker: só executa
+  //     quando uma pessoa da organização de destino aprova (ou recusa).
+  //     O pedido principal já nasceu; falha na entrega secundária não derruba
+  //     o ack. A criação fica neste arquivo de propósito: o gate
+  //     `so-a-nuvemshop-cria-pedido-de-titular` só admite os 3 webhooks.
+  try {
+    const alvos = await abrirPedidosDerivados({
+      admin,
+      orgAtual: orgId,
+      storeId,
+      customerId,
+      eventType: "customer/redact",
+      externalEventId,
+    });
+    const derivados: string[] = [];
+    for (const alvo of alvos) {
+      try {
+        const derivado = await createLgpdRequest({
+          organizationId: alvo.organizationId,
+          requestType: "redact",
+          source: "nuvemshop",
+          contactId: alvo.contactId,
+          externalCustomerId: customerId,
+          receivedAt: new Date(),
+          slaDays: 15,
+          payload: alvo.payload,
+        });
+        derivados.push(derivado.id);
+
+        await audit({
+          action: "lgpd.redact_received",
+          organizationId: alvo.organizationId,
+          resourceType: "lgpd_request",
+          resourceId: derivado.id,
+          metadata: {
+            source: "nuvemshop",
+            store_id: storeId,
+            external_customer_id: customerId,
+            contact_id: alvo.contactId,
+            due_at: derivado.due_at,
+            webhook_log_id: alvo.webhookLogId,
+            derivado: true,
+          },
+        });
+
+        if (alvo.webhookLogId) {
+          await fecharPonteiroLgpd(admin, alvo.organizationId, alvo.webhookLogId, { ok: true });
+        }
+      } catch (err) {
+        await registrarFalhaDoDerivado(admin, alvo, {
+          storeId,
+          customerId,
+          eventType: "customer/redact",
+          erro: err,
+        });
+      }
+    }
+    if (derivados.length > 0) {
+      // A correlação fica no nível da plataforma, sem organização: o destino
+      // não recebe o id da origem, e a origem não vê os ids dos derivados.
+      await audit({
+        action: "lgpd.derived_requests_created",
+        resourceType: "lgpd_request",
+        resourceId: requestId,
+        metadata: { source: "nuvemshop", pedidos_derivados: derivados },
+      });
+    }
+  } catch (err) {
+    logger.error("[lgpd-customer-redact] pedido derivado falhou", {
+      organization_id: orgId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
 
   // Fecha o ponteiro ANTES do ack: o pedido nasceu e o sinal foi emitido —
   // a reentrega do Nuvemshop passa a reconhecer (`processed`) em vez de

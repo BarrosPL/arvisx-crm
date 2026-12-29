@@ -38,6 +38,13 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), message: vi.fn() } }));
+// ArvisX: com o jsdom 31.3 o `matchMedia` responde pela largura (1024px é tela
+// larga) e o formulário desenharia o "Salvar rascunho" do computador ao lado do
+// menu do celular montado abaixo. Estes casos medem a tela estreita, como antes.
+vi.mock("@/lib/ui/tela-larga", async (original) => ({
+  ...(await original<object>()),
+  useTelaLarga: () => false,
+}));
 vi.mock("@/app/app/ai/agents/[id]/_actions", () => ({
   saveAgentDraftAction: acoes.salvar,
   publishAgentAction: acoes.publicar,
@@ -402,5 +409,38 @@ describe("temConfiguracaoAvancada — o que conta como ajuste fora do simples", 
 
   it("chave própria sem chave na instalação é a única saída, não ajuste", () => {
     expect(temConfiguracaoAvancada(versaoSimples({ credential_id: "cred-1" }) as never, {})).toBe(false);
+  });
+});
+
+describe("janela de histórico no gatilho da compaction (#6845)", () => {
+  const AVISO = /o resumo automático da conversa pode rodar a cada resposta/;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.removeItem(PREFERENCIA);
+  });
+
+  it("abaixo do gatilho não avisa", () => {
+    editar(versaoSimples({ history_message_window: 39 }), { gatilhoDaCompaction: 40 });
+    expect(screen.getByLabelText("Mensagens anteriores que ele lê")).toHaveValue(39);
+    expect(screen.queryByText(AVISO)).not.toBeInTheDocument();
+  });
+
+  it("no gatilho avisa, com o número que o motor usa", () => {
+    editar(versaoSimples({ history_message_window: 40 }), { gatilhoDaCompaction: 40 });
+    expect(screen.getByText(AVISO)).toHaveTextContent("A partir de 40 mensagens");
+  });
+
+  it("o aviso aparece quando a pessoa sobe o número no campo", () => {
+    window.localStorage.setItem(PREFERENCIA, "true");
+    editar(versaoSimples(), { gatilhoDaCompaction: 30 });
+    expect(screen.queryByText(AVISO)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Mensagens anteriores que ele lê"), { target: { value: "30" } });
+    expect(screen.getByText(AVISO)).toHaveTextContent("A partir de 30 mensagens");
+  });
+
+  it("sem o gatilho vindo do servidor, não avisa", () => {
+    editar(versaoSimples({ history_message_window: 200 }));
+    expect(screen.queryByText(AVISO)).not.toBeInTheDocument();
   });
 });

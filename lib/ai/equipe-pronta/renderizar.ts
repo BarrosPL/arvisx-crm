@@ -11,7 +11,9 @@
  *
  *   1. o PAPEL                 — igual para todas as empresas;
  *   2. as REGRAS COMUNS        — iguais para os quatro papéis;
- *   3. "## Esta empresa"       — GERADO aqui a partir do perfil e do contexto.
+ *   3. "## Esta empresa"       — GERADO aqui a partir do perfil e do contexto
+ *                                (com a ficha do negócio, a seção "O que o dono
+ *                                definiu" entra perto do fim do bloco).
  *
  * ⚠️ O BLOCO "ESTA EMPRESA" É DADO GERADO, NÃO TEXTO ESCRITO À MÃO. O tipo de
  * agenda entra com o id e o slug REAIS, resolvidos pelo instalador; a etapa do
@@ -24,6 +26,7 @@
  */
 import { createHash } from "node:crypto";
 
+import { CAMPOS_DA_FICHA } from "@/lib/assistente/ficha-campos";
 import type { PerfilDoNegocio } from "@/lib/schemas/equipe-pronta";
 import { DEFINICOES_DAS_ETAPAS, ETAPAS_DA_EQUIPE } from "./etapas";
 import { pacoteDoTipo, secaoDoRamo, semCamposPorPreencher, type PacoteDeNicho } from "./nichos";
@@ -147,6 +150,7 @@ export function blocoEstaEmpresa(
   contexto: ContextoDaInstalacao,
   pacote: PacoteDeNicho | null = pacoteDoTipo(perfil.negocio.tipo_de_negocio),
 ): string {
+  const ficha = secaoDoQueODonoDefiniu(contexto.fichaDoDono, perfil);
   const partes = [
     TITULO_DE_ESTA_EMPRESA,
     [
@@ -175,10 +179,65 @@ export function blocoEstaEmpresa(
     perfil.ligacoes.pode_ligar
       ? "Ligações: a equipe pode ligar para a pessoa, se ela aceitar."
       : "Ligações: não ofereça ligação. O atendimento é por mensagem.",
-    secaoDaBaseNoTexto(perfil),
+    secaoDaBaseNoTexto(perfil, ficha !== null),
+    ...(ficha !== null ? [ficha] : []),
     ...(pacote ? [secaoDoRamo(pacote)] : []),
   ];
   return partes.join("\n\n");
+}
+
+/** O título da seção da ficha. Os testes de universalidade procuram por ele. */
+export const TITULO_DO_QUE_O_DONO_DEFINIU = "### O que o dono definiu";
+
+/**
+ * Teto da ficha no texto do agente (PR-B do "Vix implantador"). A ficha vai no
+ * prefixo fixo (system prompt), que entra no cache do provedor: 4.000
+ * caracteres (≈ 1.000 tokens) bastam para o que o dono conta numa entrevista,
+ * e, com a base encolhida para `TETO_DA_BASE_COM_FICHA`, cabem no teto da
+ * versão (20.000 caracteres, `versionCreateSchema`) no pior caso, em todo papel.
+ */
+export const TETO_DA_FICHA_NO_TEXTO = 4000;
+
+/** As linhas não vazias de um texto, aparadas e sem marcador de lista. */
+function linhasDe(texto: string): string[] {
+  return texto
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^\s*[-•*]\s*/, "").trim())
+    .filter((l) => l !== "");
+}
+
+/**
+ * A seção "O que o dono definiu": a FICHA DO NEGÓCIO (`assistente_fichas`) no
+ * texto do agente, ou `null` quando não há nada a dizer — e aí o bloco é o de
+ * sempre, byte a byte (o teste de universalidade prova).
+ *
+ * "Quando chamar uma pessoa" que já está, linha por linha, na lista do
+ * questionário (que `gravarPerfil` espelha) não se repete aqui.
+ */
+export function secaoDoQueODonoDefiniu(
+  ficha: ContextoDaInstalacao["fichaDoDono"],
+  perfil: PerfilDoNegocio,
+): string | null {
+  if (!ficha) return null;
+  const situacoes = new Set(perfil.humano.situacoes.map((s) => s.trim().toLowerCase()));
+  const linhas: string[] = [];
+  for (const { campo, rotulo } of CAMPOS_DA_FICHA) {
+    const valor = (ficha[campo] ?? "").replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+    if (valor === "") continue;
+    if (campo === "quando_chamar_humano" && linhasDe(valor).every((l) => situacoes.has(l.toLowerCase()))) continue;
+    linhas.push(valor.includes("\n") ? `${rotulo}:\n${valor}` : `${rotulo}: ${valor}`);
+  }
+  if (linhas.length === 0) return null;
+  const corpo = linhas.join("\n");
+  const texto =
+    corpo.length > TETO_DA_FICHA_NO_TEXTO
+      ? `${corpo.slice(0, TETO_DA_FICHA_NO_TEXTO).trimEnd()}\n[...] O restante da ficha não coube aqui.`
+      : corpo;
+  return [
+    TITULO_DO_QUE_O_DONO_DEFINIU,
+    "O dono da empresa escreveu isto na ficha do negócio. Use para responder e siga o que ele definiu. Preço e horário: se o catálogo e a agenda disserem outra coisa, valem eles. O que não estiver aqui nem neles, não invente: diga que vai confirmar com a equipe.",
+    texto,
+  ].join("\n\n");
 }
 
 /**
@@ -201,13 +260,25 @@ export function textoDaBase(perfil: PerfilDoNegocio): string {
 /** Teto da cópia da base no texto do agente: o resto continua só na fonte de conhecimento. */
 export const TETO_DA_BASE_NO_TEXTO = 6000;
 
-function secaoDaBaseNoTexto(perfil: PerfilDoNegocio): string {
+/**
+ * Com a ficha no texto, a cópia da base encolhe: ficha cheia (4.000) mais base
+ * cheia (6.000) passavam do teto da versão no papel de Propostas (medido:
+ * 20.472 caracteres). A base inteira continua na fonte de conhecimento. Sem
+ * ficha, nada muda (o texto de antes, byte a byte).
+ */
+export const TETO_DA_BASE_COM_FICHA = 4000;
+
+function secaoDaBaseNoTexto(perfil: PerfilDoNegocio, temFicha = false): string {
   const base = textoDaBase(perfil);
   if (base === "") {
-    return "Serviços, preços, horários, políticas e perguntas frequentes NÃO estão neste texto: consulte o catálogo, a agenda e a base de conhecimento.";
+    // Com a ficha no texto, a frase de sempre ("NÃO estão neste texto") mentiria.
+    return temFicha
+      ? "Preços e horários oficiais estão no catálogo e na agenda; políticas e perguntas frequentes, na base de conhecimento. O que o dono definiu está logo abaixo."
+      : "Serviços, preços, horários, políticas e perguntas frequentes NÃO estão neste texto: consulte o catálogo, a agenda e a base de conhecimento.";
   }
-  const cortou = base.length > TETO_DA_BASE_NO_TEXTO;
-  const texto = cortou ? `${base.slice(0, TETO_DA_BASE_NO_TEXTO).trimEnd()}\n[...] O restante está na base de conhecimento.` : base;
+  const teto = temFicha ? TETO_DA_BASE_COM_FICHA : TETO_DA_BASE_NO_TEXTO;
+  const cortou = base.length > teto;
+  const texto = cortou ? `${base.slice(0, teto).trimEnd()}\n[...] O restante está na base de conhecimento.` : base;
   return [
     "Informações que o dono da empresa escreveu (use para responder; se o catálogo, a agenda ou a base de conhecimento disserem outra coisa, valem eles, e se a pergunta não estiver aqui nem lá, não invente: diga que vai confirmar com a equipe):",
     texto,

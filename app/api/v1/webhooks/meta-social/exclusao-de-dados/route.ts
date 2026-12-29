@@ -13,6 +13,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { lerCorpoComTeto } from "@/lib/api/corpo-com-teto";
 import { comIdDaRequisicao, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { appDaConexaoDireta } from "@/lib/channels/meta-social/app";
@@ -31,8 +32,13 @@ export const runtime = "nodejs";
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const requestId = randomUUID();
-  const texto = await req.text();
-  if (texto.length > 8000) return fail("invalid_request", "payload_too_large", 413, { requestId });
+  const lido = await lerCorpoComTeto(req, 8000, {
+    requestId,
+    acimaDoTeto: "payload_too_large",
+    codigo: "invalid_request",
+  });
+  if (!lido.ok) return lido.response;
+  const texto = await lido.corpo.text();
   const signed = new URLSearchParams(texto).get("signed_request");
   const { appSecret } = await appDaConexaoDireta();
   const pedido = lerSignedRequest(signed, appSecret);

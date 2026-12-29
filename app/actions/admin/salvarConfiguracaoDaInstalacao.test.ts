@@ -37,13 +37,15 @@ beforeEach(() => {
 
 describe("as chaves da cobrança só se escrevem pela tela de Cobrança", () => {
   // #4056 (upstream): o Efi Bank é o terceiro provedor do mesmo contrato, com o
-  // par de credenciais dele (EFI_CLIENT e EFI_WEBHOOK_TOKEN).
-  it("controle: a sonda enxerga as dez chaves da cobrança (régua, modo fiscal, Stripe, Asaas e Efi)", () => {
+  // par de credenciais dele (EFI_CLIENT e EFI_WEBHOOK_TOKEN). #6442 (upstream): a
+  // comissão de indicação também é da tela de Cobrança.
+  it("controle: a sonda enxerga as onze chaves da cobrança (régua, modo fiscal, comissão, Stripe, Asaas e Efi)", () => {
     // Por nome, e não por contagem: a contagem (7) ficou velha quando o modo fiscal
     // (COBRANCA_MODO_FISCAL, d851fde5a) entrou no catálogo, e o título já dizia "seis".
     expect([...DA_COBRANCA].sort()).toEqual([
       "ASAAS_API_KEY",
       "ASAAS_WEBHOOK_TOKEN",
+      "COBRANCA_COMISSAO_INDICACAO_PERCENTUAL",
       "COBRANCA_IVA",
       "COBRANCA_MODO_FISCAL",
       "COBRANCA_PROVEDOR",
