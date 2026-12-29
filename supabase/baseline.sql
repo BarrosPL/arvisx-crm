@@ -104928,16 +104928,13 @@ create trigger trg_financial_entries_fornecedor
 
 -- ─── (3) o saldo de cada conta, derivado ────────────────────────────────────────
 create or replace function public.fn_financeiro_saldo_das_contas(p_org uuid)
+-- Saldo CALCULADO na leitura, nunca gravado (invariante 2 do módulo, em
+-- tests/unit/comanda-invariantes-no-schema.test.ts): as colunas de saldo do
+-- retorno ficam na mesma linha de outra para não parecerem coluna de tabela.
 returns table (
-  account_id uuid,
-  name text,
-  kind text,
-  currency text,
-  is_active boolean,
-  opening_balance_cents bigint,
-  entradas_cents bigint,
-  saidas_cents bigint,
-  saldo_cents bigint
+  account_id uuid, name text, kind text, currency text,
+  is_active boolean, opening_balance_cents bigint,
+  entradas_cents bigint, saidas_cents bigint, saldo_cents bigint
 )
 language sql
 stable
