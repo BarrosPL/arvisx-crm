@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meta Ads e Desempenho — protótipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--
+  Protótipo das telas Análise › Meta Ads (/app/ads/meta) e Análise › Desempenho (/app/metrics).
+  Só visual e lugar: todo bloco, texto e controle sai do código de hoje
+  (app/app/ads/meta/_components/*, app/app/metrics/_components/*). Cores e medidas são os tokens
+  da paleta "Cinza claro" do Órbita (app/globals.css, :root) e as peças do kit components/painel.
+  Endereço: index.html#tela=meta|desempenho&disp=desktop|celular&estado=dados|carregando|vazio
+-->
+<style>
+:root{
+  --color-bg:#eff0f2; --color-surface:#ffffff; --color-surface-elevated:#e7e9ec; --color-surface-3:#dde0e4;
+  --color-text:#1a1d21; --color-text-muted:#474c54; --color-text-subtle:#5e636b;
+  --color-border:#dcdfe3; --color-border-strong:#c4c8ce; --color-border-control:#7c8189;
+  --color-accent:#1c6e4d; --color-cta:#3d434b; --color-cta-hover:#2e333a;
+  --color-ouro:#2e9b6e; --color-ouro-texto:#1c6e4d; --color-ouro-fundo:#e7f5ee; --color-ouro-linha:#bde2cf;
+  --color-success:#1b7650; --color-success-bg:#eaf6ef; --color-warning:#9a5e0c; --color-warning-bg:#fdf4e6; --color-warning-fg:#6f4409;
+  --color-error:#b42f2f; --color-error-bg:#fcedeb; --color-error-fg:#8a2222;
+  --g1:#2e9b6e; --g2:#2a78d6; --g3:#eb6834; --g4:#6250d6; --g5:#eda100; --g-ant:#b8bcc3; --g-grade:#e9ebee;
+  --o1:#86bea1; --o2:#56a47f; --o3:#318b65; --o4:#1c6e4d; --o5:#1e583f;
+  --sidebar-active:#e7f5ee;
+  --r-sm:6px; --r-md:10px; --r-lg:14px;
+  --f-sans:"Onest",ui-sans-serif,system-ui,"Segoe UI",sans-serif;
+  --f-display:"Familjen Grotesk","Onest",ui-sans-serif,system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#cfd3d8;color:var(--color-text);font-family:var(--f-sans);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+
+/* ───── barra do protótipo (não faz parte da tela) ───── */
+.pbar{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 16px;background:#1a1d21;color:#e9ebee;font-size:13px}
+.pbar b{font-family:var(--f-display);font-size:15px;margin-right:6px}
+.pbar .grp{display:flex;align-items:center;gap:6px}
+.pbar .grp span{color:#9aa0a8;font-size:12px}
+.pbar button{border:1px solid #474c54;background:transparent;color:#e9ebee;border-radius:6px;padding:5px 10px;cursor:pointer;min-height:32px}
+.pbar button[aria-pressed=true]{background:#e9ebee;color:#1a1d21;border-color:#e9ebee;font-weight:600}
+.pbar a{color:#b6d9c6}
+body.shot .pbar,body.shot .notas{display:none}
+body.shot{background:var(--color-bg)}
+body.shot .mhead,body.shot .tabbar{position:static}
+.rank>*,.rank__l>*,.duplas>*,.dupla>*,.part>*,.danos>*{min-width:0}
+
+/* ───── moldura: desktop ou celular (container query: a tela responde à largura da moldura) ───── */
+.stage{padding:20px 0 28px;display:flex;justify-content:center}
+.frame{container:app/inline-size;width:100%;max-width:1440px;background:var(--color-bg);box-shadow:0 1px 0 rgba(0,0,0,.04),0 8px 30px rgba(20,24,30,.12)}
+.frame.celular{width:390px;border-radius:28px;overflow:hidden;border:8px solid #1a1d21}
+body.shot .stage{padding:0}
+body.shot .frame{box-shadow:none;max-width:none}
+body.shot .frame.celular{width:100%;border:0;border-radius:0}
+
+.app{display:block;min-height:900px}
+.side{display:none}
+.mhead{display:flex;align-items:center;gap:10px;height:56px;padding:0 16px;background:var(--color-surface);border-bottom:1px solid var(--color-border);position:sticky;top:0;z-index:5}
+.mhead h1{flex:1;margin:0;font-family:var(--f-display);font-size:18px;font-weight:650}
+.mhead .ic{width:40px;height:40px;border-radius:999px;display:grid;place-items:center;color:var(--color-text-muted)}
+.orbe{width:28px;height:28px;border-radius:999px;background:radial-gradient(circle at 35% 35%,#86bea1,#1c6e4d)}
+.tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:sticky;bottom:0;background:var(--color-surface);border-top:1px solid var(--color-border);z-index:5}
+.tabbar a{display:grid;justify-items:center;gap:2px;padding:8px 0 10px;font-size:11px;color:var(--color-text-subtle);text-decoration:none;min-height:56px}
+.tabbar a.on{color:var(--color-accent);font-weight:600}
+.tabbar svg{width:22px;height:22px}
+.page{padding:16px 16px 24px;display:flex;flex-direction:column;gap:12px}
+.page__head{display:none}
+
+@container app (min-width:1024px){
+  .app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:900px}
+  .side{display:flex;flex-direction:column;gap:2px;background:var(--color-surface);border-right:1px solid var(--color-border);padding:16px 12px}
+  .mhead,.tabbar{display:none}
+  .page{padding:32px 40px 40px;gap:16px;max-width:1360px;width:100%;margin:0 auto}
+  .page__head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+}
+.side .logo{display:flex;align-items:center;gap:8px;font-family:var(--f-display);font-weight:700;font-size:17px;padding:4px 8px 14px}
+.side .logo i{width:26px;height:26px;border-radius:8px;background:var(--color-cta);display:block}
+.side .grp{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-text-subtle);padding:12px 10px 4px}
+.side a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:var(--r-sm);color:#474c54;text-decoration:none;font-size:13.5px}
+.side a.on{background:var(--sidebar-active);color:var(--color-text);font-weight:600}
+.side a svg{width:17px;height:17px;flex:none}
+.page__head h1{margin:0;font-family:var(--f-display);font-size:28px;line-height:1.1;font-weight:650;letter-spacing:-.01em}
+.page__head p{margin:4px 0 0;color:var(--color-text-subtle);font-size:14px}
+
+/* ───── kit dos painéis (components/painel) ───── */
+.card{display:grid;align-content:start;gap:12px;min-width:0;background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--r-md);padding:14px}
+@container app (min-width:1024px){.card{padding:16px 18px}}
+.card>*{min-width:0}
+.card__head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px}
+.card__head h2{margin:0;font-family:var(--f-display);font-size:16px;line-height:1.2;font-weight:650}
+.card__head .sub{margin:2px 0 0;font-size:13px;line-height:1.4;color:var(--color-text-subtle)}
+.card__tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%}
+.card__tools>*{flex:1}
+@container app (max-width:1023px){.card__tools .seg,.card__tools .legenda{flex:1 1 100%}}
+@container app (min-width:1024px){.card__tools{width:auto}.card__tools>*{flex:none}}
+.card__foot{font-size:12px;line-height:1.45;color:var(--color-text-subtle)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+@container app (min-width:1024px){
+  .grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:start}
+  .col{gap:16px}
+  .c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+  .stretch{align-items:stretch}.stretch>.col>.card:last-child{flex:1}
+}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpis.uma{grid-template-columns:minmax(0,1fr)}
+@container app (max-width:1023px){.seg button{white-space:normal;line-height:1.2;text-align:center}}
+@container app (min-width:1024px){.kpis,.kpis.uma{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
+.kpi{position:relative;display:grid;align-content:start;gap:4px;min-width:0;border:1px solid var(--color-border);background:var(--color-surface);border-radius:var(--r-md);padding:12px}
+@container app (min-width:1024px){.kpi{padding:14px 16px 12px}}
+.kpi.destaque{border-color:var(--color-ouro-linha);background:var(--color-ouro-fundo)}
+.kpi__r{font-size:12px;font-weight:600;color:var(--color-text-muted)}
+@container app (min-width:1024px){.kpi__r{font-size:13px}}
+.kpi__v{font-family:var(--f-display);font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.05;font-size:24px}
+@container app (min-width:1024px){.kpi__v{font-size:30px}.kpi.destaque .kpi__v{font-size:38px}}
+.kpi.destaque .kpi__v{font-size:28px}
+.kpi__n{font-size:12px;line-height:1.35;color:var(--color-text-subtle)}
+
+/* barras de ranking */
+.rank{display:grid;gap:10px}
+.rank__l{display:grid;gap:5px}
+.rank__t{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.rank__t .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank__t .v{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rank__t small{font-weight:500;color:var(--color-text-subtle);margin-left:4px}
+.trilho{height:8px;border-radius:4px;background:var(--color-surface-elevated);overflow:hidden}
+.trilho i{display:block;height:100%;border-radius:4px;min-width:3px}
+
+/* seletor segmentado */
+.seg{display:inline-flex;max-width:100%;gap:2px;border-radius:var(--r-sm);background:var(--color-surface-elevated);padding:3px}
+.seg button{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1;min-height:44px;min-width:0;padding:0 12px;border:0;background:transparent;border-radius:4px;font-size:13px;font-weight:600;color:var(--color-text-muted);white-space:nowrap;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--color-surface);color:var(--color-text);box-shadow:0 1px 2px rgba(20,24,30,.12)}
+.seg button .ct{font-family:var(--f-mono);font-size:11px;color:var(--color-text-subtle)}
+@container app (min-width:1024px){.seg button{min-height:32px;flex:none}}
+
+/* controles */
+.lbl{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--color-text-muted);min-width:0}
+.ctl{height:44px;border:1px solid var(--color-border-control);border-radius:var(--r-sm);background:var(--color-surface);padding:0 12px;font-size:14px;color:var(--color-text);display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0}
+.ctl .ph{color:var(--color-text-subtle)}
+@container app (min-width:1024px){.ctl{height:38px}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:var(--r-sm);border:1px solid transparent;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+@container app (min-width:1024px){.btn{height:38px}}
+.btn--cta{background:var(--color-cta);color:#fff}
+.btn--sec{background:var(--color-surface);border-color:var(--color-border-control);color:var(--color-text)}
+.btn--ghost{background:transparent;color:var(--color-text)}
+.btn[disabled]{opacity:.6;cursor:default}
+.btn svg{width:16px;height:16px}
+.spin{width:16px;height:16px;border-radius:999px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:gira .8s linear infinite}
+.btn--sec .spin{border-color:rgba(26,29,33,.2);border-top-color:var(--color-text)}
+@keyframes gira{to{transform:rotate(360deg)}}
+.lnk{color:var(--color-accent);font-weight:600;text-decoration:none;font-size:13px;background:none;border:0;padding:0;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
+@container app (min-width:1024px){.lnk{min-height:0}}
+.check{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:13px;color:var(--color-text-muted)}
+.check input{width:16px;height:16px;accent-color:var(--color-accent)}
+@container app (min-width:1024px){.check{min-height:0}}
+
+/* filtros */
+.filtros{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.filtros.duas{grid-template-columns:repeat(2,minmax(0,1fr))}
+.filtros .full{grid-column:1/-1}
+@container app (min-width:1024px){
+  .filtros,.filtros.duas{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
+  .filtros .w72{width:288px}.filtros .w52{width:208px}.filtros .w44{width:176px}.filtros .w48{width:200px}
+  .filtros .push{margin-left:auto}
+  .filtros .full{grid-column:auto}
+}
+.status-linha{font-size:13px;color:var(--color-text-muted)}
+.status-linha b{color:var(--color-text)}
+
+/* tags de estado */
+.tag{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:5px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--color-surface-elevated);color:var(--color-text-muted)}
+.tag.ok{background:var(--color-success-bg);color:var(--color-success)}
+.tag.av{background:var(--color-warning-bg);color:var(--color-warning)}
+
+/* tabela */
+.tw{overflow-x:auto;border:1px solid var(--color-border);border-radius:var(--r-md);background:var(--color-surface)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{font-weight:500;color:var(--color-text-muted);text-align:left;padding:9px 12px;border-bottom:1px solid var(--color-border);white-space:nowrap;background:var(--color-surface)}
+td{padding:9px 12px;border-bottom:1px solid var(--color-border);white-space:nowrap;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+.r{text-align:right}
+.cpt th,.cpt td{padding:8px 10px}
+th.qb{white-space:normal;line-height:1.25}
+.mut{color:var(--color-text-subtle)}
+.sticky{position:sticky;left:0;z-index:1;background:var(--color-surface)}
+.nome{max-width:300px;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+th button{border:0;background:none;padding:0;display:inline-flex;align-items:center;gap:4px;color:inherit;font-weight:500;cursor:pointer}
+.car{display:inline-flex;flex-direction:column;line-height:.5;font-size:8px;color:var(--color-text-subtle)}
+.car .on{color:var(--color-text)}
+td small{display:block;font-size:12px;color:var(--color-text-subtle)}
+/* celular: cada linha vira cartão rótulo · valor (CARTAO_NO_CELULAR / CELULA_DE_NUMERO de hoje) */
+@container app (max-width:1023px){
+  .tcel thead{display:none}
+  .tcel,.tcel tbody,.tcel tr{display:block}
+  .tcel tr{border-bottom:1px solid var(--color-border);padding:10px 12px}
+  .tcel tr:last-child{border-bottom:0}
+  .tcel td{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border:0;padding:3px 0;white-space:normal;text-align:right}
+  .tcel td::before{content:attr(data-l);font-size:12px;font-weight:600;color:var(--color-text-subtle);text-align:left;max-width:48%;flex:none}
+  .tcel td:first-child{display:block;text-align:left;padding-bottom:6px}
+  .tcel td:first-child::before{display:none}
+  .tcel .sticky{position:static}
+  .tcel .nome{max-width:none;white-space:normal}
+  .tcel td small{display:inline;margin-left:4px}
+  .so-desk{display:none!important}
+}
+@container app (min-width:1024px){.so-cel{display:none!important}}
+
+/* paginação */
+.pag{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--color-text-muted)}
+.pag .bts{display:flex;gap:6px}
+.pag .bts button{min-width:44px;height:44px;border:1px solid var(--color-border-control);border-radius:var(--r-sm);background:var(--color-surface)}
+@container app (min-width:1024px){.pag .bts button{min-width:34px;height:34px}}
+
+/* gráficos */
+.legenda{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--color-text-muted)}
+.legenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.pilha{display:flex;height:14px;border-radius:5px;overflow:hidden;gap:2px;background:var(--color-surface-elevated)}
+.pilha i{display:block;height:100%}
+.part{display:grid;gap:8px}
+.part__l{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:13px}
+.part__l i{width:10px;height:10px;border-radius:3px}
+.part__l span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.part__l b{font-variant-numeric:tabular-nums}
+.part__l em{font-style:normal;color:var(--color-text-subtle);font-variant-numeric:tabular-nums;min-width:46px;text-align:right}
+.duplas{display:grid;gap:12px}
+.dupla{display:grid;gap:4px}
+.dupla .t{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.dupla .t span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dupla .t b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.colunas{display:flex;align-items:flex-end;gap:3px;height:180px;padding-top:8px;border-bottom:1px solid var(--color-border);background:repeating-linear-gradient(to top,transparent 0,transparent 44px,var(--g-grade) 44px,var(--g-grade) 45px)}
+.colunas i{flex:1;background:var(--g1);border-radius:3px 3px 0 0;min-height:2px}
+.colunas.prev{gap:14px;height:170px}
+.colunas.prev .m{flex:1;display:flex;align-items:flex-end;gap:3px;height:100%}
+.colunas.prev .m i{border-radius:3px 3px 0 0}
+.eixo{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:11px;color:var(--color-text-subtle)}
+.eixo.m{justify-content:space-around}
+.vt{font-size:12px;color:var(--color-text-subtle);display:inline-flex;align-items:center;gap:4px}
+
+/* meta do mês */
+.meta-l{display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--color-border)}
+.meta-l:first-of-type{border-top:0;padding-top:0}
+.meta-l .t{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.meta-l .big{font-family:var(--f-display);font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+.meta-l .big small{font-family:var(--f-sans);font-size:13px;font-weight:500;color:var(--color-text-subtle)}
+.barra-meta{height:10px;border-radius:5px;background:var(--color-surface-elevated);overflow:hidden}
+.barra-meta i{display:block;height:100%;background:var(--g1);border-radius:5px}
+
+/* atrito */
+.atrito-h h2{margin:0;font-family:var(--f-display);font-size:20px;font-weight:650;line-height:1.2}
+.atrito-h p{margin:4px 0 0;font-size:14px;color:var(--color-text-muted)}
+.danos{display:grid;gap:8px;border-radius:var(--r-sm);background:var(--color-surface-elevated);padding:10px 12px;margin-top:4px}
+.danos>p{margin:0;font-size:12px;font-weight:600;color:var(--color-text-muted)}
+.dano{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px}
+.dano b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.dano small{display:block;font-size:11.5px;color:var(--color-text-subtle);margin-top:1px}
+.regua{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--color-text-muted)}
+.regua input{width:72px;height:44px;border:1px solid var(--color-border-control);border-radius:var(--r-sm);padding:0 10px;text-align:right}
+@container app (min-width:1024px){.regua input{height:32px}}
+
+/* ganhos x perdidos */
+.gxp{display:inline-flex;width:100%;min-width:90px;height:10px;gap:2px;border-radius:4px;overflow:hidden;background:var(--color-surface-3);vertical-align:middle}
+@container app (min-width:1024px){.gxp{width:120px}}
+.gxp i{display:block;height:100%}
+
+/* esqueleto */
+.sk{display:block;border-radius:6px;background:linear-gradient(90deg,#e7e9ec 0,#f1f2f4 40%,#e7e9ec 80%);background-size:300% 100%;animation:brilho 1.4s ease-in-out infinite}
+@keyframes brilho{0%{background-position:100% 0}100%{background-position:0 0}}
+body.shot .sk{animation:none}
+
+/* estado vazio */
+.vazio{display:grid;justify-items:center;text-align:center;gap:8px;padding:28px 16px;border:1px dashed var(--color-border-strong);border-radius:var(--r-md);background:var(--color-surface)}
+.vazio .ic{width:44px;height:44px;border-radius:999px;background:var(--color-surface-elevated);display:grid;place-items:center;color:var(--color-text-subtle)}
+.vazio h3{margin:0;font-family:var(--f-display);font-size:16px;font-weight:650}
+.vazio p{margin:0;max-width:520px;font-size:13px;color:var(--color-text-muted)}
+.vazio-mini{font-size:13px;color:var(--color-text-subtle);padding:10px 0}
+
+/* leitura nova (proposta à parte) */
+.nova{border:1.5px dashed #c98a1c;border-radius:var(--r-lg);padding:14px;background:repeating-linear-gradient(135deg,#fffaf0 0,#fffaf0 12px,#fdf4e6 12px,#fdf4e6 24px);display:grid;gap:12px}
+.nova__h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.nova__h b{font-family:var(--f-display);font-size:15px}
+.selo{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;background:#9a5e0c;color:#fff;font-size:11.5px;font-weight:700;letter-spacing:.02em}
+.nova .card{opacity:.92}
+.nova code{font-family:var(--f-mono);font-size:12px;background:#fff;padding:1px 5px;border-radius:4px;border:1px solid #f0dcb6}
+
+/* notas do protótipo */
+.notas{max-width:1100px;margin:0 auto 40px;padding:0 16px;font-size:14px;color:#1a1d21}
+.notas section{background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px}
+.notas h2{font-family:var(--f-display);margin:0 0 8px;font-size:18px}
+.notas li{margin:4px 0}
+.notas code{font-family:var(--f-mono);font-size:12.5px;background:#eff0f2;padding:1px 5px;border-radius:4px}
+.ilustr{font-size:12px;color:#5e636b}
+</style>
+</head>
+<body>
+<div class="pbar" role="toolbar" aria-label="Controles do protótipo">
+  <b>Protótipo · Análise</b>
+  <div class="grp" data-g="tela"><span>Tela</span>
+    <button data-v="meta">Meta Ads</button><button data-v="desempenho">Desempenho</button></div>
+  <div class="grp" data-g="disp"><span>Visão</span>
+    <button data-v="desktop">Desktop</button><button data-v="celular">Celular</button></div>
+  <div class="grp" data-g="estado"><span>Estado</span>
+    <button data-v="dados">Com dados</button><button data-v="carregando">Carregando</button><button data-v="vazio">Vazio</button></div>
+  <a href="#notas" onclick="document.getElementById('notas').scrollIntoView();return false">O que mudou ↓</a>
+</div>
+
+<div class="stage"><div class="frame" id="frame">
+  <div class="app">
+    <aside class="side" aria-label="Menu">
+      <div class="logo"><i></i>ArvisX</div>
+      <div class="grp">Atendimento</div>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H8l-4 4z"/></svg>Conversas</a>
+      <div class="grp">CRM</div>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z"/></svg>Funil</a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Contatos</a>
+      <div class="grp">Análise</div>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Painel</a>
+      <a href="#" id="nav-desempenho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>Desempenho</a>
+      <a href="#" id="nav-meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 15V9l12-5v16L4 15zM16 9h4v6h-4"/></svg>Meta Ads</a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/></svg>Evolução da IA</a>
+      <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>Audit Log</a>
+    </aside>
+    <div class="main">
+      <header class="mhead"><h1 id="mtitulo">Meta Ads</h1>
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span><span class="orbe"></span></header>
+      <main class="page" id="page"></main>
+      <nav class="tabbar" aria-label="Abas">
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H8l-4 4z"/></svg>Conversas</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z"/></svg>Funil</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Agenda</a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Contatos</a>
+        <a href="#" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Mais</a>
+      </nav>
+    </div>
+  </div>
+</div></div>
+
+<div class="notas" id="notas">
+  <section>
+    <h2>Como ler este protótipo</h2>
+    <ul>
+      <li>Tudo o que aparece dentro da tela já existe hoje no código: blocos, textos, filtros, ordenações, paginação e mensagens. Mudaram só o visual e o lugar.</li>
+      <li>Os gráficos novos usam só dados que a tela já recebe (a mesma lista de campanhas no Meta Ads e as mesmas leituras no Desempenho).</li>
+      <li>O quadro tracejado em amarelo, no fim do Meta Ads, fica FORA da tela: ele precisa de uma leitura nova na plataforma e espera a sua decisão.</li>
+      <li class="ilustr">Números: os totais do Meta Ads (R$ 431,70, 22.790 impressões, 82 campanhas, 3 ativas, 130 conversas) e os tempos de 1ª resposta são os de produção (conta VNE). Os nomes das campanhas e dos atendentes, a divisão entre as campanhas e os demais números do Desempenho são ilustrativos.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Meta Ads: o que mudou</h2>
+    <ul>
+      <li>"Valor Gasto por campanha" mostra só as campanhas com gasto, com o seletor <b>Com gasto (3) · Todas (82)</b>. Em "Todas", aparecem as 8 primeiras e um "Ver as 82 na tabela". As 79 com R$ 0,00 não enchem mais a tela.</li>
+      <li>A coluna da direita deixou de ficar vazia: "Custo por Resultado" fica do tamanho do conteúdo, e embaixo dele entra "Divisão do Valor Gasto" (parte de cada campanha no total).</li>
+      <li>Dois gráficos novos com a mesma leitura: "Impressões e alcance" (por campanha com gasto, com a frequência) e "Status das campanhas" (quantas em cada status).</li>
+      <li>A tabela "Campanhas", com as 16 colunas, já existia abaixo da dobra e continua igual: ordenar, "Só ativas", paginação e o carimbo "lido em". Ganhou o mesmo seletor <b>Com gasto · Todas</b>, que abre em "Com gasto".</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Desempenho: o que mudou</h2>
+    <ul>
+      <li>O conteúdo fica numa grade de 12 colunas com largura máxima (1360 px), e não estica mais até a borda numa tela larga. Há uma fileira de 4 cartões no topo (Ganhos, Perdidos, Ganhos x perdidos, Conversas). Eles são a soma da própria tabela por atendente, sem leitura nova.</li>
+      <li>Os quadros pequenos ficam em pares: "Funil atual" ao lado de "Perdas", e "Performance por agente de IA" ao lado de "Por canal". "Performance por atendente" e "Contatos novos" ocupam a linha toda, porque as tabelas deles têm 6 ou 7 colunas.</li>
+      <li>Na "Previsão", o gráfico e a tabela ficam lado a lado, e os quatro avisos (já passou, sem data, sem chance, fora do mensal) ficam embaixo, em duas colunas.</li>
+      <li>O "Atrito" mantém os quatro cartões e "O que isso custou". No celular, eles ficam um embaixo do outro.</li>
+      <li>A 1ª resposta aparece em dias e horas ("592 d 13 h") em vez de "853303min 52s". Veja a nota do problema abaixo.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Bug da 1ª resposta ("853303min 52s")</h2>
+    <ul>
+      <li><b>Formato:</b> <code>formatarDuracao</code> (<code>lib/metrics/canais.ts</code>) nunca passa de minutos: 853.303 min são 592 dias e 13 horas.</li>
+      <li><b>Dado (a causa principal):</b> a função do banco (<code>fn_metrics_attendants</code>, migration 9671, bloco <code>ttfr</code>) mede da <b>primeira mensagem recebida em toda a vida da conversa</b> até a <b>primeira resposta humana feita pelo CRM</b>, que é a mensagem de saída com <code>sent_by_user_id</code>. A conversa é uma só por contato. Quando o contato escreveu pela primeira vez há muito tempo (histórico importado do WhatsApp, ou um contato antigo), e as respostas até então vieram do celular ou do agente de IA (essas não têm <code>sent_by_user_id</code>), a primeira resposta "humana" só aparece agora. O intervalo fica em centenas de dias, e a média e a mediana do período herdam esse valor.</li>
+      <li>Para consertar, a medida precisa ser por atendimento (a 1ª entrada depois da última resposta, ou dentro da janela), e não pela vida da conversa. O formato também precisa mostrar horas e dias. Nada disso foi mexido em produção.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Precisa de leitura nova (para você decidir)</h2>
+    <ul>
+      <li><b>Valor Gasto e Resultados por dia:</b> insights da campanha com <code>time_increment=1</code>. É mais uma chamada por "Atualizar", e a conta está em <code>development_access</code>, com cota justa.</li>
+      <li><b>Comparação com o período anterior</b> (▲▼ nos cartões): uma segunda leitura de insights do período anterior, de mesmo tamanho.</li>
+      <li>No Desempenho, nada pede leitura nova.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+/* ═════════ dados ═════════ */
+const BRL = v => v === null ? "—" : v.toLocaleString("pt-BR",{style:"currency",currency:"BRL",minimumFractionDigits:2,maximumFractionDigits:2});
+const INT = v => v === null ? "—" : v.toLocaleString("pt-BR");
+const PCT = (v,c=2) => v === null ? "—" : v.toLocaleString("pt-BR",{minimumFractionDigits:c,maximumFractionDigits:c})+"%";
+const DEC = (v,c=2) => v === null ? "—" : v.toLocaleString("pt-BR",{minimumFractionDigits:c,maximumFractionDigits:c});
+
+// As 3 campanhas com gasto somam os números de produção: R$ 431,70 · 22.790 impressões · 130 conversas.
+const COM_GASTO = [
+  {nome:"Cidadania italiana · Conversas", status:"ACTIVE", veic:"ACTIVE", inicio:"14/10/2026", res:82, ind:"Conversas iniciadas", cpr:3.03, gasto:248.40, imp:12410, alc:8930, cpm:20.02, ctr:1.84, connect:null, freq:1.39, cpc:1.09, hook:null, thru:null},
+  {nome:"Cidadania portuguesa · Conversas", status:"ACTIVE", veic:"ACTIVE", inicio:"02/11/2026", res:48, ind:"Conversas iniciadas", cpr:2.73, gasto:131.20, imp:6520, alc:5110, cpm:20.12, ctr:2.07, connect:null, freq:1.28, cpc:0.97, hook:null, thru:null},
+  {nome:"Remarketing · Vídeo depoimentos", status:"ACTIVE", veic:"ACTIVE", inicio:"20/11/2026", res:2940, ind:"Alcance", cpr:0.02, gasto:52.10, imp:3860, alc:2940, cpm:13.50, ctr:0.62, connect:null, freq:1.31, cpc:2.17, hook:18.4, thru:412},
+];
+const SEM_GASTO = Array.from({length:79},(_,i)=>({nome:`Campanha encerrada ${String(i+1).padStart(2,"0")}`, status:i<62?"PAUSED":"ARCHIVED", veic:i<62?"CAMPAIGN_PAUSED":"ARCHIVED", inicio:"—", res:null, ind:null, cpr:null, gasto:0, imp:0, alc:0, cpm:null, ctr:null, connect:null, freq:null, cpc:null, hook:null, thru:null}));
+const TODAS = [...COM_GASTO, ...SEM_GASTO];
+const ESTADO = {ACTIVE:["Ativa","ok"],PAUSED:["Pausada",""],ARCHIVED:["Arquivada",""],CAMPAIGN_PAUSED:["Campanha pausada",""]};
+const CORES = ["var(--g1)","var(--g2)","var(--g3)","var(--g4)","var(--g5)"];
+
+/* ═════════ estado do protótipo ═════════ */
+const P = {tela:"meta", disp:"desktop", estado:"dados", gastoAba:"com", tabelaAba:"com", soAtivas:false, gran:"dia", perdas:"motivo"};
+function lerHash(){ const h=new URLSearchParams(location.hash.slice(1)); for(const k of ["tela","disp","estado"]) if(h.get(k)) P[k]=h.get(k); if(h.get("shot")) document.body.classList.add("shot"); }
+function gravarHash(){ const h=new URLSearchParams({tela:P.tela,disp:P.disp,estado:P.estado}); if(document.body.classList.contains("shot")) h.set("shot","1"); history.replaceState(null,"","#"+h); }
+
+/* ═════════ peças ═════════ */
+const sk = (w,h,extra="") => `<span class="sk" style="width:${w};height:${h}px;${extra}"></span>`;
+const card = ({titulo,sub,tools,corpo,foot,cls=""}) => `<section class="card ${cls}">${titulo||sub||tools?`<div class="card__head"><div>${titulo?`<h2>${titulo}</h2>`:""}${sub?`<p class="sub">${sub}</p>`:""}</div>${tools?`<div class="card__tools">${tools}</div>`:""}</div>`:""}${corpo||""}${foot?`<div class="card__foot">${foot}</div>`:""}</section>`;
+const kpi = (r,v,n,dest) => `<div class="kpi${dest?" destaque":""}"><div class="kpi__r">${r}</div><div class="kpi__v">${v}</div>${n?`<div class="kpi__n">${n}</div>`:""}</div>`;
+const kpiSk = dest => `<div class="kpi${dest?" destaque":""}">${sk("60%",13)}${sk("50%",dest?36:28,"margin-top:6px")}${sk("80%",11,"margin-top:6px")}</div>`;
+const seg = (nome,opcoes,atual) => `<div class="seg" role="group">${opcoes.map(([v,r,ct])=>`<button data-seg="${nome}" data-v="${v}" aria-pressed="${v===atual}">${r}${ct!==undefined?` <span class="ct">${ct}</span>`:""}</button>`).join("")}</div>`;
+const rank = (linhas,max) => `<div class="rank">${linhas.map(l=>`<div class="rank__l"><div class="rank__t"><span class="n" title="${l.n}">${l.n}</span><span class="v">${l.v}${l.d?`<small>${l.d}</small>`:""}</span></div><div class="trilho"><i style="width:${Math.max(0.4,(l.x/max)*100)}%;background:${l.c||"var(--g1)"}"></i></div></div>`).join("")}</div>`;
+const rankSk = n => `<div class="rank">${Array.from({length:n},(_,i)=>`<div class="rank__l"><div class="rank__t">${sk(40+((i*17)%35)+"%",12)}${sk("56px",12)}</div>${sk((90-i*12)+"%",8)}</div>`).join("")}</div>`;
+const tag = s => { const [t,c]=ESTADO[s]||[s,""]; return `<span class="tag ${c}">${t}</span>`; };
+const spinner = `<span class="spin" aria-hidden="true"></span>`;
+const icoAtualizar = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>`;
+const icoBaixar = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>`;
+const icoVazio = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16M8 15l3-3 3 2 5-6"/></svg>`;
+const vazio = (h,p,acao="") => `<div class="vazio"><span class="ic">${icoVazio}</span><h3>${h}</h3><p>${p}</p>${acao}</div>`;
+const cab = (titulo,sub) => `<div class="page__head"><div><h1>${titulo}</h1><p>${sub}</p></div></div>`;
+
+/* ═════════ META ADS ═════════ */
+function telaMeta(){
+  const e = P.estado, carregando = e==="carregando";
+  const filtros = card({cls:"", corpo:`<div class="filtros">
+      <label class="lbl w72">Conta de anúncios<span class="ctl">${carregando&&false?'<span class="ph">Carregando…</span>':"Você na Europa"}<span class="mut">▾</span></span></label>
+      <label class="lbl w52">Período<span class="ctl">Últimos 7 dias<span class="mut">▾</span></span></label>
+      <div class="push full"><button class="btn btn--cta" style="width:100%" ${carregando?"disabled":""}>${carregando?spinner+"Atualizando…":icoAtualizar+"Atualizar"}</button></div>
+    </div>`});
+  let h = cab("Meta Ads","Resultados dos anúncios do Facebook e Instagram") + filtros;
+
+  if (carregando){
+    h += `<p class="sr-only" style="position:absolute;left:-9999px">Carregando campanhas…</p>`;
+    h += `<div class="kpis">${kpiSk(true)+kpiSk()+kpiSk()+kpiSk()}</div>`;
+    h += `<div class="grid"><div class="c7">${card({titulo:sk("180px",16),corpo:rankSk(4)})}</div><div class="c5 col">${card({titulo:sk("150px",16),corpo:rankSk(2)})}${card({titulo:sk("160px",16),corpo:sk("100%",14)+rankSk(1)})}</div></div>`;
+    h += `<div class="grid"><div class="c7">${card({titulo:sk("170px",16),corpo:rankSk(3)})}</div><div class="c5">${card({titulo:sk("160px",16),corpo:rankSk(3)})}</div></div>`;
+    h += card({titulo:sk("110px",16),corpo:`<div class="tw" style="padding:12px;display:grid;gap:12px">${Array.from({length:5},()=>sk("100%",18)).join("")}</div>`});
+    return h;
+  }
+  if (e==="vazio"){
+    h += vazio("Nenhuma campanha neste período","Nenhuma campanha neste período. Ou a conta ainda não tem campanhas, ou elas foram criadas depois da data escolhida.",`<p class="card__foot" style="margin-top:4px">Período: 2026-12-22 a 2026-12-28 · lido em 29/12/2026, 09:14:05</p>`);
+    h += `<p class="ilustr" style="margin:0">Hoje, sem campanhas, a tela mostra só o cartão "Campanhas" com esta frase. Os cartões e gráficos não aparecem, como no código atual (<code>linhas.length &gt; 0</code>). Sem conta conectada, continua a mensagem "Nenhuma conta de anúncios conectada." com o botão "Conectar conta de anúncios".</p>`;
+    return h;
+  }
+
+  // ── com dados
+  const gastoTotal = TODAS.reduce((a,l)=>a+l.gasto,0);
+  h += `<div class="kpis">
+    ${kpi("Valor Gasto",BRL(gastoTotal),`Soma das ${INT(TODAS.length)} campanhas da tabela`,true)}
+    ${kpi("Impressões",INT(TODAS.reduce((a,l)=>a+l.imp,0)),"Soma das campanhas")}
+    ${kpi("Campanhas",INT(TODAS.length),`${TODAS.filter(l=>l.status==="ACTIVE").length} com status Ativa`)}
+    ${kpi("Resultados (Conversas iniciadas)",INT(130),"Soma só das campanhas com este indicador")}
+  </div>`;
+
+  // valor gasto por campanha — com corte
+  const porGasto = [...TODAS].sort((a,b)=>b.gasto-a.gasto);
+  const lista = P.gastoAba==="com" ? porGasto.filter(l=>l.gasto>0) : porGasto.slice(0,8);
+  const maxG = porGasto[0].gasto;
+  const gastoCard = card({
+    titulo:"Valor Gasto por campanha",
+    tools: seg("gasto",[["com","Com gasto",3],["todas","Todas",82]],P.gastoAba),
+    corpo: rank(lista.map(l=>({n:l.nome,v:BRL(l.gasto),x:l.gasto})),maxG),
+    foot: P.gastoAba==="com"
+      ? `79 campanhas sem gasto no período. <button class="lnk" data-ir="tabela-todas">Ver todas na tabela</button>`
+      : `Mostrando 8 de 82. <button class="lnk" data-ir="tabela-todas">Ver as 82 na tabela</button>`
+  });
+  const conv = COM_GASTO.filter(l=>l.ind==="Conversas iniciadas").sort((a,b)=>a.cpr-b.cpr);
+  const custoCard = card({
+    titulo:"Custo por Resultado",
+    sub:"Comparado só entre campanhas do mesmo indicador: Conversas iniciadas.",
+    corpo: rank(conv.map(l=>({n:l.nome,v:BRL(l.cpr),d:`· ${l.res} resultados`,x:l.cpr,c:"var(--g2)"})),Math.max(...conv.map(l=>l.cpr)))
+  });
+  const divCard = card({
+    titulo:"Divisão do Valor Gasto",
+    sub:"Parte de cada campanha no total do período.",
+    corpo:`<div class="pilha">${COM_GASTO.map((l,i)=>`<i style="width:${l.gasto/gastoTotal*100}%;background:${CORES[i]}"></i>`).join("")}</div>
+      <div class="part">${COM_GASTO.map((l,i)=>`<div class="part__l"><i style="background:${CORES[i]}"></i><span title="${l.nome}">${l.nome}</span><b>${BRL(l.gasto)}</b><em>${DEC(l.gasto/gastoTotal*100,1)}%</em></div>`).join("")}</div>`
+  });
+
+  // impressões e alcance + status
+  const maxI = Math.max(...COM_GASTO.map(l=>l.imp));
+  const impCard = card({
+    titulo:"Impressões e alcance",
+    sub:"Campanhas com gasto no período. Frequência = impressões ÷ alcance.",
+    tools:`<div class="legenda"><span><i style="background:var(--g1)"></i>Impressões</span><span><i style="background:var(--g-ant)"></i>Alcance</span></div>`,
+    corpo:`<div class="duplas">${COM_GASTO.map(l=>`<div class="dupla"><div class="t"><span title="${l.nome}">${l.nome}</span><b>${INT(l.imp)} · ${INT(l.alc)} <span class="mut" style="font-weight:500">· freq. ${DEC(l.freq)}</span></b></div>
+        <div class="trilho"><i style="width:${l.imp/maxI*100}%;background:var(--g1)"></i></div><div class="trilho"><i style="width:${l.alc/maxI*100}%;background:var(--g-ant)"></i></div></div>`).join("")}</div>`
+  });
+  const cont = {}; TODAS.forEach(l=>cont[l.status]=(cont[l.status]||0)+1);
+  const stCard = card({
+    titulo:"Status das campanhas",
+    sub:"Das 82 campanhas lidas no período.",
+    corpo: rank(Object.entries(cont).sort((a,b)=>b[1]-a[1]).map(([s,n])=>({n:ESTADO[s][0],v:INT(n),x:n,c:s==="ACTIVE"?"var(--g1)":"var(--g-ant)"})),82)
+  });
+  h += `<div class="grid stretch"><div class="c7 col">${gastoCard}${impCard}</div><div class="c5 col">${custoCard}${divCard}${stCard}</div></div>`;
+
+  // tabela
+  let base = P.tabelaAba==="com" ? TODAS.filter(l=>l.gasto>0) : TODAS;
+  if (P.soAtivas) base = base.filter(l=>l.status==="ACTIVE");
+  const pagina = base.slice(0,20);
+  const col = (r,k,ord) => `<th class="r">${ord?`<button>${r}<span class="car"><span>▲</span><span class="${k==="gasto"?"on":""}">▼</span></span></button>`:r}</th>`;
+  const linhas = pagina.map(l=>`<tr>
+      <td class="sticky"><div class="nome" title="${l.nome}">${l.nome}</div></td>
+      <td data-l="Status">${tag(l.status)}</td><td data-l="Veiculação">${tag(l.veic)}</td>
+      <td data-l="Início">${l.inicio==="—"?'<span class="mut">—</span>':l.inicio}</td>
+      <td data-l="Resultado" class="r"><span>${l.res===null?'<span class="mut">—</span>':INT(l.res)}${l.ind?`<small>${l.ind}</small>`:""}</span></td>
+      <td data-l="Custo por Resultado" class="r">${l.cpr===null?'<span class="mut">—</span>':BRL(l.cpr)}</td>
+      <td data-l="Valor Gasto" class="r">${BRL(l.gasto)}</td>
+      <td data-l="Impressões" class="r">${INT(l.imp)}</td><td data-l="Alcance" class="r">${INT(l.alc)}</td>
+      <td data-l="CPM" class="r">${l.cpm===null?'<span class="mut">—</span>':BRL(l.cpm)}</td>
+      <td data-l="CTR" class="r">${l.ctr===null?'<span class="mut">—</span>':PCT(l.ctr)}</td>
+      <td data-l="Connect rate" class="r"><span class="mut">—</span></td>
+      <td data-l="Frequência" class="r">${l.freq===null?'<span class="mut">—</span>':DEC(l.freq)}</td>
+      <td data-l="CPC" class="r">${l.cpc===null?'<span class="mut">—</span>':BRL(l.cpc)}</td>
+      <td data-l="Hook Rate (reproduções)" class="r">${l.hook===null?'<span class="mut">—</span>':PCT(l.hook)}</td>
+      <td data-l="ThruPlays" class="r">${l.thru===null?'<span class="mut">—</span>':INT(l.thru)}</td></tr>`).join("");
+  const totalPag = Math.max(1,Math.ceil(base.length/20));
+  h += `<div id="tabela">${card({
+    titulo:"Campanhas",
+    tools:`${seg("tabela",[["com","Com gasto",3],["todas","Todas",82]],P.tabelaAba)}
+      <label class="check"><input type="checkbox" data-so-ativas ${P.soAtivas?"checked":""}>Só ativas</label>
+      <span class="ctl" style="height:auto;min-height:44px;width:auto" aria-label="Ordenar por">Maior gasto <span class="mut">▾</span></span>`,
+    corpo: base.length===0 ? `<p class="vazio-mini" style="border:1px solid var(--color-border);border-radius:10px;padding:16px">Nenhuma campanha ativa neste período.</p>` :
+      `<div class="tw"><table class="tcel"><thead><tr><th class="sticky">Campanha</th><th>Status</th><th>Veiculação</th><th><button>Início<span class="car"><span>▲</span><span>▼</span></span></button></th>${col("Resultado","res",1)}${col("Custo por Resultado","cpr",1)}${col("Valor Gasto","gasto",1)}<th class="r">Impressões</th><th class="r">Alcance</th><th class="r">CPM</th><th class="r">CTR</th><th class="r" title="Visualizações da página ÷ cliques no link">Connect rate</th><th class="r">Frequência</th><th class="r">CPC</th><th class="r" title="Reproduções de vídeo ÷ impressões">Hook Rate <span class="mut">(reproduções)</span></th><th class="r">ThruPlays</th></tr></thead><tbody>${linhas}</tbody></table></div>
+      <p class="card__foot" style="margin:0">A paginação considera as campanhas carregadas.</p>
+      <div class="pag"><span>${base.length} campanhas · 20 por página</span><div class="bts"><button>‹</button><button style="font-weight:700">1</button>${totalPag>1?`<button>2</button>`:""}${totalPag>2?`<button>…</button><button>${totalPag}</button>`:""}<button>›</button></div></div>`,
+    foot:"Período: 2026-12-22 a 2026-12-28 · lido em 29/12/2026, 09:14:05"
+  })}</div>`;
+
+  // leitura nova — separado
+  const dias = [38.2,61.5,72.9,55.4,80.1,69.8,53.8];
+  const nomesDias = ["22/12","23/12","24/12","25/12","26/12","27/12","28/12"];
+  h += `<div class="nova"><div class="nova__h"><b>Fora da tela: precisa de leitura nova</b><span class="selo">PRECISA LEITURA NOVA · VOCÊ DECIDE</span></div>
+    <div class="grid"><div class="c8">${card({titulo:"Valor Gasto por dia",sub:'Pede os insights com <code>time_increment=1</code>: mais uma chamada à plataforma a cada "Atualizar".',
+      corpo:`<div class="colunas" style="height:150px">${dias.map(v=>`<i style="height:${v/80.1*100}%"></i>`).join("")}</div><div class="eixo">${nomesDias.map(d=>`<span>${d}</span>`).join("")}</div>`})}</div>
+    <div class="c4">${card({titulo:"Comparação com o período anterior",sub:"Pede uma segunda leitura dos insights (os 7 dias anteriores) para mostrar ▲▼ nos cartões.",
+      corpo:`<div class="kpi" style="border-style:dashed"><div class="kpi__r">Valor Gasto</div><div class="kpi__v" style="font-size:26px">R$ 431,70</div><div class="kpi__n"><b style="color:var(--color-ouro-texto)">▲ exemplo</b> contra os 7 dias anteriores</div></div>`})}</div></div>
+    <p class="ilustr" style="margin:0">Os números deste quadro são só desenho: hoje a tela não lê nada disso.</p></div>`;
+  return h;
+}
+
+/* ═════════ DESEMPENHO ═════════ */
+// 1ª resposta: segundos de produção, mostrados em dias/horas (o formato de hoje parava em minutos).
+function duracao(s){ if(s===null) return "—"; s=Math.round(s); if(s<60) return s+" s"; const m=Math.floor(s/60), r=s%60; if(m<60) return r?`${m} min ${r} s`:`${m} min`; const hh=Math.floor(m/60), mm=m%60; if(hh<24) return mm?`${hh} h ${mm} min`:`${hh} h`; const d=Math.floor(hh/24), h2=hh%24; return h2?`${d} d ${h2} h`:`${d} d`; }
+const ATENDENTES = [
+  {n:"Atendente A", won:14, ia:6, lost:9, conv:212, avg:853303*60+52, med:912345*60+4},
+  {n:"Atendente B (você)", won:9, ia:3, lost:5, conv:148, avg:8115*60+23, med:2*3600+10*60},
+  {n:"Atendente C", won:6, ia:2, lost:7, conv:97, avg:4*60+12, med:110},
+];
+function telaDesempenho(){
+  const e = P.estado, carregando = e==="carregando", vaz = e==="vazio";
+  let h = cab("Desempenho","Atrito, funil e desempenho por atendente.");
+  h += card({corpo:`<div class="filtros duas">
+      <label class="lbl w44">Data inicial<span class="ctl"><span class="ph">dd/mm/aaaa</span><span class="mut">▦</span></span></label>
+      <label class="lbl w44">Data final<span class="ctl"><span class="ph">dd/mm/aaaa</span><span class="mut">▦</span></span></label>
+      <button class="btn btn--cta">Aplicar</button><button class="btn btn--ghost">Limpar</button>
+      <label class="lbl w48 full"><span class="so-cel">Atendente</span><span class="ctl">Todos os atendentes<span class="mut">▾</span></span></label>
+      <div class="push full"><button class="btn btn--sec" style="width:100%" ${carregando?"disabled":""}>${carregando?spinner:icoBaixar}Exportar vendas</button></div>
+    </div><p class="status-linha" style="margin:0"><b>Período exibido</b> Últimos 30 dias</p>`});
+
+  // meta + série
+  let meta, serie;
+  if (carregando){
+    meta = card({titulo:"Meta do mês",sub:"Fixo no mês corrente; não segue o filtro de atendente.",corpo:`<div style="display:grid;gap:10px">${sk("70%",22)}${sk("100%",10)}${sk("55%",12)}${sk("70%",22)}${sk("100%",10)}</div>`});
+    serie = card({titulo:"Ganhos por período",tools:seg("gran",[["dia","Dia"],["semana","Semana"],["mes","Mês"]],P.gran),corpo:sk("100%",200)});
+  } else if (vaz){
+    meta = card({titulo:"Meta do mês",sub:"Fixo no mês corrente; não segue o filtro de atendente.",corpo:`<p class="vazio-mini" style="margin:0">Nenhuma meta cadastrada para este mês.</p><div><button class="btn btn--sec">Definir a meta</button></div>`});
+    serie = card({titulo:"Ganhos por período",sub:"Organização inteira",tools:`<span class="ctl" style="width:auto;min-width:180px">Organização inteira<span class="mut">▾</span></span>${seg("gran",[["dia","Dia"],["semana","Semana"],["mes","Mês"]],P.gran)}`,corpo:`<p class="vazio-mini" style="margin:0">Sem ganhos no período.</p>`});
+  } else {
+    meta = card({titulo:"Meta do mês",sub:"Fixo no mês corrente; não segue o filtro de atendente.",tools:`<button class="lnk">Definir a meta</button>`,corpo:`
+      <div class="meta-l"><div class="t"><b>Empresa (total)</b><span class="mut">72% da meta</span></div>
+        <div class="big">29 <small>de 40 Vendas ganhas</small></div><div class="barra-meta"><i style="width:72%"></i></div>
+        <div class="card__foot">Faltam 11 para a meta · No ritmo atual, o mês fecha em 31</div></div>
+      <div class="meta-l"><div class="t"><b>Atendente A</b><span class="mut">70% da meta</span></div>
+        <div class="big">14 <small>de 20 Vendas ganhas</small></div><div class="barra-meta"><i style="width:70%"></i></div>
+        <div class="card__foot">Faltam 6 para a meta</div></div>`});
+    const dias = [0,1,0,2,1,0,0,3,1,2,0,1,0,0,2,1,3,0,1,2,0,1,1,0,2,3,1,0,1,0];
+    serie = card({titulo:"Ganhos por período",sub:"Organização inteira",tools:`<span class="ctl" style="width:auto;min-width:180px">Organização inteira<span class="mut">▾</span></span>${seg("gran",[["dia","Dia"],["semana","Semana"],["mes","Mês"]],P.gran)}`,
+      corpo:`<div class="colunas">${dias.map(v=>`<i style="height:${v/4*100}%"></i>`).join("")}</div><div class="eixo"><span>30/11</span><span>07/12</span><span>14/12</span><span>21/12</span><span>28/12</span></div>`,
+      foot:`<button class="lnk">Ver em tabela (Período · Ganhos)</button>`});
+  }
+  // KPIs do resumo (soma da tabela por atendente, sem leitura nova)
+  if (!vaz){
+    const soma = k => ATENDENTES.reduce((a,x)=>a+x[k],0);
+    h += carregando ? `<div class="kpis">${kpiSk(true)+kpiSk()+kpiSk()+kpiSk()}</div>` : `<div class="kpis">
+      ${kpi("Ganhos",INT(soma("won")+2),`${INT(soma("ia"))} com agente de IA · 2 sem atendente`,true)}
+      ${kpi("Perdidos",INT(soma("lost")+1),"1 sem atendente")}
+      ${kpi("Ganhos x perdidos",DEC((soma("won")+2)/(soma("won")+2+soma("lost")+1)*100,0)+"%","dos negócios fechados no período")}
+      ${kpi("Conversas",INT(soma("conv")),"atendidas no período")}</div>`;
+  }
+  h += `<div class="grid"><div class="c4">${meta}</div><div class="c8">${serie}</div></div>`;
+
+  // atrito
+  if (carregando) h += card({corpo:`<p class="mut" style="margin:0">Carregando o índice de atrito…</p><div class="kpis">${kpiSk()+kpiSk()+kpiSk()+kpiSk()}</div>`});
+  else {
+    const par = (t,v,r,danos) => `<div class="kpi"><div class="kpi__r">${t}</div><div class="kpi__v">${v}</div><div class="kpi__n">${r}</div><div class="danos"><p>O que isso custou</p>${danos.map(([a,b,c])=>`<div class="dano"><div>${a}${c?`<small>${c}</small>`:""}</div><b>${b}</b></div>`).join("")}</div></div>`;
+    const z = vaz;
+    h += `<section class="col"><div class="atrito-h"><h2>Atrito</h2><p>O que o resultado custou para os dois lados. ${z?0:41} demandas encerradas no período. ${z?0:17} em aberto agora.</p></div>
+      <div class="kpis uma">
+      ${par("Conversão",z?"—":"29","Leads ganhos",[["Turnos até o desfecho (mediana)",z?"—":"14"],["Insistência do agente (média de retornos)",z?"—":"1,2"],["Insistência no pior caso",z?"—":"5"],["Descadastros no período",z?"—":"1"],["Conversas que morreram no silêncio (após 72h)",z?"—":"23"]])}
+      ${par("Automação",z?"—":"1.284","Respostas dadas pelo agente",[["Passagens para humano",z?"—":"61"],["Respostas humanas fora do sistema",z?"—":"148"],["Clientes que repetiram depois da passagem",z?"—":"9"],["Perguntas que a pessoa teve de repetir",z?"—":"4"]])}
+      ${par("Custo humano",z?"—":"41","Demandas encerradas",[["Intervenções humanas por demanda",z?"—":"3,4"],["Espera na fila humana (mediana)",z?"—":"18 min"],["Espera na fila humana (p90)",z?"—":"6 h"],["Demandas abertas sem próximo passo",z?"—":"7"],["Demandas que precisaram subir de nível",z?"—":"2"],["Esperas sem nenhuma resposta por mais de 24h",z?"—":"12"]])}
+      ${par("Contenção",z?"—":"1.302","Mensagens enviadas pelo agente",[["Vetos por execução",z?"—":"0,03"]])}
+      </div>
+      <div class="regua"><span>Contar como perdida no silêncio após</span><input value="72" aria-label="Horas de silêncio até considerar a conversa perdida"><span>horas sem resposta.</span><button class="btn btn--sec" style="height:32px">Salvar</button><span>(padrão do sistema)</span></div>
+      ${z?`<p class="card__foot" style="margin:0">"—" significa que não houve dado suficiente para medir, e não que o valor seja zero.</p>`:""}</section>`;
+  }
+
+  // performance por atendente + funil
+  let perf, funil;
+  if (carregando){
+    perf = card({titulo:"Performance por atendente",corpo:rankSk(4)});
+    funil = card({titulo:"Funil atual",corpo:rankSk(4)});
+  } else if (vaz){
+    perf = card({titulo:"Performance por atendente",corpo:`<p class="vazio-mini" style="margin:0">Sem atividade no período (ganhos/perdidos, conversas ou respostas).</p>`});
+    funil = card({titulo:"Funil atual · 0 abertos",corpo:`<p class="vazio-mini" style="margin:0">Nenhuma etapa configurada.</p>`});
+  } else {
+    const gxp = (g,p) => { const t=g+p; return `<span class="gxp" role="img" aria-label="Ganhos ${Math.round(g/t*100)}%, Perdidos ${Math.round(p/t*100)}%"><i style="flex:${g/t} 0 0;background:var(--g1)"></i><i style="flex:${p/t} 0 0;background:var(--g-ant)"></i></span>`; };
+    const linha = a => `<tr><td><b style="font-weight:600">${a.n}</b></td><td data-l="Ganhos" class="r">${a.won}</td><td data-l="Com agente de IA" class="r">${a.ia}</td><td data-l="Perdidos" class="r">${a.lost}</td><td data-l="Ganhos x perdidos">${gxp(a.won,a.lost)}</td><td data-l="Conversas" class="r">${a.conv}</td><td data-l="1ª resposta (média / mediana)" class="r">${duracao(a.avg)} · ${duracao(a.med)}</td></tr>`;
+    perf = card({titulo:"Performance por atendente",tools:`<div class="legenda"><span><i style="background:var(--g1)"></i>Ganhos</span><span><i style="background:var(--g-ant)"></i>Perdidos</span></div>`,
+      corpo:`<div class="tw"><table class="tcel cpt"><thead><tr><th>Atendente</th><th class="r">Ganhos</th><th class="r">Com agente de IA</th><th class="r">Perdidos</th><th>Ganhos x perdidos</th><th class="r">Conversas</th><th class="r qb">1ª resposta<br>(média / mediana)</th></tr></thead><tbody>
+      ${ATENDENTES.map(linha).join("")}<tr class="mut"><td>Sem atendente</td><td data-l="Ganhos" class="r">2</td><td data-l="Com agente de IA" class="r">—</td><td data-l="Perdidos" class="r">1</td><td data-l="Ganhos x perdidos">${gxp(2,1)}</td><td data-l="Conversas" class="r">—</td><td data-l="1ª resposta (média / mediana)" class="r">—</td></tr></tbody></table></div>`});
+    const et = [["Novo contato",34],["Qualificação",21],["Proposta enviada",12],["Negociação",7],["Documentação",5]];
+    funil = card({titulo:"Funil atual · 79 abertos",corpo:rank(et.map(([n,v],i)=>({n,v:INT(v),x:v,c:`var(--o${Math.min(i+2,5)})`})),34)});
+  }
+  h += perf;
+
+  // agente de IA + contatos novos
+  let agente="", contatos;
+  if (carregando){
+    contatos = card({titulo:"Contatos novos",corpo:rankSk(4)});
+  } else if (vaz){
+    contatos = card({titulo:"Contatos novos · 0",corpo:`<p class="vazio-mini" style="margin:0">Nenhum contato novo no período.</p>`});
+  } else {
+    agente = card({titulo:"Performance por agente de IA",corpo:`<div class="tw"><table class="tcel cpt"><thead><tr><th>Agente de IA</th><th class="r">Ganhos</th><th class="r">Perdidos</th></tr></thead><tbody><tr><td><b style="font-weight:600">Sophia</b></td><td data-l="Ganhos" class="r">4</td><td data-l="Perdidos" class="r">6</td></tr></tbody></table></div>`,
+      foot:"Negócios em que o agente de IA é o dono no fechamento. Ganhos em que ele trabalhou a conversa de um atendente aparecem em «Com agente de IA», na tabela acima."});
+    const tab = (t,c) => `<section><h3 style="margin:0 0 8px;font-size:14px;font-weight:600">${t}</h3><div class="tw"><table class="tcel cpt"><thead><tr><th>${c}</th><th class="r">Contatos</th><th class="r">Propostas</th><th class="r">Vendas</th><th class="r">Valor vendido</th><th class="r">Taxa de conversão</th></tr></thead><tbody>
+      <tr><td>${c==="Anúncio"?"Cidadania italiana · vídeo 2":"Cidadania italiana · Conversas"}</td><td data-l="Contatos" class="r">62</td><td data-l="Propostas" class="r">11</td><td data-l="Vendas" class="r">4</td><td data-l="Valor vendido" class="r">€ 9.600</td><td data-l="Taxa de conversão" class="r">6,5%</td></tr>
+      <tr><td>${c==="Anúncio"?"Cidadania portuguesa · carrossel":"Cidadania portuguesa · Conversas"}</td><td data-l="Contatos" class="r">38</td><td data-l="Propostas" class="r">6</td><td data-l="Vendas" class="r">2</td><td data-l="Valor vendido" class="r">€ 3.900</td><td data-l="Taxa de conversão" class="r">5,3%</td></tr>
+      <tr class="mut"><td>${c==="Anúncio"?"Sem anúncio":"Sem campanha"}</td><td data-l="Contatos" class="r">86</td><td data-l="Propostas" class="r">9</td><td data-l="Vendas" class="r">5</td><td data-l="Valor vendido" class="r">€ 11.200</td><td data-l="Taxa de conversão" class="r">5,8%</td></tr>
+      <tr><td><b>Total</b></td><td data-l="Contatos" class="r"><b>186</b></td><td data-l="Propostas" class="r">26</td><td data-l="Vendas" class="r">11</td><td data-l="Valor vendido" class="r">€ 24.700</td><td data-l="Taxa de conversão" class="r">5,9%</td></tr></tbody></table></div></section>`;
+    contatos = card({titulo:"Contatos novos · 186",sub:"Conversão por anúncio e campanha",
+      corpo:`<div class="grid"><div class="c4">${rank([{n:"Cidadania italiana · vídeo 2",v:"62",x:62,c:"var(--g1)"},{n:"Cidadania portuguesa · carrossel",v:"38",x:38,c:"var(--g2)"},{n:"Sem anúncio",v:"86",x:86,c:"var(--g-ant)"}],86)}<button class="lnk">Ver em tabela (Anúncio · Contatos)</button></div><div class="c8 col">${tab("Por anúncio","Anúncio")}${tab("Por campanha","Campanha")}</div></div>`});
+  }
+  const _contatos = contatos;
+
+  // canal + perdas
+  let canal, perdas;
+  if (carregando){
+    canal = card({titulo:"Por canal",corpo:rankSk(3)});
+    perdas = card({titulo:"Perdas",corpo:`<p class="mut" style="margin:0">Carregando…</p>`+rankSk(3)});
+  } else if (vaz){
+    canal = card({titulo:"Por canal · 0 conversas",corpo:`<p class="vazio-mini" style="margin:0">Sem atividade no período.</p>`});
+    perdas = card({titulo:"Perdas",sub:"Por motivo, categoria e etapa de saída — quantidade e valor por moeda.",tools:seg("perdas",[["motivo","Por motivo"],["categoria","Por categoria"],["etapa","Por etapa de saída"]],P.perdas),corpo:`<p class="vazio-mini" style="margin:0">Nenhuma perda na janela.</p>`,foot:"Moedas nunca são somadas entre si: cada balde é o total da própria moeda."});
+  } else {
+    canal = card({titulo:"Por canal · 457 conversas",corpo:`<div class="tw"><table class="tcel cpt"><thead><tr><th>Canal</th><th class="r">Conversas</th><th class="r">1ª resposta (média)</th><th class="r">Ainda sem resposta</th></tr></thead><tbody>
+      <tr><td>Comercial</td><td data-l="Conversas" class="r">301</td><td data-l="1ª resposta (média)" class="r">${duracao(3*86400+5*3600)}</td><td data-l="Ainda sem resposta" class="r">12</td></tr>
+      <tr><td>Pós-venda</td><td data-l="Conversas" class="r">156</td><td data-l="1ª resposta (média)" class="r">${duracao(41*60)}</td><td data-l="Ainda sem resposta" class="r">3</td></tr></tbody></table></div>`});
+    perdas = card({titulo:"Perdas",sub:"Por motivo, categoria e etapa de saída — quantidade e valor por moeda.",tools:seg("perdas",[["motivo","Por motivo"],["categoria","Por categoria"],["etapa","Por etapa de saída"]],P.perdas),
+      corpo:`<div class="grid"><div class="c7">${rank([{n:"Preço",v:"8",d:"leads",x:8,c:"var(--g-ant)"},{n:"Sem retorno",v:"6",d:"leads",x:8,c:"var(--g-ant)"},{n:"Fechou com outro",v:"4",d:"leads",x:8,c:"var(--g-ant)"},{n:"Sem categoria",v:"4",d:"leads",x:8,c:"var(--g-ant)"}].map(l=>({...l,x:Number(l.v)})),8)}</div>
+      <div class="c5"><h3 style="margin:0 0 8px;font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-text-subtle)">Valor por moeda</h3><div class="tw"><table class="tcel cpt"><thead><tr><th>Moeda</th><th class="r">Leads</th><th class="r">Valor</th></tr></thead><tbody><tr><td>EUR</td><td data-l="Leads" class="r">19</td><td data-l="Valor" class="r">€ 41.800</td></tr><tr><td>BRL</td><td data-l="Leads" class="r">3</td><td data-l="Valor" class="r">R$ 12.300</td></tr></tbody></table></div></div></div>`,
+      foot:"Moedas nunca são somadas entre si: cada balde é o total da própria moeda."});
+  }
+  h += `<div class="grid stretch"><div class="c5 col">${funil}</div><div class="c7 col">${perdas}</div></div>`;
+  h += `<div class="grid stretch">${agente?`<div class="c5 col">${agente}</div><div class="c7 col">${canal}</div>`:`<div class="c7 col">${canal}</div>`}</div>`;
+  h += _contatos;
+
+  // previsão
+  if (carregando) h += card({titulo:"Previsão",corpo:`<p class="mut" style="margin:0">Carregando…</p>${sk("100%",160)}`});
+  else if (vaz) h += card({titulo:"Previsão",sub:"Por mês previsto de fechamento. Chance de fechamento definida em cada etapa do funil.",corpo:`<p class="vazio-mini" style="margin:0">Nenhum negócio aberto com valor neste funil.</p>`});
+  else {
+    const meses = [["jan/27",21.4,38.2],["fev/27",14.9,29.5],["mar/27",9.2,22.0],["abr/27",4.1,11.8]];
+    const aviso = (t,txt) => `<div style="border:1px solid var(--color-border);border-radius:10px;padding:10px 12px;font-size:13px"><b style="font-weight:600">${t}</b><div class="mut" style="margin-top:2px">${txt}</div></div>`;
+    h += card({titulo:"Previsão",sub:"Por mês previsto de fechamento. Chance de fechamento definida em cada etapa do funil.",corpo:`
+      <div class="grid"><div class="c5"><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:13px">Previsão · EUR</b><div class="legenda"><span><i style="background:var(--g1)"></i>Valor único · Ponderado</span><span><i style="background:var(--g-ant)"></i>Valor único · Bruto</span></div></div>
+        <div class="colunas prev">${meses.map(([m,p,b])=>`<div class="m"><i style="flex:1;height:${p/38.2*100}%;background:var(--g1)"></i><i style="flex:1;height:${b/38.2*100}%;background:var(--g-ant)"></i></div>`).join("")}</div><div class="eixo m">${meses.map(m=>`<span>${m[0]}</span>`).join("")}</div></div>
+      <div class="c7"><div class="tw"><table class="tcel cpt"><thead><tr><th rowspan="2">Mês</th><th rowspan="2">Moeda</th><th class="r" colspan="2">Valor único</th><th class="r" colspan="2">Recorrência nova (mensal)</th><th class="r" rowspan="2">Leads</th></tr><tr><th class="r">Ponderado</th><th class="r">Bruto</th><th class="r">Ponderado</th><th class="r">Bruto</th></tr></thead><tbody>
+        ${meses.map(([m,p,b],i)=>`<tr><td>${m}</td><td data-l="Moeda">EUR</td><td data-l="Valor único · Ponderado" class="r">€ ${DEC(p,1)} mil</td><td data-l="Valor único · Bruto" class="r">€ ${DEC(b,1)} mil</td><td data-l="Recorrência · Ponderado" class="r">—</td><td data-l="Recorrência · Bruto" class="r">—</td><td data-l="Leads" class="r">${[18,12,9,4][i]}</td></tr>`).join("")}</tbody></table></div></div></div>
+      <div class="grid"><div class="c6 col">${aviso("Data prevista já passou — estes negócios já estão somados nos meses acima","EUR · Ponderado € 6.200 · bruto € 14.000 · 6 negócios")}${aviso("Sem data prevista — entram, mas sem mês no cronograma","EUR · Ponderado € 8.100 · bruto € 19.500 · 11 leads")}</div>
+      <div class="c6 col">${aviso("Sem chance definida na etapa — falta calibrar","EUR · 3 leads · recorrência mensal Bruto —")}${aviso("Recorrência fora do mensal — não entra na projeção por mês","Nenhum lead")}</div></div>`});
+  }
+  return h;
+}
+
+/* ═════════ montagem ═════════ */
+function render(){
+  document.querySelectorAll(".pbar .grp").forEach(g=>g.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(P[g.dataset.g]===b.dataset.v))));
+  document.getElementById("frame").classList.toggle("celular",P.disp==="celular");
+  document.getElementById("nav-meta").classList.toggle("on",P.tela==="meta");
+  document.getElementById("nav-desempenho").classList.toggle("on",P.tela==="desempenho");
+  document.getElementById("mtitulo").textContent = P.tela==="meta" ? "Meta Ads" : "Desempenho";
+  document.getElementById("page").innerHTML = P.tela==="meta" ? telaMeta() : telaDesempenho();
+  gravarHash();
+}
+document.querySelector(".pbar").addEventListener("click",ev=>{ const b=ev.target.closest("button"); if(!b) return; P[b.parentElement.dataset.g]=b.dataset.v; render(); });
+document.getElementById("page").addEventListener("click",ev=>{
+  const s=ev.target.closest("[data-seg]"); if(s){ const k={gasto:"gastoAba",tabela:"tabelaAba",gran:"gran",perdas:"perdas"}[s.dataset.seg]; P[k]=s.dataset.v; render(); return; }
+  const ir=ev.target.closest("[data-ir]"); if(ir){ P.tabelaAba="todas"; render(); document.getElementById("tabela").scrollIntoView({behavior:"smooth"}); }
+});
+document.getElementById("page").addEventListener("change",ev=>{ if(ev.target.matches("[data-so-ativas]")){ P.soAtivas=ev.target.checked; render(); } });
+lerHash(); render();
+</script>
+</body>
+</html>
