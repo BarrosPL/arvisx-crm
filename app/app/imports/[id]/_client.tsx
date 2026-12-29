@@ -20,10 +20,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { DesfazerImportacao } from "@/components/crm-b2b/DesfazerImportacao";
+import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { neutralizarFormula } from "@/lib/csv/neutralizar-formula";
 import { DownloadSimple } from "@/lib/ui/icons";
+import { ROLE_RANK } from "@/lib/auth/types";
 
 import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 type Linha = {
@@ -73,6 +76,10 @@ function Contador({ titulo, valor }: { titulo: string; valor: number }) {
 export function ImportDetailClient({ id }: { id: string }) {
   const t = useT();
   const tagDoIdioma = useTagDeIdioma();
+  const { user, activeOrg } = useAuth();
+  const souAdmin =
+    Boolean(user.is_platform_admin && !user.support) ||
+    Boolean(activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin);
   const [batch, setBatch] = useState<Record<string, unknown> | null>(null);
   const [rows, setRows] = useState<Linha[]>([]);
   const [onlyConflicts, setOnlyConflicts] = useState(false);
@@ -163,6 +170,16 @@ export function ImportDetailClient({ id }: { id: string }) {
         <Contador titulo={t("Certas")} valor={Number(batch.successful_rows ?? 0)} />
         <Contador titulo={t("Conflitos")} valor={Number(batch.conflict_rows ?? 0)} />
         <Contador titulo={t("Falhas")} valor={Number(batch.failed_rows ?? 0)} />
+        {batch.undone_at ? (
+          <p className="self-center text-sm font-medium text-destructive">{t("Importação desfeita")}</p>
+        ) : (
+          souAdmin &&
+          batch.status === "completed" && (
+            <div className="self-center">
+              <DesfazerImportacao batchId={id} onDesfeita={() => setTentativa((n) => n + 1)} />
+            </div>
+          )
+        )}
       </div>
 
       <label className="flex items-center gap-2.5 text-sm">

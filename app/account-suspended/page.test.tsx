@@ -397,7 +397,8 @@ describe("/account-suspended: o hub de quem está numa empresa suspensa", () => 
 
     it("a contagem é da org da SESSÃO e exclui só os status terminais da lista", async () => {
       await montar();
-      expect(cena.consultasLgpd).toEqual([{ org: cena.B, filtro: "(completed,failed)" }]);
+      // ArvisX: a régua é a `STATUS_ENCERRADOS` do upstream, que passou a ter `refused`.
+      expect(cena.consultasLgpd).toEqual([{ org: cena.B, filtro: "(completed,failed,refused)" }]);
     });
 
     it("quem não administra nunca vê a seção, mesmo com pedido em aberto, e nem consulta", async () => {

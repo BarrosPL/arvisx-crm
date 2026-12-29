@@ -14,8 +14,18 @@
  * mesma `Table`, o mesmo filtro de atendente da página e a mesma frase de
  * período vazio. Canal arquivado APARECE, marcado — a conversa existiu.
  */
-import { CartaoDoPainel, corDaSerie, useFormatosDoPainel } from "@/components/painel";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  CABECALHO_EM_CARTOES,
+  CAIXA_DA_TABELA,
+  CartaoDoPainel,
+  CELULA_DE_NUMERO,
+  CELULA_DO_NOME,
+  CORPO_EM_CARTOES,
+  EsqueletoDoPainel,
+  LINHA_EM_CARTAO,
+  TABELA_EM_CARTOES,
+  useFormatosDoPainel,
+} from "@/components/painel";
 import {
   Table,
   TableBody,
@@ -30,30 +40,6 @@ import { useT } from "@/hooks/i18n/useT";
 import { useChannelMetrics } from "@/hooks/metrics/useChannelMetrics";
 import { formatarDuracao, rotuloCanal, totalDeConversas } from "@/lib/metrics/canais";
 import { marcaDoCanal } from "@/lib/channels/marca-do-canal";
-
-/** A mesma célula do ranking de `MetricsClient`: "Rótulo valor" no cartão do celular. */
-const CELULA_DE_NUMERO = "text-right tabular-nums max-md:p-0 max-md:text-left max-md:before:mr-1 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]";
-
-/**
- * O número de conversas com a barrinha proporcional ao maior canal (o
- * `cellbar` do protótipo dos painéis). A barra é decorativa: o número está em
- * texto ao lado.
- */
-function ConversasComBarra({ valor, maximo }: { valor: number; maximo: number }) {
-  const f = useFormatosDoPainel();
-  const largura = maximo > 0 ? Math.min(100, (100 * Math.max(0, valor)) / maximo) : 0;
-  return (
-    <span className="inline-flex w-full items-center justify-end gap-2 align-middle max-md:w-auto">
-      <span aria-hidden className="relative h-1.5 w-12 shrink-0">
-        <span
-          className="absolute inset-y-0 left-0 rounded-r-[3px]"
-          style={{ width: `${largura.toFixed(1)}%`, background: corDaSerie(0) }}
-        />
-      </span>
-      <span className="min-w-8 text-right">{f.inteiro(valor)}</span>
-    </span>
-  );
-}
 
 /**
  * O ícone OFICIAL da rede antes do nome do canal (o `chan` do protótipo dos
@@ -89,14 +75,14 @@ interface Props {
 
 export function CanaisPanel({ owner, janela }: Props) {
   const t = useT();
+  const formatos = useFormatosDoPainel();
   const { data, isLoading, isError, isFetching, refetch } = useChannelMetrics(owner, janela);
 
   if (janela === undefined || isLoading) {
     return (
-      <div className="flex flex-col gap-2" aria-busy="true" aria-label={t("Por canal")}>
-        <Skeleton className="h-5 w-40" />
-        <Skeleton className="h-32 w-full" />
-      </div>
+      <CartaoDoPainel className="h-full" titulo={t("Por canal")} aria-busy="true">
+        <EsqueletoDoPainel forma="ranking" quantidade={3} />
+      </CartaoDoPainel>
     );
   }
 
@@ -109,8 +95,8 @@ export function CanaisPanel({ owner, janela }: Props) {
   }
 
   const canais = data.data.channels;
+  const f = formatos;
   const total = totalDeConversas(canais);
-  const maiorCanal = Math.max(0, ...canais.map((c) => c.conversations_handled));
 
   return (
     <CartaoDoPainel
@@ -125,10 +111,9 @@ export function CanaisPanel({ owner, janela }: Props) {
         {canais.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("Sem atividade no período.")}</p>
         ) : (
-          // Quatro colunas num cartão de 5/12: cabeçalho quebra em linhas e o
-          // recuo encolhe, para "Ainda sem resposta" caber sem rolar.
-          <Table className="max-md:block md:[&_td]:px-2.5 md:[&_th]:px-2.5 md:[&_th]:whitespace-normal">
-            <TableHeader className="max-md:hidden">
+          <div className={CAIXA_DA_TABELA}>
+          <Table className={TABELA_EM_CARTOES}>
+            <TableHeader className={CABECALHO_EM_CARTOES}>
               <TableRow>
                 <TableHead>{t("Canal")}</TableHead>
                 <TableHead className="text-right">{t("Conversas")}</TableHead>
@@ -136,13 +121,13 @@ export function CanaisPanel({ owner, janela }: Props) {
                 <TableHead className="text-right">{t("Ainda sem resposta")}</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="max-md:block">
+            <TableBody className={CORPO_EM_CARTOES}>
               {canais.map((c) => (
                 <TableRow
                   key={c.channel_session_id}
-                  className="max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:py-2"
+                  className={LINHA_EM_CARTAO}
                 >
-                  <TableCell className="font-medium max-md:col-span-2 max-md:p-0">
+                  <TableCell className={CELULA_DO_NOME}>
                     <span className="inline-flex items-center gap-1.5">
                       <IconeDoCanal canal={c.channel} />
                       <span>
@@ -154,7 +139,7 @@ export function CanaisPanel({ owner, janela }: Props) {
                     </span>
                   </TableCell>
                   <TableCell data-rotulo={t("Conversas")} className={CELULA_DE_NUMERO}>
-                    <ConversasComBarra valor={c.conversations_handled} maximo={maiorCanal} />
+                    {f.inteiro(c.conversations_handled)}
                   </TableCell>
                   <TableCell data-rotulo={t("1ª resposta (média)")} className={CELULA_DE_NUMERO}>
                     {formatarDuracao(c.avg_first_response_seconds)}
@@ -166,6 +151,7 @@ export function CanaisPanel({ owner, janela }: Props) {
               ))}
             </TableBody>
           </Table>
+          </div>
         )}
     </CartaoDoPainel>
   );

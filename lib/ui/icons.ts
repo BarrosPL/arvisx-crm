@@ -38,6 +38,7 @@ export {
   Robot,
   Sparkle,
   ShieldCheck,
+  ShieldWarning,
   Gear,
   House,
   // admin platform
@@ -133,6 +134,7 @@ export {
   TelegramLogo,
   ChatText,
   TiktokLogo,
+  YoutubeLogo,
   Phone,
   PhoneIncoming,
   PhoneOutgoing,

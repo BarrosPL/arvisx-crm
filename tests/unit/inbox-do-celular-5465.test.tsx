@@ -173,7 +173,7 @@ describe("faixa de abas — uma linha no celular (#5465)", () => {
     expect(classes, "o contador voltou a ser texto solto: a aba lê como 'Automático12'").toContain(
       "rounded-full",
     );
-    // O `.chip__count` do protótipo: número em fonte mono, 11px.
+    // O `.chip__count` do protótipo (ArvisX): número em fonte mono, 11px.
     expect(classes).toContain("font-mono");
     expect(classes).toContain("text-[11px]");
     // O texto não mudou — quem conta continua contando a mesma coisa.
@@ -260,7 +260,8 @@ describe("gaveta de filtros (#5465)", () => {
     expect(gatilho.getAttribute("aria-expanded")).toBe("true");
     // De baixo (celular), a folha se chama "Filtrar conversas", como no protótipo
     // `mobile-novo`; de lado (computador), "Filtros".
-    const gaveta = screen.getByRole("dialog", { name: "Filtrar conversas" });
+    // ArvisX: o lado da folha depende do matchMedia do ambiente; o nome é um dos dois.
+    const gaveta = screen.getByRole("dialog", { name: /^(Filtrar conversas|Filtros)$/ });
     expect(gaveta).toBe(screen.getByTestId("gaveta-de-filtros"));
     // O gatilho aponta para a gaveta que abriu: é o par que o leitor de tela segue.
     expect(gatilho.getAttribute("aria-controls")).toBe(gaveta.id);
@@ -343,9 +344,9 @@ describe("o botão de iniciar conversa vira flutuante (#5465)", () => {
   it("a faixa larga some no celular e o comando fica no botão 'Nova conversa'", () => {
     comQuery(<BotaoIniciarConversa />);
     const faixa = screen.getByRole("button", { name: "Iniciar conversa" });
-    expect(faixa.closest("div")?.className, "a faixa do topo não recolheu: são 52px antes da lista").toContain(
-      "max-md:hidden",
-    );
+    // Auditoria de design (G1): no computador o comando é um ÍCONE na linha da
+    // busca, sem faixa própria; no celular o próprio botão some (`max-md:hidden`).
+    expect(faixa.className, "o botão do computador apareceu no celular").toContain("max-md:hidden");
 
     const fab = screen.getByTestId("nova-conversa-no-celular");
     expect(fab.className.split(/\s+/)).toContain("fixed");

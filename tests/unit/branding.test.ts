@@ -336,8 +336,16 @@ const MARCA_CONGELADA: Record<string, EntradaDeMarca> = {
       "fixture que reproduz o CHANGELOG real, incluindo as URLs do repositório no GitHub. A marca aqui é o nome do repositório upstream, que o clone não renomeia",
     marcas: ["deskcommcrm", "deskcommcrm", "deskcommcrm"],
   },
+  "lib/recados/destinos.test.ts": {
+    categoria: "DEV",
+    motivo:
+      "fixture com a URL do repositório upstream (melgarafael/DeskcommCRM) para provar que, na ArvisX (sem repositório do produto), o link de aviso para o upstream é RECUSADO pelo canal de recados. Trocar a string desarmaria a prova; não embarca na imagem",
+    marcas: ["deskcommcrm", "deskcommcrm"],
+  },
 
-  // ─── PADRAO — o padrão do produto é a ArvisX e não cita mais a marca de origem. ───
+  // ArvisX: `lib/branding.ts` saiu desta lista. O endereço do repositório de origem
+  // (ENDERECO_DO_PROJETO, do pedido de estrela) foi removido: o pedido fica
+  // desligado pela regra d5b7391e84 ("instalação sem upstream por padrão").
   // `lib/video/jitsi.ts` ficou DE FORA por decisão do review do #2441: ele
   // prefixa a sala do Jitsi com `sala-`, neutro. O link é repassado no chat e
   // cai na tela do cliente final de quem revende a instalação — a sala não é
@@ -828,7 +836,16 @@ type CategoriaDeHost =
    * reconhecimento sem esconder destino nenhum, porque dado nenhum vai para
    * lá. Cresce por decisão escrita, como as demais fechadas.
    */
-  | "RECONHECIMENTO";
+  | "RECONHECIMENTO"
+  /**
+   * O endereço do PRÓPRIO projeto. Só pode ser exibido atrás de
+   * `marcaEhADoProduto` — numa instalação com marca do revendedor ele não
+   * aparece, pela mesma regra que esconde o logo do produto. Mora num arquivo
+   * só (`lib/branding.ts`, constante não exportada). NÃO cresce: é uma exceção
+   * nomeada de um host, fixada por nome no caso de baixo, e não uma porta para
+   * o próximo link do produto.
+   */
+  | "PRODUTO";
 
 type EntradaDeHost = { categoria: CategoriaDeHost; motivo: string };
 
@@ -844,6 +861,8 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "endereço da própria página inicial pública (`app/page.tsx`): canonical e Open Graph apontam para ela mesma, como qualquer vitrine. Neste fork o produto é o Arvisx CRM e este é o domínio dele — não é domínio de cliente nem de contribuidor. O código não chama o host.",
   },
+  // ArvisX: `github.com` (categoria PRODUTO, o pedido de estrela do upstream)
+  // saiu: o pedido fica desligado e nenhum código que embarca cita o host.
   // ── amostra de FORMATO: chega à tela como prévia, não é destino de chamada ──
   "loja.exemplo": {
     categoria: "AMOSTRA",
@@ -949,6 +968,12 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     categoria: "FORNECEDOR",
     motivo:
       "servidor de blocos do OpenStreetMap que o NAVEGADOR baixa para desenhar o mapa da busca da Prospecção (`app/app/prospecting/_mapa-da-busca.tsx`). Só quando a pessoa liga a busca por raio; o servidor não chama.",
+  },
+  // ── canal de recados: o arquivo assinado e o destino dos avisos ──
+  "raw.githubusercontent.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "onde mora o arquivo de recados (`lib/recados/busca.ts`, repositório de nome neutro `melgarafael/recados`). É o destino do ÚNICO pedido do canal: sob demanda, no máximo a cada 6 h, só com o canal ligado e depois da estreia, sem cookie nem versão. O conteúdo só vale com assinatura Ed25519 de uma chave embutida; `RECADOS_ORIGEM` troca a origem (e2e, fork).",
   },
   // ── identificador de fio: NÃO é destino de chamada nem texto de tela ──────
   "s.whatsapp.net": {
@@ -1332,6 +1357,11 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "rede social reconhecida pelo host em `socials` (planilha importada e links do site): vira o rótulo `TikTok` na 1ª mensagem. Nunca chamada, nunca exibida como endereço.",
   },
+  "music.youtube.com": {
+    categoria: "RECONHECIMENTO",
+    motivo:
+      "forma de link de vídeo aceita por `extrairIdDoVideoDoYoutube` (comentários do YouTube, #5756): o host do link colado só é comparado para extrair o id. Nunca chamada, nunca exibida.",
+  },
   "wordpress.com": {
     categoria: "RECONHECIMENTO",
     motivo:
@@ -1341,6 +1371,11 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     categoria: "RECONHECIMENTO",
     motivo:
       "rede social reconhecida pelo host em `socials` (planilha importada e links do site): vira o rótulo `YouTube` na 1ª mensagem. Nunca chamada, nunca exibida como endereço.",
+  },
+  "youtube-nocookie.com": {
+    categoria: "RECONHECIMENTO",
+    motivo:
+      "forma de link de vídeo (embed sem cookie) aceita por `extrairIdDoVideoDoYoutube` (comentários do YouTube, #5756): o host só é comparado para extrair o id. Nunca chamada, nunca exibida.",
   },
 };
 
@@ -1463,6 +1498,7 @@ describe("catraca de host de terceiro no código que embarca", () => {
       "PROTOCOLO",
       "AUTORIDADE",
       "RECONHECIMENTO",
+      "PRODUTO",
     ];
     for (const [host, entrada] of Object.entries(HOSTS_DECLARADOS)) {
       expect(categorias, `${host}: categoria desconhecida`).toContain(entrada.categoria);
@@ -1573,6 +1609,8 @@ describe("catraca de host de terceiro no código que embarca", () => {
       "meet.google.com",
       "meusistema.com",
       "mi-gateway.ejemplo.com",
+      // Ver a decisão escrita em `youtube-nocookie.com` (#5756).
+      "music.youtube.com",
       // Decisão escrita: a política de privacidade (`app/legal/privacy/page.tsx`) manda a
       // pessoa revogar o acesso ao Google em `/permissions`, que é onde o Google exige
       // que o texto aponte. O produto não fala com o host — quem abre o link é a pessoa
@@ -1629,10 +1667,37 @@ describe("catraca de host de terceiro no código que embarca", () => {
       // AUTORIDADE, porque não é painel, amostra nem plataforma: é o endereço
       // a que a lei manda o titular ir. País novo com lei revisada traz a sua.
       "www.cnpd.pt",
+      // Decisão escrita (#5756): o leitor de comentários do YouTube aceita o
+      // link do vídeo como a pessoa o copia, e estas são formas reais desse
+      // link. O código só compara o host para extrair o id do vídeo; quem fala
+      // com o YouTube é `www.googleapis.com`, já FORNECEDOR. Mesma classe de
+      // `youtube.com`: reconhecimento, nunca chamada.
+      "youtube-nocookie.com",
       // Ver a decisão escrita em `fb.com`: mesma classe, mesmo módulo, o rótulo
       // da rede na 1ª mensagem.
       "youtube.com",
     ]);
+  });
+
+  // ArvisX: o pedido de estrela do upstream está desligado (regra d5b7391e84).
+  // A categoria PRODUTO fica vazia e o endereço do repositório de origem não
+  // aparece em nenhum código que embarca.
+  it("PRODUTO não tem host, e o endereço do upstream não está em código que embarca", () => {
+    const doProduto = Object.entries(HOSTS_DECLARADOS)
+      .filter(([, entrada]) => entrada.categoria === "PRODUTO")
+      .map(([host]) => host);
+    expect(doProduto).toEqual([]);
+    expect(encontrados.has("github.com")).toBe(false);
+
+    const ondeEsta = alvos
+      .map((arquivo) => ({
+        arquivo,
+        vezes: linhasQueContam(fs.readFileSync(path.join(RAIZ, arquivo), "utf8")).filter((l) =>
+          /github\.com\/melgarafael\/deskcommcrm/i.test(l),
+        ).length,
+      }))
+      .filter((x) => x.vezes > 0);
+    expect(ondeEsta, "o endereço do repositório de origem voltou ao código que embarca").toEqual([]);
   });
 
   it("o filtro de fixture e a fronteira do app/design funcionam", () => {

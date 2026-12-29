@@ -13,6 +13,7 @@ import { TenantBadge } from "@/components/admin/inbox/TenantBadge";
 import { useAdminLgpdRequest } from "@/hooks/useAdminLgpdRequest";
 import type { AdminLgpdStatus, AdminLgpdRequestType } from "@/hooks/useAdminLGPDRequests";
 import { diasAtePrazo, prazoEmBr, progressoDoPrazo } from "@/lib/lgpd/sla";
+import { TERMINAIS } from "@/lib/lgpd/contagem-do-prazo";
 import { useT } from "@/hooks/i18n/useT";
 
 // ---------------------------------------------------------------------------
@@ -23,9 +24,11 @@ interface SlaTimelineProps {
   received_at: string;
   due_at: string;
   request_type: string;
+  /** Pedido encerrado (concluído, falhou, recusado): o prazo não corre mais. */
+  encerrado: boolean;
 }
 
-function SlaTimelineInline({ received_at, due_at, request_type }: SlaTimelineProps) {
+function SlaTimelineInline({ received_at, due_at, request_type, encerrado }: SlaTimelineProps) {
   const localeDaData = useLocaleDeData();
   const t = useT();
   const receivedAt = new Date(received_at);
@@ -43,8 +46,14 @@ function SlaTimelineInline({ received_at, due_at, request_type }: SlaTimelinePro
 
   const daysElapsed = Math.floor(elapsed / (1000 * 60 * 60 * 24));
 
-  const progressColor =
-    progress >= 1 ? "bg-error-fg" : progress >= 0.75 ? "bg-warning-fg" : "bg-success-fg";
+  // Encerrado: a barra fica neutra — vermelho ali diria "em atraso" sem prazo correndo.
+  const progressColor = encerrado
+    ? "bg-muted-foreground"
+    : progress >= 1
+      ? "bg-error-fg"
+      : progress >= 0.75
+        ? "bg-warning-fg"
+        : "bg-success-fg";
 
   const milestones =
     request_type === "data_request"
@@ -65,11 +74,13 @@ function SlaTimelineInline({ received_at, due_at, request_type }: SlaTimelinePro
         <div className="flex justify-between text-xs text-muted-foreground">
           <span>D+{daysElapsed} ({t("hoje")})</span>
           <span>
-            {diasRestantes > 0
-              ? `${diasRestantes}d ${t("restantes")}`
-              : diasRestantes === 0
-                ? t("vence hoje")
-                : `${Math.abs(diasRestantes)}d ${t("em atraso")}`}
+            {encerrado
+              ? "—"
+              : diasRestantes > 0
+                ? `${diasRestantes}d ${t("restantes")}`
+                : diasRestantes === 0
+                  ? t("vence hoje")
+                  : `${Math.abs(diasRestantes)}d ${t("em atraso")}`}
           </span>
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
@@ -191,6 +202,7 @@ const STATUS_LABELS: Record<AdminLgpdStatus, string> = {
   completed: "Concluído",
   failed: "Falhou",
   pending_review: "Revisão pendente",
+  refused: "Recusado",
 };
 
 const STATUS_VARIANT: Record<
@@ -202,6 +214,7 @@ const STATUS_VARIANT: Record<
   completed: "outline",
   failed: "destructive",
   pending_review: "secondary",
+  refused: "outline",
 };
 
 // ---------------------------------------------------------------------------
@@ -314,6 +327,7 @@ export function LgpdRequestAdminDetail({ id }: Props) {
                 received_at={request.received_at}
                 due_at={request.due_at}
                 request_type={request.request_type}
+                encerrado={TERMINAIS.has(request.status)}
               />
             ) : (
               <p className="text-sm text-muted-foreground">{t("SLA não definido.")}</p>

@@ -205,13 +205,25 @@ export const MODELOS_DA_OPERACAO: readonly ModeloDePorta[] = [
   "/api/v1/financeiro/comandas/[id]",
   "/api/v1/financeiro/fidelidade",
   "/api/v1/financeiro/lancamentos",
+  // Módulo Financeiro fase 1 (migration 9904): os totais por moeda da seleção e o
+  // saldo por conta, só leitura (`mcp:read` + `viewer`), pela mesma `resolveAuthDual`.
+  "/api/v1/financeiro/lancamentos/totais",
+  "/api/v1/financeiro/saldos",
   {
     caminho: "/api/v1/financeiro/catalogo/[tipo]",
     segmentos: {
-      tipo: "contas|formas_de_pagamento|planos_de_conta|regras_de_comissao|recorrencias",
+      tipo: "contas|formas_de_pagamento|planos_de_conta|regras_de_comissao|recorrencias|fornecedores",
     },
     amostras: { tipo: "contas" },
   },
   "/api/v1/honorarios/contratos",
   "/api/v1/honorarios/contratos/[id]/parcelas",
+  // VENDAS REGISTRADAS (decisão do dono, 29/12/2026): os agentes de pós-venda
+  // registram a venda sem navegador. Quem autentica é a própria rota, por
+  // `resolveAuthDual` (sessão OU Bearer `dsk_…`, a organização vinda da linha do
+  // token): `mcp:read` + `viewer` no GET, `mcp:write` + `agent` no POST,
+  // `mcp:write` + `manager` no DELETE (o token nunca é "quem registrou"). O
+  // `[id]` é forma de UUID: `vendas/` não tem irmão literal que dê carona.
+  "/api/v1/vendas",
+  "/api/v1/vendas/[id]",
 ];

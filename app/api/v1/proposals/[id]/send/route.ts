@@ -6,6 +6,7 @@ import { ok, fail } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { enviarProposta } from "@/lib/propostas/enviar-proposta";
 import { sePropostasDesligadas } from "@/lib/propostas/porta";
@@ -49,6 +50,8 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
     quem: { actor: { type: "user", id: authz.user.id }, userId: authz.user.id, idioma: authz.user.idioma },
     t,
     ...(corpo.data.revision !== undefined ? { revisaoEsperada: corpo.data.revision } : {}),
+    // A proposta é lida pela sessão de quem pede: segue a visibilidade do negócio e da conversa.
+    leitor: await createClient(),
   });
 
   if (resultado.tipo === "recusa") {
