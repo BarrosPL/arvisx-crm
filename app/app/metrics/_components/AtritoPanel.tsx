@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import {
   CartaoDeNumero,
+  CartaoDoPainel,
+  EsqueletoDoPainel,
   FaixaDeNumeros,
 } from "@/components/painel";
 import { medidaNoIdioma } from "./medida-no-idioma";
@@ -108,7 +110,7 @@ function ReguaAbandono({ horas, padrao, podeEditar }: { horas: number; padrao: n
     <div className="flex flex-wrap items-center gap-2 text-sm text-text-muted">
       <span>{t("Contar como perdida no silêncio após")}</span>
       <Input
-        className="h-8 w-16 text-sm"
+        className="h-11 w-[72px] text-right text-sm lg:h-8"
         value={valor}
         inputMode="numeric"
         aria-label={t("Horas de silêncio até considerar a conversa perdida")}
@@ -118,6 +120,7 @@ function ReguaAbandono({ horas, padrao, podeEditar }: { horas: number; padrao: n
       <Button
         size="sm"
         variant="secondary"
+        className="max-lg:h-11"
         disabled={!sujo || !valido || salvar.isPending}
         onClick={() => salvar.mutate(n)}
       >
@@ -141,7 +144,12 @@ export function AtritoPanel({ podeEditarRegua, janela }: { podeEditarRegua: bool
   const { data, isLoading, isError, isFetching, refetch } = useAtritoMetrics(janela);
 
   if (janela === undefined || isLoading) {
-    return <p className="text-sm text-muted-foreground">{t("Carregando o índice de atrito…")}</p>;
+    return (
+      <CartaoDoPainel aria-busy="true">
+        <p className="text-sm text-muted-foreground">{t("Carregando o índice de atrito…")}</p>
+        <EsqueletoDoPainel forma="numeros" />
+      </CartaoDoPainel>
+    );
   }
   // Falha aberta na informação: dizer que não carregou é melhor que sumir com a
   // seção — seção ausente lê-se como "não há atrito" (doutrina cap. 4.5).
@@ -157,7 +165,7 @@ export function AtritoPanel({ podeEditarRegua, janela }: { podeEditarRegua: bool
   return (
     <section className="flex flex-col gap-3">
       <div>
-        <h2 className="mt-2 font-display text-xl leading-tight font-[650]">{t("Atrito")}</h2>
+        <h2 className="font-display text-xl leading-tight font-[650]">{t("Atrito")}</h2>
         <p className="mt-1 text-sm text-text-muted">
           {t("O que o resultado custou para os dois lados.")}{" "}
           {escopo.demandas}{" "}

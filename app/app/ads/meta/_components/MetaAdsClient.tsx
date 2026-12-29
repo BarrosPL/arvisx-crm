@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,10 +18,16 @@ import { ApiError } from "@/lib/api/types";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import type { Idioma } from "@/lib/i18n/idiomas";
 
-import { CartaoDoPainel, EsqueletoDoPainel } from "@/components/painel";
-import { ArrowClockwise } from "@/lib/ui/icons";
+import {
+  CartaoDoPainel,
+  CelulaDoPainel,
+  EsqueletoDoPainel,
+  GradeDoPainel,
+} from "@/components/painel";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowClockwise, CircleNotch } from "@/lib/ui/icons";
 
-import { PainelDasCampanhas } from "./PainelDasCampanhas";
+import { type FiltroDeGasto, PainelDasCampanhas } from "./PainelDasCampanhas";
 import { TabelaDeCampanhas } from "./TabelaDeCampanhas";
 
 /**
@@ -109,6 +115,15 @@ export function MetaAdsClient({ contaPadrao }: Props) {
 
   const contas = useMetaAdAccounts(true);
 
+  // O seletor "Com gasto · Todas" da TABELA mora aqui porque o "Ver todas na
+  // tabela" do painel, vizinho dela, precisa abri-la em "Todas" e rolar até lá.
+  const [filtroDaTabela, setFiltroDaTabela] = useState<FiltroDeGasto>("com");
+  const ancoraDaTabela = useRef<HTMLDivElement>(null);
+  function verTodasNaTabela() {
+    setFiltroDaTabela("todas");
+    ancoraDaTabela.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   // O `?? []` precisa de `useMemo` próprio: sem ele, cada render cria um array
   // NOVO, a dependência do memo abaixo muda sempre e o memo deixa de memoizar —
   // o que o `react-hooks/exhaustive-deps` aponta e que aqui teria efeito real,
@@ -150,7 +165,7 @@ export function MetaAdsClient({ contaPadrao }: Props) {
   const carregando = contas.isLoading || campanhas.isFetching;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3 lg:gap-4">
       {/*
         Painel (protótipo `docs/arvisx/prototipo/dashboards/meta-ads.html`):
         filtros num cartão, números do período, barras por campanha e a tabela
@@ -238,7 +253,11 @@ export function MetaAdsClient({ contaPadrao }: Props) {
               disabled={carregando || !contaEfetiva}
               className="max-lg:min-h-11 max-lg:w-full"
             >
-              <ArrowClockwise aria-hidden />
+              {carregando ? (
+                <CircleNotch aria-hidden className="animate-spin" />
+              ) : (
+                <ArrowClockwise aria-hidden />
+              )}
               {carregando ? t("Atualizando…") : t("Atualizar")}
             </Button>
           </div>
@@ -264,12 +283,19 @@ export function MetaAdsClient({ contaPadrao }: Props) {
       {campanhas.data && !erro && (
         <>
           {campanhas.data.data.campanhas.length > 0 && (
-            <PainelDasCampanhas linhas={campanhas.data.data.campanhas} moeda={moeda} />
+            <PainelDasCampanhas
+              linhas={campanhas.data.data.campanhas}
+              moeda={moeda}
+              aoVerTodasNaTabela={verTodasNaTabela}
+            />
           )}
+          <div ref={ancoraDaTabela} className="scroll-mt-4">
           <TabelaDeCampanhas
             linhas={campanhas.data.data.campanhas}
             moeda={moeda}
             avisos={campanhas.data.data.avisos}
+            filtroDeGasto={filtroDaTabela}
+            aoMudarFiltroDeGasto={setFiltroDaTabela}
             /*
               Sem carimbo, uma tabela que falhou ao atualizar é visualmente
               idêntica a uma recém-atualizada — e a promessa desta tela é
@@ -282,14 +308,51 @@ export function MetaAdsClient({ contaPadrao }: Props) {
               </>
             }
           />
+          </div>
         </>
       )}
 
       {campanhas.isLoading && !erro && (
         <>
           <p className="sr-only">{t("Carregando campanhas…")}</p>
+          {/* O esqueleto tem a forma da tela pronta (protótipo `ads-desempenho`):
+              números, os dois pares de quadros e a tabela. */}
           <EsqueletoDoPainel forma="numeros" />
-          <EsqueletoDoPainel forma="ranking" />
+          <GradeDoPainel>
+            <CelulaDoPainel colunas={7}>
+              <CartaoDoPainel titulo={<Skeleton className="h-4 w-44" />}>
+                <EsqueletoDoPainel forma="ranking" quantidade={4} />
+              </CartaoDoPainel>
+            </CelulaDoPainel>
+            <CelulaDoPainel colunas={5} className="flex flex-col gap-3 lg:gap-4">
+              <CartaoDoPainel titulo={<Skeleton className="h-4 w-36" />}>
+                <EsqueletoDoPainel forma="ranking" quantidade={2} />
+              </CartaoDoPainel>
+              <CartaoDoPainel titulo={<Skeleton className="h-4 w-40" />}>
+                <Skeleton className="h-3.5 w-full" />
+                <EsqueletoDoPainel forma="ranking" quantidade={1} />
+              </CartaoDoPainel>
+            </CelulaDoPainel>
+          </GradeDoPainel>
+          <GradeDoPainel>
+            <CelulaDoPainel colunas={7}>
+              <CartaoDoPainel titulo={<Skeleton className="h-4 w-40" />}>
+                <EsqueletoDoPainel forma="ranking" quantidade={3} />
+              </CartaoDoPainel>
+            </CelulaDoPainel>
+            <CelulaDoPainel colunas={5}>
+              <CartaoDoPainel titulo={<Skeleton className="h-4 w-40" />}>
+                <EsqueletoDoPainel forma="ranking" quantidade={3} />
+              </CartaoDoPainel>
+            </CelulaDoPainel>
+          </GradeDoPainel>
+          <CartaoDoPainel titulo={<Skeleton className="h-4 w-28" />}>
+            <div className="grid gap-3 rounded-md border border-border bg-surface p-3">
+              {Array.from({ length: 5 }, (_, i) => (
+                <Skeleton key={i} className="h-[18px] w-full" />
+              ))}
+            </div>
+          </CartaoDoPainel>
         </>
       )}
     </div>

@@ -39,7 +39,37 @@ export interface ResumoDasCampanhas {
   porGasto: LinhaDeCampanha[];
   /** Linhas do indicador principal com custo medido, do menor custo para o maior. */
   custoDoPrincipal: LinhaDeCampanha[];
+  /**
+   * O "Com gasto" do seletor: só quem gastou DE FATO no período (gasto > 0),
+   * do maior para o menor. Gasto nulo (não mediu) e gasto zero ficam de fora.
+   */
+  comGasto: LinhaDeCampanha[];
+  /** Quantas ficaram fora de `comGasto` (nulo ou zero). */
+  semGasto: number;
+  /** O "Todas" do seletor: a lista inteira pelo gasto, quem não mediu no fim. */
+  todasPorGasto: LinhaDeCampanha[];
+  /** Quantas campanhas em cada `status`, a maior contagem primeiro. `null` = sem status. */
+  porStatus: { status: string | null; quantidade: number }[];
+  /**
+   * A parte de cada campanha no gasto do período (das que gastaram). Da 6ª em
+   * diante vira uma parte só, `chave: "outros"`: a paleta tem cinco cores e a
+   * 6ª série não ganha cor inventada (`components/painel/paleta.ts`).
+   */
+  divisao: ParteDoGasto[];
 }
+
+export interface ParteDoGasto {
+  /** `campanhaId`, ou `"outros"` para a soma da 6ª em diante. */
+  chave: string;
+  /** Nome da campanha; `null` na parte "Outros" (a tela escreve o rótulo). */
+  nome: string | null;
+  gasto: number;
+  /** 0..1 do total de `comGasto`. */
+  fracao: number;
+}
+
+/** Quantas campanhas ganham parte própria na divisão do gasto (as cores da paleta). */
+export const PARTES_DA_DIVISAO = 5;
 
 function somaOuNulo(valores: (number | null)[]): number | null {
   const medidos = valores.filter((v): v is number => v !== null);
@@ -71,6 +101,26 @@ export function resumirCampanhas(linhas: LinhaDeCampanha[]): ResumoDasCampanhas 
   }
   const doPrincipal = melhor?.linhas ?? [];
 
+  const comGasto = linhas
+    .filter((l) => l.gasto !== null && l.gasto > 0)
+    .sort((a, b) => (b.gasto ?? 0) - (a.gasto ?? 0));
+  const totalComGasto = comGasto.reduce((a, l) => a + (l.gasto ?? 0), 0);
+  const fracao = (v: number) => (totalComGasto > 0 ? v / totalComGasto : 0);
+  const proprias = comGasto.slice(0, PARTES_DA_DIVISAO).map((l) => ({
+    chave: l.campanhaId,
+    nome: l.nome,
+    gasto: l.gasto ?? 0,
+    fracao: fracao(l.gasto ?? 0),
+  }));
+  const resto = comGasto.slice(PARTES_DA_DIVISAO).reduce((a, l) => a + (l.gasto ?? 0), 0);
+  const divisao =
+    comGasto.length > PARTES_DA_DIVISAO
+      ? [...proprias, { chave: "outros", nome: null, gasto: resto, fracao: fracao(resto) }]
+      : proprias;
+
+  const contagem = new Map<string | null, number>();
+  for (const l of linhas) contagem.set(l.status, (contagem.get(l.status) ?? 0) + 1);
+
   return {
     quantidade: linhas.length,
     ativas: linhas.filter((l) => l.status === "ACTIVE").length,
@@ -84,6 +134,20 @@ export function resumirCampanhas(linhas: LinhaDeCampanha[]): ResumoDasCampanhas 
     custoDoPrincipal: doPrincipal
       .filter((l) => l.resultado.custoPorResultado !== null)
       .sort((a, b) => (a.resultado.custoPorResultado ?? 0) - (b.resultado.custoPorResultado ?? 0)),
+    comGasto,
+    semGasto: linhas.length - comGasto.length,
+    // `sort` é estável: entre gastos iguais (e entre os que não mediram) vale a
+    // ordem em que a leitura chegou.
+    todasPorGasto: [...linhas].sort((a, b) => {
+      if (a.gasto === null || b.gasto === null) {
+        return (a.gasto === null ? 1 : 0) - (b.gasto === null ? 1 : 0);
+      }
+      return b.gasto - a.gasto;
+    }),
+    porStatus: [...contagem.entries()]
+      .map(([status, quantidade]) => ({ status, quantidade }))
+      .sort((a, b) => b.quantidade - a.quantidade),
+    divisao,
   };
 }
 
