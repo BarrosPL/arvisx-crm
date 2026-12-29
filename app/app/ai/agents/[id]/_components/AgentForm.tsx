@@ -1544,7 +1544,8 @@ export function AgentForm(props: Props) {
                       : "shrink-0 text-xs text-text-subtle tabular-nums"
                   }
                 >
-                  {form.system_prompt.trim().length.toLocaleString("pt-BR")}/20.000
+                  {form.system_prompt.trim().length.toLocaleString(tagDoIdioma)}/
+                  {(20000).toLocaleString(tagDoIdioma)}
                 </span>
               </div>
             </div>

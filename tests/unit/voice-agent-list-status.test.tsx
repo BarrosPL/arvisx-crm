@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
@@ -55,8 +55,9 @@ it("shows versionless voice agents in the matching status filter", async () => {
     ["Pausado", "Support", "Reception"],
   ] as const;
   for (const [filter, shown, hidden] of filters) {
-    await user.click(screen.getByRole("combobox", { name: "Filtrar por status" }));
-    await user.click(await screen.findByRole("option", { name: filter }));
+    // ArvisX (protótipo): o seletor de status virou pílulas, uma só ligada.
+    const grupo = screen.getByRole("group", { name: "Filtrar por status" });
+    await user.click(within(grupo).getByRole("button", { name: filter }));
     expect(screen.getByText(shown)).toBeInTheDocument();
     expect(screen.queryByText(hidden)).toBeNull();
   }

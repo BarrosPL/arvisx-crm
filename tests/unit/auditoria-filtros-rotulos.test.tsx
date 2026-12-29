@@ -26,6 +26,10 @@ vi.mock("@/hooks/audit/useAuditQuery", () => ({
   }),
 }));
 
+// ArvisX: a tela mostra o nome de quem agiu (equipe); sem QueryClient no teste,
+// a equipe vem vazia.
+vi.mock("@/hooks/team/useTeamMembers", () => ({ useTeamMembers: () => ({ data: [] }) }));
+
 beforeEach(() => {
   render(createElement(IdiomaProvider, { locale: "pt-BR", children: <AuditClient /> }));
 });
@@ -33,11 +37,17 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Auditoria › nomes dos filtros", () => {
+  // ArvisX (protótipo da Auditoria): datas sem hora, «Ação contém» com o exemplo
+  // do protótipo e o «Tipo de recurso» num seletor de opções, nomeado pelo
+  // aria-label (não há texto visível para clicar).
+  it("«Tipo de recurso» é o seletor nomeado", () => {
+    expect(screen.getByLabelText("Tipo de recurso").tagName).toBe("SELECT");
+  });
+
   it.each([
-    ["Ação contém", { placeholder: "ex: lead.created" }],
-    ["Tipo de recurso", { placeholder: "ex: contact" }],
-    ["De", { type: "datetime-local" }],
-    ["Até", { type: "datetime-local" }],
+    ["Ação contém", { placeholder: "lead.moved" }],
+    ["De", { type: "date" }],
+    ["Até", { type: "date" }],
   ])("clicar em «%s» leva ao campo certo", async (nome, atributos) => {
     const campo = screen.getByLabelText(nome);
     for (const [atributo, valor] of Object.entries(atributos)) {

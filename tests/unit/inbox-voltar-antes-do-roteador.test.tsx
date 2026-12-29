@@ -60,8 +60,17 @@ vi.mock("@/components/inbox/ConversationList", () => ({
     <button onClick={() => onSelect(id)}>Abrir Cliente da lista</button>
   ),
 }));
+// ArvisX (protótipo mobile-novo): o "voltar à lista" mora no próprio cabeçalho
+// da conversa (`onVoltar`, rótulo «Voltar para a lista»); o dublê o repete.
 vi.mock("@/components/inbox/ConversationHeader", () => ({
-  ConversationHeader: () => <h2>Cliente da lista</h2>,
+  ConversationHeader: ({ onVoltar }: { onVoltar?: () => void }) => (
+    <>
+      <h2>Cliente da lista</h2>
+      {onVoltar ? (
+        <button type="button" aria-label="Voltar para a lista" onClick={onVoltar} />
+      ) : null}
+    </>
+  ),
 }));
 vi.mock("@/components/inbox/ChatThread", () => ({ ChatThread: () => null }));
 vi.mock("@/components/inbox/Composer", () => ({ Composer: () => null }));
@@ -94,7 +103,7 @@ afterEach(() => {
 describe("voltar antes de o roteador alcançar a abertura", () => {
   it.each([
     ["gesto do sistema", () => window.history.back()],
-    ["botão ‹ Conversas", () => fireEvent.click(screen.getByRole("button", { name: /Conversas/ }))],
+    ["botão Voltar para a lista", () => fireEvent.click(screen.getByRole("button", { name: "Voltar para a lista" }))],
   ])("fecha a conversa aberta pela lista (%s)", async (_nome, voltar) => {
     render(<QueryClientProvider client={qc}><InboxLayout /></QueryClientProvider>);
     fireEvent.click(screen.getByRole("button", { name: "Abrir Cliente da lista" }));

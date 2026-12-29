@@ -167,9 +167,11 @@ describe("contato ligado direto à empresa", () => {
     );
     await renderTela();
 
-    const link = screen.getByRole("link", { name: "Recepção" });
+    // ArvisX (protótipo de Telefones e e-mails): a linha é o telefone, com link
+    // para o contato, e embaixo «nome · Ligado direto à empresa».
+    const link = screen.getByRole("link", { name: "+55 16 99999-0000" });
     expect(link.getAttribute("href")).toBe("/app/contacts/c-1");
-    expect(screen.getByText("Ligado direto à empresa")).toBeTruthy();
+    expect(screen.getByText("Recepção · Ligado direto à empresa")).toBeTruthy();
     expect(screen.queryByText("Nenhum telefone ligado às pessoas desta empresa.")).toBeNull();
   });
 });

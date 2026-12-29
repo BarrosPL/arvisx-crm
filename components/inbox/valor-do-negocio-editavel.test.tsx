@@ -216,21 +216,22 @@ describe("painel do inbox — valor do negócio editável", () => {
     renderPainel();
     const user = userEvent.setup();
     const field = await screen.findByTestId("inbox-valor-input");
-    const save = screen.getByTestId("inbox-valor-salvar");
+    // ArvisX: o botão Salvar só existe com o campo mexido; lê-se de novo a cada passo.
+    const save = () => screen.getByTestId("inbox-valor-salvar");
     await user.clear(field);
     await user.type(field, "120");
-    await user.click(save);
-    await waitFor(() => expect(save).toBeDisabled());
+    await user.click(save());
+    await waitFor(() => expect(save()).toBeDisabled());
 
     await user.clear(field);
     await user.type(field, "235,75");
     get.mockResolvedValue(resumo([{ ...NEGOCIO, value_cents: 12000 }]));
     pending.resolve();
-    await waitFor(() => expect(save).toBeEnabled());
+    await waitFor(() => expect(save()).toBeEnabled());
     expect(screen.getByTestId("inbox-valor-input")).toHaveValue("235,75");
     expect(patch).toHaveBeenCalledOnce();
 
-    await user.click(save);
+    await user.click(save());
     await waitFor(() => expect(patch).toHaveBeenNthCalledWith(2, "/api/v1/leads/l-1", { value_cents: 23575 }));
   });
 
@@ -240,13 +241,15 @@ describe("painel do inbox — valor do negócio editável", () => {
     renderPainel();
     const user = userEvent.setup();
     const field = await screen.findByTestId("inbox-valor-input");
-    const save = screen.getByTestId("inbox-valor-salvar");
     await user.clear(field);
     await user.type(field, "120{Enter}");
-    await waitFor(() => expect(save).toBeDisabled());
+    // ArvisX: o botão Salvar só existe com o campo mexido (e some quando salva).
+    await waitFor(() => expect(screen.getByTestId("inbox-valor-salvar")).toBeDisabled());
     await user.keyboard("{Enter}");
+    // ArvisX: o painel relê o resumo ao salvar; a releitura traz o valor gravado.
+    get.mockResolvedValue(resumo([{ ...NEGOCIO, value_cents: 12000 }]));
     pending.resolve();
-    await waitFor(() => expect(save).toBeEnabled());
+    await waitFor(() => expect(screen.queryByTestId("inbox-valor-salvar")).toBeNull());
 
     expect(patch).toHaveBeenCalledOnce();
     expect((field as HTMLInputElement).value).toContain("120,00");

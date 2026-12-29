@@ -18,7 +18,12 @@ beforeEach(() => {
   showApiError.mockReset();
 });
 
+// ArvisX (protótipo de Comandas): a lista abre filtrada em «Abertas» e o título
+// do painel leva o número com quatro dígitos («Comanda #0001»).
+let situacaoDaLista: "open" | "finalized" = "open";
+
 function renderBills(status: "open" | "finalized") {
+  situacaoDaLista = status;
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
   const bills = [1, 2].map((number) => ({
     id: `bill-${number}`,
@@ -43,8 +48,11 @@ function renderBills(status: "open" | "finalized") {
 }
 
 async function openBill(number: number) {
+  if (situacaoDaLista === "finalized") {
+    fireEvent.click(await screen.findByRole("button", { name: /^Finalizadas/ }));
+  }
   fireEvent.click(await screen.findByTestId(`comanda-${number}`));
-  await screen.findByRole("heading", { name: `Comanda #${number}` });
+  await screen.findByRole("heading", { name: `Comanda #${String(number).padStart(4, "0")}` });
 }
 
 const description = "Tintura, serviço adicional";
