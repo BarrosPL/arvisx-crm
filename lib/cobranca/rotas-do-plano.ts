@@ -42,6 +42,8 @@ export const PAGINAS_LIVRES: Readonly<Record<string, string>> = {
   "/app": "início: só redireciona para a primeira tela que a pessoa vê",
   "/app/fora-do-plano": "a própria tela de 'isso não está no seu plano'",
   "/app/settings/atualizacao": "do dono do servidor (platform admin), não da empresa; tem gate próprio",
+  "/app/settings/recados":
+    "recados do upstream: do dono do servidor, não da empresa; tem gate próprio (podeVerRecados) e no nosso deploy o canal fica desligado (RECADOS_GERAL)",
   "/app/settings/canal-oficial": "rota antiga: só redireciona para Conexões, que o plano decide",
   "/app/settings/templates": "rota antiga: só redireciona para Conexões, que o plano decide",
   "/app/ai/vix": "a página do Vix: quem decide se o assistente vale para a empresa é a trava dele (estadoDoVix), como no 'Perguntar ao Vix' do menu",

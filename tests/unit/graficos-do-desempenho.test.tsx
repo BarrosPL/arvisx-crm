@@ -169,8 +169,9 @@ describe("a evolução dos ganhos no Desempenho", () => {
 
 // ─── O RANKING E "POR CANAL" VIRAM CARTÃO NO CELULAR (ADR-0006, F4) ──────────
 //
-// Abaixo de `md` o cabeçalho da tabela some (`max-md:hidden`) e cada linha vira
-// um cartão. O nome da coluna passa a viajar na própria célula, pelo
+// Abaixo de `lg` (1024px, o corte do protótipo `ads-desempenho`) o cabeçalho
+// da tabela some (`max-lg:hidden`) e cada linha vira um cartão de UMA coluna
+// (`components/painel/tabela-em-cartoes.ts`). O nome da coluna passa a viajar na própria célula, pelo
 // `data-rotulo`, que o CSS desenha antes do número. O jsdom não aplica media
 // query, então o que se prende aqui é o CONTRATO: cada célula numérica carrega o
 // mesmo texto do cabeçalho da sua coluna, traduzido — sem isso o cartão do
@@ -289,7 +290,7 @@ describe("o ranking e Por canal no celular", () => {
     },
   );
 
-  it("o cabeçalho some e a linha vira cartão SÓ abaixo de md (o computador fica igual)", async () => {
+  it("o cabeçalho some e a linha vira cartão SÓ abaixo de lg (o computador fica igual)", async () => {
     montarPainel();
     await screen.findByText("Ana Ranking");
     await screen.findByText("Loja Centro");
@@ -297,15 +298,15 @@ describe("o ranking e Por canal no celular", () => {
     for (const nome of ["Ana Ranking", "Loja Centro"]) {
       const { tabela, celulas } = rotulosEColunas(nome);
       const classes = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/);
-      expect(classes(tabela.querySelector("thead")!), nome).toContain("max-md:hidden");
-      expect(classes(tabela.querySelector("tbody tr")!), nome).toContain("max-md:grid");
+      expect(classes(tabela.querySelector("thead")!), nome).toContain("max-lg:hidden");
+      expect(classes(tabela.querySelector("tbody tr")!), nome).toContain("max-lg:block");
       for (const td of celulas) {
         // O rótulo desenhado pelo CSS, e o alinhamento de número no computador.
-        expect(classes(td)).toContain("max-md:before:content-[attr(data-rotulo)]");
+        expect(classes(td)).toContain("max-lg:before:content-[attr(data-rotulo)]");
         expect(classes(td)).toContain("text-right");
       }
       // Nenhuma classe de cartão vaza para o computador: tudo que o cartão
-      // acrescenta mora atrás de `max-md:`.
+      // acrescenta mora atrás de `max-lg:`.
       const doCartao = Array.from(tabela.querySelectorAll("*"))
         .concat(tabela)
         .flatMap(classes)
@@ -324,11 +325,11 @@ describe("o ranking e Por canal no celular", () => {
     expect(marca?.querySelector("svg")).not.toBeNull();
   });
 
-  it("Por canal cabe no cartão de 5/12: cabeçalho quebra linha e o recuo encolhe (fotos 1440, 24/12/2026)", async () => {
+  it("Por canal cabe no cartão de 7/12: o recuo das células encolhe no computador (protótipo ads-desempenho)", async () => {
     montarPainel();
     const tabela = (await screen.findByText("Loja Centro")).closest("table")!;
     const classes = (tabela.getAttribute("class") ?? "").split(/\s+/);
-    expect(classes).toContain("md:[&_th]:whitespace-normal");
-    expect(classes).toContain("md:[&_td]:px-2.5");
+    expect(classes).toContain("lg:[&_th]:px-2.5");
+    expect(classes).toContain("lg:[&_td]:px-2.5");
   });
 });

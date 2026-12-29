@@ -36,6 +36,8 @@ const LISTA_DE_ABAS_NO_CELULAR =
   "max-lg:grid max-lg:h-auto max-lg:w-full max-lg:grid-cols-2 max-lg:gap-2 max-lg:border-b-0 max-lg:bg-transparent max-lg:p-0";
 const ABA_NO_CELULAR =
   "max-lg:h-10 max-lg:rounded-full max-lg:border max-lg:border-border max-lg:bg-surface max-lg:font-semibold max-lg:data-[state=active]:border-foreground max-lg:data-[state=active]:bg-foreground max-lg:data-[state=active]:text-background max-lg:data-[state=active]:after:hidden";
+/** O teto de `alcance` da rota. */
+const ALCANCE_MAXIMO = 8;
 
 /**
  * `podeDisparar`: quem pode disparar o que a automação segurou no modo assistido
@@ -57,7 +59,8 @@ export function AgentInboxList({
 }) {
   const t = useT();
   const [tab, setTab] = useState<"open" | "resolved">("open");
-  const { data: cachedData, error, isLoading, isError, refetch, isFetching, podeConsultar } = useAgentInbox(tab);
+  const [alcance, setAlcance] = useState(1);
+  const { data: cachedData, error, isLoading, isError, refetch, isFetching, podeConsultar } = useAgentInbox(tab, alcance);
   const acessoNegado = error instanceof ApiError && (error.status === 401 || error.status === 403);
   const data = acessoNegado ? undefined : cachedData;
   const update = useUpdateInboxItem();
@@ -106,10 +109,10 @@ export function AgentInboxList({
       {/* No celular (`#/avisos` do protótipo `mobile-novo`): o par de abas em
           pílulas de largura toda e, embaixo, as ações em coluna de largura toda. */}
       <div className="flex flex-wrap items-center justify-between gap-2 max-lg:flex-col max-lg:items-stretch">
-        <Tabs value={tab} onValueChange={(v) => setTab(v as "open" | "resolved")}>
+        <Tabs value={tab} onValueChange={(v) => { setTab(v as "open" | "resolved"); setAlcance(1); }}>
           <TabsList className={LISTA_DE_ABAS_NO_CELULAR}>
             <TabsTrigger value="open" className={ABA_NO_CELULAR}>
-              {t("Abertos")}{data ? ` (${data.open_count})` : ""}
+              {t("Abertos")}{data ? ` (${data.open_count}${data.open_count_parcial ? "+" : ""})` : ""}
             </TabsTrigger>
             <TabsTrigger value="resolved" className={ABA_NO_CELULAR}>{t("Resolvidos")}</TabsTrigger>
           </TabsList>
@@ -159,10 +162,14 @@ export function AgentInboxList({
         <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
           <Bell size={28} className="text-muted-foreground" aria-hidden />
           <p className="text-sm font-medium">
-            {tab === "open" ? t("Nenhum aviso em aberto") : t("Nenhum aviso resolvido")}
+            {data?.mais_antigos
+              ? t("Nenhum aviso para você entre os mais recentes")
+              : tab === "open" ? t("Nenhum aviso em aberto") : t("Nenhum aviso resolvido")}
           </p>
           <p className="text-xs text-muted-foreground">
-            {tab === "open"
+            {data?.mais_antigos
+              ? t("Pode haver avisos mais antigos.")
+              : tab === "open"
               ? t("Quando o assistente precisar de você, o aviso aparece aqui.")
               : t("Avisos que você marcar como resolvidos ficam aqui.")}
           </p>
@@ -202,6 +209,12 @@ export function AgentInboxList({
         </ul>
         </>
       )}
+
+      {data?.mais_antigos && alcance < ALCANCE_MAXIMO ? (
+        <Button variant="outline" size="sm" className="self-center" disabled={isFetching} onClick={() => setAlcance(alcance * 2)}>
+          {t("Buscar avisos mais antigos")}
+        </Button>
+      ) : null}
     </div>
   );
 }

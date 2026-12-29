@@ -65,6 +65,8 @@ const LINHA = {
   contacts: { is_personal: false },
 };
 
+const LEITURAS_ANTES_DA_RPC = 2;
+
 function clienteDaSessao(): SupabaseClient {
   let leituras = 0;
   const cadeia = () => {
@@ -81,7 +83,10 @@ function clienteDaSessao(): SupabaseClient {
       maybeSingle: async () => {
         leituras += 1;
         estado.passos.push(escreveu ? "update" : `leitura:${leituras}`);
-        if (leituras > 1 && estado.releituraFalha) {
+        // ArvisX: antes da RPC há DUAS leituras (o alcance da rota e a conversa
+        // observada, que o handler lê para recusar o agente que tenta encerrar
+        // conversa assumida por pessoa); a releitura é a terceira.
+        if (leituras > LEITURAS_ANTES_DA_RPC && estado.releituraFalha) {
           return { data: null, error: { message: "releitura caiu" } };
         }
         return { data: estado.linha, error: null };
@@ -200,8 +205,9 @@ describe("PATCH status=closed: a auditoria", () => {
     ]);
     expect(estado.passos).toEqual([
       "leitura:1",
-      "rpc:fn_service_status",
       "leitura:2",
+      "rpc:fn_service_status",
+      "leitura:3",
       "audit:conversation.closed",
     ]);
   });
@@ -233,6 +239,7 @@ describe("PATCH status=closed: a auditoria", () => {
     expect(estado.atualizacoes).toEqual([{ tags: ["vip"] }]);
     expect(estado.passos).toEqual([
       "leitura:1",
+      "leitura:2",
       "rpc:fn_service_status",
       "update",
       "audit:conversation.closed",

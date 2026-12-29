@@ -22,7 +22,15 @@ import { escreverFoco, escreverNumero, saudacaoDaHora } from "@/components/assis
 import { abrirOVix } from "@/components/assistente/presenca";
 import type { ImplantacaoDoPainel } from "@/components/assistente/contexto";
 import { useT } from "@/hooks/i18n/useT";
-import { CAMPOS_DA_FICHA, ROTULO_DO_CAMPO_DA_FICHA, TAMANHO_MAXIMO_DO_CAMPO, type FichaGravada } from "@/lib/assistente/ficha-campos";
+import {
+  CAMPOS_DA_FICHA,
+  ROTULO_DO_CAMPO_DA_FICHA,
+  TAMANHO_MAXIMO_DO_CAMPO,
+  type CampoDaFicha,
+  type FichaGravada,
+  type MudancaNoHistorico,
+  type OrigemDaFicha,
+} from "@/lib/assistente/ficha-campos";
 import type { ResumoDoDia } from "@/lib/assistente/resumo-do-dia";
 import { HEADER_ORG_DA_ABA, orgDaAba } from "@/lib/auth/org-da-aba";
 import { CaretRight, ChatCircleText, CircleNotch, ClockCounterClockwise, Plus, Sparkle } from "@/lib/ui/icons";
@@ -341,16 +349,29 @@ function Resumo({ nome }: { nome: string | null }) {
 /**
  * A FICHA DO NEGÓCIO (decisão do dono de 25/12/2026): o que o Vix lê em toda
  * conversa. Qualquer membro vê; só o administrador edita. O Vix também propõe
- * mudanças por cartão (`ficha_atualizar`).
+ * mudanças por cartão (`ficha_atualizar`). Desde o PR-B do "Vix implantador",
+ * a ficha também entra no texto dos agentes da Equipe pronta (por versão nova:
+ * a equipe fica "desatualizada" até ser atualizada), e o HISTÓRICO mostra cada
+ * mudança com o texto de antes, que o administrador pode trazer de volta.
  */
+interface DadosDaFicha {
+  ficha: FichaGravada;
+  historico?: MudancaNoHistorico[];
+  pode_editar: boolean;
+}
+
+const ORIGEM_DA_MUDANCA: Record<OrigemDaFicha, string> = { tela: "pela tela", vix: "pelo Vix", modelo: "por um modelo pronto" };
+
 function FichaDoNegocio() {
   const t = useT();
-  const [dados, setDados] = useState<{ ficha: FichaGravada; pode_editar: boolean } | null | "erro">(null);
+  const [dados, setDados] = useState<DadosDaFicha | null | "erro">(null);
   const [rascunho, setRascunho] = useState<Record<string, string>>({});
   const [salvando, setSalvando] = useState(false);
+  const [voltando, setVoltando] = useState<string | null>(null);
+  const [versao, setVersao] = useState(0);
   useEffect(() => {
     let vivo = true;
-    void lerDados<{ ficha: FichaGravada; pode_editar: boolean }>("/api/v1/assistente/ficha").then((d) => {
+    void lerDados<DadosDaFicha>("/api/v1/assistente/ficha").then((d) => {
       if (!vivo) return;
       setDados(d ?? "erro");
       if (d) setRascunho(Object.fromEntries(CAMPOS_DA_FICHA.map(({ campo }) => [campo, d.ficha[campo]])));
@@ -358,7 +379,7 @@ function FichaDoNegocio() {
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [versao]);
   if (dados === null) {
     return (
       <CartaoDoKit titulo={t("Ficha do negócio")} data-testid="vix-ficha-carregando">
@@ -378,27 +399,43 @@ function FichaDoNegocio() {
     );
   }
   const mudou = CAMPOS_DA_FICHA.filter(({ campo }) => (rascunho[campo] ?? "").trim() !== dados.ficha[campo].trim());
-  const salvar = async () => {
-    setSalvando(true);
-    const corpo = Object.fromEntries(mudou.map(({ campo }) => [campo, rascunho[campo] ?? ""]));
+  const gravar = async (corpo: Record<string, string>): Promise<boolean> => {
     const r = await fetch("/api/v1/assistente/ficha", {
       method: "PATCH",
       headers: { "Content-Type": "application/json", ...cabecalhos() },
       body: JSON.stringify(corpo),
     }).catch(() => null);
-    const lido = r?.ok ? (((await r.json().catch(() => null)) as { data?: { ficha: FichaGravada } } | null)?.data ?? null) : null;
-    setSalvando(false);
+    const lido = r?.ok
+      ? (((await r.json().catch(() => null)) as { data?: { ficha: FichaGravada; equipe_desatualizada?: boolean } } | null)?.data ?? null)
+      : null;
     if (!lido) {
       toast.error(t("Não foi possível salvar."));
-      return;
+      return false;
     }
-    setDados({ ficha: lido.ficha, pode_editar: dados.pode_editar });
-    toast.success(t("Ficha salva. O Vix usa a ficha nas próximas conversas."));
+    toast.success(
+      lido.equipe_desatualizada
+        ? t("Ficha salva. A Equipe pronta só usa a ficha nova depois de atualizada: peça ao Vix ou use a tela Equipe pronta.")
+        : t("Ficha salva. O Vix usa a ficha nas próximas conversas."),
+    );
+    setVersao((v) => v + 1);
+    return true;
   };
+  const salvar = async () => {
+    setSalvando(true);
+    await gravar(Object.fromEntries(mudou.map(({ campo }) => [campo, rascunho[campo] ?? ""])));
+    setSalvando(false);
+  };
+  const voltar = async (m: MudancaNoHistorico) => {
+    setVoltando(m.id);
+    await gravar({ [m.campo]: m.antes } as Partial<Record<CampoDaFicha, string>> as Record<string, string>);
+    setVoltando(null);
+  };
+  const historico = dados.historico ?? [];
   return (
     <CartaoDoKit titulo={t("Ficha do negócio")} data-testid="vix-ficha">
       <p className="mb-4 text-sm text-text-subtle">
-        {t("O Vix lê esta ficha em toda conversa, para não perguntar de novo o que você já contou. Ele também pode propor mudanças, que só valem quando um administrador confirma.")}
+        {t("O Vix lê esta ficha em toda conversa, para não perguntar de novo o que você já contou. Ele também pode propor mudanças, que só valem quando um administrador confirma.")}{" "}
+        {t("Os agentes da Equipe pronta também seguem a ficha, a partir da próxima atualização da equipe.")}
       </p>
       <div className="flex flex-col gap-4">
         {CAMPOS_DA_FICHA.map(({ campo }) => (
@@ -429,6 +466,48 @@ function FichaDoNegocio() {
       ) : (
         <p className="mt-4 text-xs text-text-subtle">{t("Só um administrador edita a ficha.")}</p>
       )}
+      {historico.length > 0 ? (
+        <section className="mt-6 border-t border-border pt-4" data-testid="vix-ficha-historico">
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-text">
+            <ClockCounterClockwise size={16} aria-hidden />
+            {t("O que mudou")}
+          </h3>
+          <ul className="flex flex-col gap-3">
+            {historico.map((m) => (
+              <li key={m.id} className="flex flex-col gap-1 text-sm" data-testid="vix-ficha-historico-item">
+                <span className="font-semibold text-text">
+                  {t(ROTULO_DO_CAMPO_DA_FICHA[m.campo])}
+                  <span className="font-normal text-text-subtle">
+                    {" · "}
+                    {new Date(m.quando).toLocaleString()} {t(ORIGEM_DA_MUDANCA[m.origem])}
+                  </span>
+                </span>
+                <span className="line-clamp-2 break-words text-text-subtle">
+                  {t("Antes")}: {m.antes || "—"}
+                </span>
+                <span className="line-clamp-2 break-words text-text-subtle">
+                  {t("Depois")}: {m.depois || "—"}
+                </span>
+                {dados.pode_editar && dados.ficha[m.campo] !== m.antes ? (
+                  <div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void voltar(m)}
+                      disabled={voltando !== null}
+                      data-testid="vix-ficha-voltar"
+                    >
+                      {voltando === m.id ? <CircleNotch size={14} className="animate-spin" aria-hidden /> : null}
+                      {t("Voltar ao texto de antes")}
+                    </Button>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </CartaoDoKit>
   );
 }

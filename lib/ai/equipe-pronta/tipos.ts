@@ -19,6 +19,7 @@
  * de nicho, valor em moeda ou hora.
  */
 import type { LeadStage } from "@/lib/agent-engine/agent/lead-state";
+import type { CampoDaFicha } from "@/lib/assistente/ficha-campos";
 import type { ChaveDeEtapa } from "./etapas";
 
 export const PAPEIS_DA_EQUIPE = ["sdr", "agendamento", "proposta", "recuperador"] as const;
@@ -109,6 +110,13 @@ export interface ContextoDaInstalacao {
    * Recuperador também arma (`gatilhos/fluxos.ts`). Ausente = nenhum.
    */
   fluxosDeGatilho?: readonly string[];
+  /**
+   * A FICHA DO NEGÓCIO (`assistente_fichas`, migrations 9861 e 9902), lida pelo
+   * instalador: vira a seção "O que o dono definiu" do bloco "## Esta empresa"
+   * (PR-B do "Vix implantador", decisão D2 do dono: chega por VERSÃO NOVA).
+   * Ausente, nula ou toda em branco = o texto de sempre, byte a byte.
+   */
+  fichaDoDono?: Readonly<Partial<Record<CampoDaFicha, string>>> | null;
 }
 
 /** Os campos da versão do agente que a equipe pronta decide. */

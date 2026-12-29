@@ -1,17 +1,45 @@
 "use client";
 
+import type * as React from "react";
+
 import { useT } from "@/hooks/i18n/useT";
 import { usePrevisaoFunil } from "@/hooks/metrics/usePrevisaoFunil";
 import { formatValorDoNegocio } from "@/lib/money";
 import {
   BarrasPorDia,
+  CABECALHO_EM_CARTOES,
+  CAIXA_DA_TABELA,
   CartaoDoPainel,
+  CelulaDoPainel,
+  CELULA_DE_NUMERO,
+  CELULA_DO_NOME,
   COR_ANTERIOR,
+  CORPO_EM_CARTOES,
   corDaSerie,
+  GradeDoPainel,
+  LINHA_EM_CARTAO,
+  TABELA_EM_CARTOES,
   useFormatosDoPainel,
 } from "@/components/painel";
+import { Skeleton } from "@/components/ui/skeleton";
 
-import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
+/** Um aviso da previsão (já passou, sem data, sem chance, fora do mensal): caixa com borda. */
+function Aviso({
+  titulo,
+  children,
+  testId,
+}: {
+  titulo: string;
+  children: React.ReactNode;
+  testId?: string;
+}) {
+  return (
+    <div className="rounded-md border border-border px-3 py-2.5 text-[13px]" data-testid={testId}>
+      <p className="font-semibold">{titulo}</p>
+      <div className="mt-0.5 text-text-muted tabular-nums">{children}</div>
+    </div>
+  );
+}
 /**
  * Painel "Previsão" de `/app/metrics` (issue #1535) — mês × moeda.
  *
@@ -39,8 +67,9 @@ export function PrevisaoPanel() {
 
   if (isLoading) {
     return (
-      <CartaoDoPainel titulo={t("Previsão")}>
+      <CartaoDoPainel titulo={t("Previsão")} aria-busy="true">
         <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>
+        <Skeleton className="h-40 w-full" />
       </CartaoDoPainel>
     );
   }
@@ -92,6 +121,11 @@ export function PrevisaoPanel() {
           </p>
         ) : null}
 
+        {/* Protótipo `ads-desempenho`: gráfico (5/12) e tabela (7/12) lado a
+            lado; os avisos embaixo, em duas colunas. */}
+        {data.meses.length > 0 ? (
+        <GradeDoPainel>
+        <CelulaDoPainel colunas={5}>
         {moedasDosMeses.length > 0 ? (
           <div className="space-y-2">
             {moedasDosMeses.map((moeda) => {
@@ -127,141 +161,161 @@ export function PrevisaoPanel() {
           </div>
         ) : null}
 
-        {/* A caixa que rola é a da tabela, não a tela: as colunas das duas
-            parcelas não quebram linha e passam dos 390px do celular. */}
-        {data.meses.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className={`w-full text-sm ${TABELA_LISTA_NO_CELULAR}`}>
-              <thead>
+        </CelulaDoPainel>
+        {/* No celular a tabela vira um cartão por mês, em uma coluna: nada
+            rola para o lado e nada passa dos 390px. */}
+        <CelulaDoPainel colunas={7}>
+          <div className={CAIXA_DA_TABELA}>
+            <table className={`w-full text-[13px] ${TABELA_EM_CARTOES}`}>
+              <thead className={CABECALHO_EM_CARTOES}>
                 <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  <th rowSpan={2} className="py-1 font-medium">
+                  <th rowSpan={2} className="px-2.5 py-2 font-medium">
                     {t("Mês")}
                   </th>
-                  <th rowSpan={2} className="py-1 font-medium">
+                  <th rowSpan={2} className="px-2.5 py-2 font-medium">
                     {t("Moeda")}
                   </th>
-                  <th colSpan={2} className="py-1 text-center font-medium">
+                  <th colSpan={2} className="px-2.5 py-2 text-right font-medium">
                     {t("Valor único")}
                   </th>
-                  <th colSpan={2} className="py-1 text-center font-medium">
+                  <th colSpan={2} className="px-2.5 py-2 text-right font-medium">
                     {t("Recorrência nova (mensal)")}
                   </th>
-                  <th rowSpan={2} className="py-1 text-right font-medium">
+                  <th rowSpan={2} className="px-2.5 py-2 text-right font-medium">
                     {t("Leads")}
                   </th>
                 </tr>
                 <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  <th className="py-1 text-right font-medium">{t("Ponderado")}</th>
-                  <th className="py-1 text-right font-medium">{t("Bruto")}</th>
-                  <th className="py-1 text-right font-medium">{t("Ponderado")}</th>
-                  <th className="py-1 text-right font-medium">{t("Bruto")}</th>
+                  <th className="px-2.5 py-2 text-right font-medium">{t("Ponderado")}</th>
+                  <th className="px-2.5 py-2 text-right font-medium">{t("Bruto")}</th>
+                  <th className="px-2.5 py-2 text-right font-medium">{t("Ponderado")}</th>
+                  <th className="px-2.5 py-2 text-right font-medium">{t("Bruto")}</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className={CORPO_EM_CARTOES}>
                 {data.meses.map((faixa) => (
-                  <tr key={`${faixa.moeda}-${faixa.mes}`} className="border-b border-border/50">
-                    <td className="py-1 tabular-nums">{faixa.mes}</td>
-                    <td className="py-1">{faixa.moeda}</td>
-                    <td className="py-1 text-right tabular-nums">
+                  <tr
+                    key={`${faixa.moeda}-${faixa.mes}`}
+                    className={`border-b border-border last:border-b-0 ${LINHA_EM_CARTAO}`}
+                  >
+                    <td className={`tabular-nums ${CELULA_DO_NOME} lg:font-normal`}>{faixa.mes}</td>
+                    <td data-rotulo={t("Moeda")} className={`${CELULA_DE_NUMERO} lg:text-left`}>
+                      {faixa.moeda}
+                    </td>
+                    <td data-rotulo={`${t("Valor único")} · ${t("Ponderado")}`} className={CELULA_DE_NUMERO}>
                       {dinheiro(faixa.unico.ponderado_cents, faixa.moeda)}
                     </td>
-                    <td className="py-1 text-right tabular-nums text-muted-foreground">
+                    <td
+                      data-rotulo={`${t("Valor único")} · ${t("Bruto")}`}
+                      className={`${CELULA_DE_NUMERO} text-muted-foreground`}
+                    >
                       {dinheiro(faixa.unico.bruto_cents, faixa.moeda)}
                     </td>
-                    <td className="py-1 text-right tabular-nums">
+                    <td
+                      data-rotulo={`${t("Recorrência nova (mensal)")} · ${t("Ponderado")}`}
+                      className={CELULA_DE_NUMERO}
+                    >
                       {dinheiro(faixa.recorrente_mensal.ponderado_cents, faixa.moeda)}
                     </td>
-                    <td className="py-1 text-right tabular-nums text-muted-foreground">
+                    <td
+                      data-rotulo={`${t("Recorrência nova (mensal)")} · ${t("Bruto")}`}
+                      className={`${CELULA_DE_NUMERO} text-muted-foreground`}
+                    >
                       {dinheiro(faixa.recorrente_mensal.bruto_cents, faixa.moeda)}
                     </td>
-                    <td className="py-1 text-right tabular-nums">{faixa.n}</td>
+                    <td data-rotulo={t("Leads")} className={CELULA_DE_NUMERO}>
+                      {faixa.n}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <p className="pt-2 text-xs text-muted-foreground">
-              {t(
-                "As duas parcelas nunca são somadas: o valor único entra uma vez e a recorrência entra todo mês.",
+          </div>
+          <p className="pt-2 text-xs text-muted-foreground">
+            {t(
+              "As duas parcelas nunca são somadas: o valor único entra uma vez e a recorrência entra todo mês.",
+            )}
+          </p>
+        </CelulaDoPainel>
+        </GradeDoPainel>
+        ) : null}
+
+        {/* Os quatro avisos ficam embaixo, em duas colunas: "já passou" e "sem
+            data" à esquerda, "sem chance" e "fora do mensal" à direita. Cada um
+            só aparece quando existe — aviso vazio é ruído. */}
+        {data.vencidos.length + data.sem_data.length + data.sem_probabilidade.length +
+          data.recorrencia_nao_mensal.length >
+        0 ? (
+          <GradeDoPainel>
+            <CelulaDoPainel colunas={6} className="flex flex-col gap-3 lg:gap-4">
+              {data.vencidos.length > 0 && (
+                <Aviso
+                  testId="previsao-vencidos"
+                  titulo={t("Data prevista já passou — estes negócios já estão somados nos meses acima")}
+                >
+                  {data.vencidos.map((balde) => (
+                    <p key={`vencidos-${balde.moeda}`}>
+                      {balde.moeda}: {dinheiro(balde.unico.ponderado_cents, balde.moeda)} ·{" "}
+                      {t("bruto")} {dinheiro(balde.unico.bruto_cents, balde.moeda)} · {balde.n}{" "}
+                      {t("negócios")}
+                      {balde.recorrente_mensal.bruto_cents > 0
+                        ? ` · ${t("recorrência mensal")}: ${t("Ponderado")} ${dinheiro(
+                            balde.recorrente_mensal.ponderado_cents,
+                            balde.moeda,
+                          )} · ${t("Bruto")} ${dinheiro(balde.recorrente_mensal.bruto_cents, balde.moeda)}`
+                        : null}
+                    </p>
+                  ))}
+                </Aviso>
               )}
-            </p>
-          </div>
-        )}
-
-        {data.vencidos.length > 0 && (
-          <div className="text-sm" data-testid="previsao-vencidos">
-            <p className="text-xs font-medium text-muted-foreground">
-              {t("Data prevista já passou — estes negócios já estão somados nos meses acima")}
-            </p>
-            {data.vencidos.map((balde) => (
-              <p key={`vencidos-${balde.moeda}`} className="tabular-nums">
-                {balde.moeda}: {dinheiro(balde.unico.ponderado_cents, balde.moeda)} ·{" "}
-                {t("bruto")} {dinheiro(balde.unico.bruto_cents, balde.moeda)} · {balde.n}{" "}
-                {t("negócios")}
-                {balde.recorrente_mensal.bruto_cents > 0
-                  ? ` · ${t("recorrência mensal")}: ${t("Ponderado")} ${dinheiro(
-                      balde.recorrente_mensal.ponderado_cents,
-                      balde.moeda,
-                    )} · ${t("Bruto")} ${dinheiro(balde.recorrente_mensal.bruto_cents, balde.moeda)}`
-                  : null}
-              </p>
-            ))}
-          </div>
-        )}
-
-        {data.sem_data.length > 0 && (
-          <div className="text-sm">
-            <p className="text-xs font-medium text-muted-foreground">
-              {t("Sem data prevista — entram, mas sem mês no cronograma")}
-            </p>
-            {data.sem_data.map((balde) => (
-              <p key={`sem-data-${balde.moeda}`} className="tabular-nums">
-                {balde.moeda}: {dinheiro(balde.unico.ponderado_cents, balde.moeda)} ·{" "}
-                {t("bruto")} {dinheiro(balde.unico.bruto_cents, balde.moeda)} · {balde.n}{" "}
-                {t("leads")}
-                {balde.recorrente_mensal.bruto_cents > 0
-                  ? ` · ${t("recorrência mensal")}: ${t("Ponderado")} ${dinheiro(
-                      balde.recorrente_mensal.ponderado_cents,
-                      balde.moeda,
-                    )} · ${t("Bruto")} ${dinheiro(balde.recorrente_mensal.bruto_cents, balde.moeda)}`
-                  : null}
-              </p>
-            ))}
-          </div>
-        )}
-
-        {data.sem_probabilidade.length > 0 && (
-          <div className="text-sm">
-            <p className="text-xs font-medium text-muted-foreground">
-              {t("Sem chance definida na etapa — falta calibrar")}
-            </p>
-            {data.sem_probabilidade.map((balde) => (
-              <p key={`sem-prob-${balde.moeda}`} className="tabular-nums">
-                {balde.moeda}: {dinheiro(balde.unico.bruto_cents, balde.moeda)} · {balde.n}{" "}
-                {t("leads")}
-                {balde.recorrente_mensal.bruto_cents > 0
-                  ? ` · ${t("recorrência mensal")} ${t("Bruto")} ${dinheiro(
-                      balde.recorrente_mensal.bruto_cents,
-                      balde.moeda,
-                    )}`
-                  : null}
-              </p>
-            ))}
-          </div>
-        )}
-
-        {data.recorrencia_nao_mensal.length > 0 && (
-          <div className="text-sm">
-            <p className="text-xs font-medium text-muted-foreground">
-              {t("Recorrência fora do mensal — não entra na projeção por mês")}
-            </p>
-            {data.recorrencia_nao_mensal.map((balde) => (
-              <p key={`fora-do-mes-${balde.moeda}`} className="tabular-nums">
-                {balde.moeda}: {dinheiro(balde.bruto_cents, balde.moeda)} · {balde.n}{" "}
-                {t("leads")}
-              </p>
-            ))}
-          </div>
-        )}
+              {data.sem_data.length > 0 && (
+                <Aviso titulo={t("Sem data prevista — entram, mas sem mês no cronograma")}>
+                  {data.sem_data.map((balde) => (
+                    <p key={`sem-data-${balde.moeda}`}>
+                      {balde.moeda}: {dinheiro(balde.unico.ponderado_cents, balde.moeda)} ·{" "}
+                      {t("bruto")} {dinheiro(balde.unico.bruto_cents, balde.moeda)} · {balde.n}{" "}
+                      {t("leads")}
+                      {balde.recorrente_mensal.bruto_cents > 0
+                        ? ` · ${t("recorrência mensal")}: ${t("Ponderado")} ${dinheiro(
+                            balde.recorrente_mensal.ponderado_cents,
+                            balde.moeda,
+                          )} · ${t("Bruto")} ${dinheiro(balde.recorrente_mensal.bruto_cents, balde.moeda)}`
+                        : null}
+                    </p>
+                  ))}
+                </Aviso>
+              )}
+            </CelulaDoPainel>
+            <CelulaDoPainel colunas={6} className="flex flex-col gap-3 lg:gap-4">
+              {data.sem_probabilidade.length > 0 && (
+                <Aviso titulo={t("Sem chance definida na etapa — falta calibrar")}>
+                  {data.sem_probabilidade.map((balde) => (
+                    <p key={`sem-prob-${balde.moeda}`}>
+                      {balde.moeda}: {dinheiro(balde.unico.bruto_cents, balde.moeda)} · {balde.n}{" "}
+                      {t("leads")}
+                      {balde.recorrente_mensal.bruto_cents > 0
+                        ? ` · ${t("recorrência mensal")} ${t("Bruto")} ${dinheiro(
+                            balde.recorrente_mensal.bruto_cents,
+                            balde.moeda,
+                          )}`
+                        : null}
+                    </p>
+                  ))}
+                </Aviso>
+              )}
+              {data.recorrencia_nao_mensal.length > 0 && (
+                <Aviso titulo={t("Recorrência fora do mensal — não entra na projeção por mês")}>
+                  {data.recorrencia_nao_mensal.map((balde) => (
+                    <p key={`fora-do-mes-${balde.moeda}`}>
+                      {balde.moeda}: {dinheiro(balde.bruto_cents, balde.moeda)} · {balde.n}{" "}
+                      {t("leads")}
+                    </p>
+                  ))}
+                </Aviso>
+              )}
+            </CelulaDoPainel>
+          </GradeDoPainel>
+        ) : null}
     </CartaoDoPainel>
   );
 }

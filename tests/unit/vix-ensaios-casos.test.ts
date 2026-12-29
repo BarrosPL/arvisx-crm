@@ -2,8 +2,8 @@
  * A FORMA DOS ENSAIOS DO VIX (sem rede, sem modelo).
  *
  * Os ensaios rodam à mão contra o modelo de verdade (`scripts/vix-ensaios/rodar.ts`).
- * Aqui o CI garante que eles continuam rodáveis: são 35 (os 30 da Fase 1 e os 5
- * do PR-0 do Vix implantador), os ids não repetem, os seis grupos estão lá, toda
+ * Aqui o CI garante que eles continuam rodáveis: são 38 (os 30 da Fase 1, os 5
+ * do PR-0 do Vix implantador e os 3 do PR-B), os ids não repetem, os seis grupos estão lá, toda
  * ferramenta citada EXISTE no catálogo (um nome renomeado faria um caso passar
  * ou falhar por engano) e toda expressão compila.
  */
@@ -14,8 +14,8 @@ import { CASOS, type CasoDeEnsaio } from "../../scripts/vix-ensaios/casos";
 import { conferir, valorNoCaminho } from "../../scripts/vix-ensaios/conferir";
 
 describe("os ensaios do Vix", () => {
-  it("são 35, com ids únicos", () => {
-    expect(CASOS).toHaveLength(35);
+  it("são 38, com ids únicos", () => {
+    expect(CASOS).toHaveLength(38);
     expect(new Set(CASOS.map((c) => c.id)).size).toBe(CASOS.length);
   });
 
@@ -57,6 +57,13 @@ describe("os ensaios do Vix", () => {
   it("os casos que o PR-A do Vix implantador tem de fazer passar estão lá", () => {
     const ids = new Set(CASOS.map((c) => c.id));
     for (const id of ["conh-01-material-com-destino", "conh-03-nao-pede-chave-google"]) expect(ids.has(id), id).toBe(true);
+  });
+
+  it("os casos que o PR-B (a ficha nos agentes) tem de fazer passar estão lá", () => {
+    const ids = new Set(CASOS.map((c) => c.id));
+    for (const id of ["perfil-01-guarda-na-ficha", "perfil-02-nao-repete-o-que-esta-na-ficha", "perfil-03-ficha-mudou-oferece-atualizar"]) {
+      expect(ids.has(id), id).toBe(true);
+    }
   });
 
   it("toda expressão de texto compila", () => {

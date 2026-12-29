@@ -12,6 +12,7 @@ import { executarConfirmada } from "./confirmar";
 import {
   capacidadesOferecidas,
   executarLeitura,
+  nivelDoCartao,
   proporEscrita,
   type DependenciasDoExecutor,
   type EventoDoExecutor,
@@ -75,7 +76,26 @@ const apontaParaProibida = capacidade({
   rotaDaTela: { caminho: "/api/v1/team/invite", metodo: "POST" },
 } as never);
 
+/**
+ * D3 (Vix implantador): uma capacidade `sensivel` cujo cartão nasce SIMPLES
+ * quando, agora, nada chega a cliente real. Aqui, "agora" é o `modo` de fora.
+ */
+const execAjustavel = vi.fn(async (..._args: unknown[]) => ({ feito: true }));
+let modoDaEquipe: "ensaio" | "ativo" = "ensaio";
+const ajustavel = capacidade({
+  ...escrever,
+  nome: "teste_ajustavel",
+  nivel: "sensivel",
+  preparar: async ({ ids }: { ids: string[] }) => ({
+    resumo: `atualizar ${ids.length}`,
+    itens: ids.map((id) => ({ id, rotulo: id })),
+    ...(modoDaEquipe === "ensaio" ? { nivel: "escrever" as const } : {}),
+  }),
+  executar: execAjustavel,
+} as never);
+
 const CATALOGO: Capacidade[] = [ler, lerDeGerente, lerDeModulo, lerForaDoPlano, escrever, sensivel, chamado, apontaParaProibida];
+const comAjustavel = (): Partial<DependenciasDoExecutor> => ({ catalogo: [...CATALOGO, ajustavel] });
 
 function ctx(papel: PapelHumano = "agent"): ContextoDoAssistente {
   return { orgId: ORG, userId: USER, papel, idioma: "pt-BR", requestId: "req", db: {} as never };
@@ -104,6 +124,7 @@ function deps(sobre: Partial<DependenciasDoExecutor> = {}): DependenciasDoExecut
 beforeEach(() => {
   eventos = [];
   cartoes = [];
+  modoDaEquipe = "ensaio";
   vi.clearAllMocks();
 });
 
@@ -379,6 +400,26 @@ describe("confirmar: a única porta de execução, depois da reserva no banco", 
     expect(execSensivel).toHaveBeenCalledTimes(1);
   });
 
+  it("⭐ D3: cartão SIMPLES de capacidade sensível (equipe em ensaio) executa sem a palavra", async () => {
+    const b = banco(cartao({ capacidade: "teste_ajustavel", nivel: "escrever" }));
+    expect((await executarConfirmada(b.admin, "acao-1", undefined, ctx(), deps(comAjustavel()))).ok).toBe(true);
+    expect(execAjustavel).toHaveBeenCalledTimes(1);
+  });
+
+  it("⭐ D3: o cartão simples não vale se, no clique, o reforçado passou a ser exigido (a equipe foi ativada)", async () => {
+    modoDaEquipe = "ativo";
+    const b = banco(cartao({ capacidade: "teste_ajustavel", nivel: "escrever" }));
+    expect(await executarConfirmada(b.admin, "acao-1", "confirmar", ctx(), deps(comAjustavel()))).toMatchObject({ ok: false, motivo: "nivel_errado" });
+    expect(execAjustavel).not.toHaveBeenCalled();
+  });
+
+  it("⭐ D3: cartão reforçado que, no clique, poderia ser simples continua pedindo a palavra", async () => {
+    const b1 = banco(cartao({ capacidade: "teste_ajustavel", nivel: "sensivel" }));
+    expect(await executarConfirmada(b1.admin, "acao-1", undefined, ctx(), deps(comAjustavel()))).toMatchObject({ ok: false, motivo: "confirmacao_ausente" });
+    const b2 = banco(cartao({ capacidade: "teste_ajustavel", nivel: "sensivel" }));
+    expect((await executarConfirmada(b2.admin, "acao-1", "confirmar", ctx(), deps(comAjustavel()))).ok).toBe(true);
+  });
+
   it("cartão de nível escrever gravado como sensível (ou o contrário) não executa", async () => {
     const b = banco(cartao({ nivel: "sensivel" }));
     expect(await executarConfirmada(b.admin, "acao-1", "confirmar", ctx(), deps())).toMatchObject({
@@ -386,5 +427,24 @@ describe("confirmar: a única porta de execução, depois da reserva no banco", 
       motivo: "nivel_errado",
     });
     expect(execEscrever).not.toHaveBeenCalled();
+  });
+});
+
+describe("D3: o nível do cartão (nivelDoCartao)", () => {
+  it("em ensaio o cartão nasce simples; ativa, reforçado", async () => {
+    const r1 = await proporEscrita("teste_ajustavel", { ids: ["a"] }, "conversa", ctx(), deps(comAjustavel()));
+    expect(r1).toMatchObject({ ok: true, nivel: "escrever" });
+    expect(cartoes.at(-1)).toMatchObject({ nivel: "escrever" });
+    modoDaEquipe = "ativo";
+    const r2 = await proporEscrita("teste_ajustavel", { ids: ["a"] }, "conversa", ctx(), deps(comAjustavel()));
+    expect(r2).toMatchObject({ ok: true, nivel: "sensivel" });
+  });
+
+  it("nunca deixa mais leve quem alcança o cliente final, nem mais pesado quem é de escrever", () => {
+    const rascunho = { resumo: "", itens: [], nivel: "escrever" as const };
+    expect(nivelDoCartao({ ...(sensivel as object), alcanceNoClienteFinal: "liga_agente" } as never, rascunho)).toBe("sensivel");
+    expect(nivelDoCartao(sensivel, rascunho)).toBe("escrever");
+    expect(nivelDoCartao(escrever, { resumo: "", itens: [] })).toBe("escrever");
+    expect(nivelDoCartao(sensivel, { resumo: "", itens: [] })).toBe("sensivel");
   });
 });

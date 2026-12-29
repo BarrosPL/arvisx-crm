@@ -56,8 +56,8 @@ export function AnotacoesDoCliente({ contactId, usuarioId, podeEditar, noPainel 
   const t = useT();
   const { data, isLoading, refetch } = useContact(contactId);
   const atualizar = useUpdateContact(contactId);
-  const [editando, setEditando] = useState(false);
-  const [texto, setTexto] = useState("");
+  // null closes the editor. An empty string is a draft that clears the note.
+  const [texto, setTexto] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
 
   const anotacao = lerDiagnostico(data?.data?.custom_fields).observacoes ?? "";
@@ -73,7 +73,6 @@ export function AnotacoesDoCliente({ contactId, usuarioId, podeEditar, noPainel 
 
   function abrir() {
     setTexto(anotacao);
-    setEditando(true);
   }
 
   // O PAINEL DA CONVERSA (protótipo `sideSec("anotacoes")`): a anotação à
@@ -84,7 +83,9 @@ export function AnotacoesDoCliente({ contactId, usuarioId, podeEditar, noPainel 
 ${nova.trim()}` : nova.trim();
   const cabeNoTeto = juntada.length <= TETO_DO_DIAGNOSTICO.observacoes;
 
-  async function salvar(textoFinal: string = texto) {
+  // `textoFinal` vem do editor (o padrão) ou do "Adicionar anotação" do painel.
+  async function salvar(textoFinal: string | null = texto) {
+    if (textoFinal === null) return;
     setSalvando(true);
     try {
       let relido: Contact;
@@ -104,8 +105,9 @@ ${nova.trim()}` : nova.trim();
         ),
       });
       toast.success(t("Anotação salva."));
-      setEditando(false);
-      setNova("");
+      // Fecha o editor só se a pessoa não mexeu no texto durante o salvamento.
+      setTexto((current) => current === texto ? null : current);
+      setNova((current) => current === nova ? "" : current);
     } catch {
       // `useUpdateContact` já mostrou o erro da API.
     } finally {
@@ -114,7 +116,7 @@ ${nova.trim()}` : nova.trim();
   }
 
   const lapis =
-    podeEscrever && !editando && anotacao ? (
+    podeEscrever && texto === null && anotacao ? (
       <button
         type="button"
         onClick={abrir}
@@ -136,7 +138,7 @@ ${nova.trim()}` : nova.trim();
             {t("Tentar novamente")}
           </Button>
         </div>
-      ) : editando ? (
+      ) : texto !== null ? (
         <div className="mt-2 space-y-2">
           <Textarea
             autoFocus
@@ -150,11 +152,11 @@ ${nova.trim()}` : nova.trim();
             className="text-xs"
           />
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] text-text-muted">
+            <span className="text-xs text-text-muted">
               {texto.length}/{TETO_DO_DIAGNOSTICO.observacoes}
             </span>
             <div className="flex gap-1">
-              <Button size="sm" variant="outline" onClick={() => setEditando(false)} disabled={salvando}>
+              <Button size="sm" variant="outline" onClick={() => setTexto(null)} disabled={salvando}>
                 {t("Cancelar")}
               </Button>
               <Button size="sm" onClick={() => void salvar()} disabled={salvando} data-testid="salvar-anotacao">
@@ -187,7 +189,7 @@ ${nova.trim()}` : nova.trim();
 
   if (noPainel) {
     const corpoDoPainel =
-      isLoading || editando ? (
+      isLoading || texto !== null ? (
         corpo
       ) : (
         <div className="grid gap-2.5">

@@ -5,7 +5,7 @@
  * sem dado novo —, que ausência não vira zero, e que o resultado e o custo por
  * resultado ficam só no indicador principal (conversas não somam com alcance).
  */
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PainelDasCampanhas } from "@/app/app/ads/meta/_components/PainelDasCampanhas";
@@ -118,6 +118,52 @@ describe("resumirCampanhas", () => {
   });
 });
 
+describe("resumirCampanhas — o que o protótipo ads-desempenho pede da mesma leitura", () => {
+  const COM_ZERO = [...LINHAS, linha("Zerada", { status: "ARCHIVED", gasto: 0, impressoes: 0 })];
+
+  it("«Com gasto» é só quem gastou de fato: nem nulo nem zero", () => {
+    const r = resumirCampanhas(COM_ZERO);
+    expect(r.comGasto.map((l) => l.campanhaId)).toEqual([
+      "Cozinhas",
+      "Roupeiros",
+      "Black Friday",
+      "Atelier",
+    ]);
+    expect(r.semGasto).toBe(2);
+  });
+
+  it("«Todas» é a lista inteira pelo gasto, quem não mediu no fim", () => {
+    const r = resumirCampanhas(COM_ZERO);
+    expect(r.todasPorGasto.map((l) => l.campanhaId)).toEqual([
+      "Cozinhas",
+      "Roupeiros",
+      "Black Friday",
+      "Atelier",
+      "Zerada",
+      "Rascunho",
+    ]);
+  });
+
+  it("conta as campanhas por status, a maior contagem primeiro", () => {
+    const r = resumirCampanhas(COM_ZERO);
+    expect(r.porStatus).toEqual([
+      { status: "ACTIVE", quantidade: 3 },
+      { status: "PAUSED", quantidade: 2 },
+      { status: "ARCHIVED", quantidade: 1 },
+    ]);
+  });
+
+  it("a divisão do gasto dá a parte de cada campanha e junta da 6ª em diante em «Outros»", () => {
+    const muitas = Array.from({ length: 7 }, (_, i) =>
+      linha(`c${i + 1}`, { gasto: 70 - i * 10 }),
+    );
+    const r = resumirCampanhas(muitas);
+    expect(r.divisao.map((p) => p.chave)).toEqual(["c1", "c2", "c3", "c4", "c5", "outros"]);
+    expect(r.divisao.at(-1)?.gasto).toBe(20 + 10);
+    expect(r.divisao.reduce((a, p) => a + p.fracao, 0)).toBeCloseTo(1, 10);
+  });
+});
+
 describe("PainelDasCampanhas", () => {
   it("desenha os quatro números e as duas barras", () => {
     render(<PainelDasCampanhas linhas={LINHAS} moeda="EUR" />);
@@ -132,9 +178,42 @@ describe("PainelDasCampanhas", () => {
     const porGasto = screen.getByTestId("meta-ads-gasto-por-campanha");
     expect(within(porGasto).getByText("Cozinhas")).toBeTruthy();
     expect(within(porGasto).queryByText("Rascunho")).toBeNull();
+    expect(porGasto.textContent).toContain("1 campanha sem gasto no período.");
 
     const custo = screen.getByTestId("meta-ads-custo-por-resultado");
     expect(within(custo).queryByText("Atelier")).toBeNull();
     expect(within(custo).getByText("Black Friday")).toBeTruthy();
+  });
+});
+
+describe("PainelDasCampanhas — seletor Com gasto · Todas e os quadros novos", () => {
+  const MUITAS = [
+    ...LINHAS,
+    ...Array.from({ length: 6 }, (_, i) => linha(`Parada ${i + 1}`, { status: "PAUSED", gasto: 0 })),
+  ];
+
+  it("«Todas» mostra as 8 primeiras e leva à tabela inteira", () => {
+    const verNaTabela = vi.fn();
+    render(<PainelDasCampanhas linhas={MUITAS} moeda="EUR" aoVerTodasNaTabela={verNaTabela} />);
+    const cartao = screen.getByTestId("meta-ads-gasto-por-campanha");
+    expect(within(cartao).getByRole("button", { name: /Com gasto/ }).textContent).toContain("4");
+    fireEvent.click(within(cartao).getByRole("button", { name: /Todas/ }));
+    expect(within(cartao).getAllByRole("listitem")).toHaveLength(8);
+    expect(cartao.textContent).toContain("Mostrando 8 de 11.");
+    fireEvent.click(within(cartao).getByRole("button", { name: "Ver as 11 na tabela" }));
+    expect(verNaTabela).toHaveBeenCalledTimes(1);
+  });
+
+  it("desenha a divisão, as impressões com alcance e o status das campanhas", () => {
+    render(<PainelDasCampanhas linhas={MUITAS} moeda="EUR" />);
+    const divisao = screen.getByTestId("meta-ads-divisao-do-gasto");
+    expect(divisao.textContent).toContain("Cozinhas");
+    expect(divisao.textContent).not.toContain("Parada 1");
+    const impressoes = screen.getByTestId("meta-ads-impressoes-e-alcance");
+    expect(impressoes.textContent).toContain("Atelier");
+    expect(impressoes.textContent).not.toContain("Rascunho");
+    const status = screen.getByTestId("meta-ads-status-das-campanhas");
+    expect(status.textContent).toContain("Das 11 campanhas lidas no período.");
+    expect(status.textContent).toContain("Pausada");
   });
 });

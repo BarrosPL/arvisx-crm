@@ -90,6 +90,23 @@ describe("busca da lista na coluna padrão (#6051)", () => {
     expect(irmaos).toContain(screen.getByTestId("abrir-filtros"));
   });
 
+  it("a ação da linha da busca mora ao lado do campo, e não dentro dele", () => {
+    render(
+      <InboxFilters
+        value={VALUE}
+        onChange={() => {}}
+        acaoDaBusca={<button type="button" data-testid="acao-da-busca">+</button>}
+      />,
+    );
+
+    const campo = screen.getByLabelText("Buscar conversas");
+    const linha = campo.parentElement!.parentElement!;
+    const acao = screen.getByTestId("acao-da-busca");
+
+    expect(acao.parentElement).toBe(linha);
+    expect(campo.parentElement!.contains(acao)).toBe(false);
+  });
+
   it("com «ana» escrito o X continua presente e com folga para o texto", () => {
     render(<InboxFilters value={{ ...VALUE, search: "ana" }} onChange={() => {}} />);
 

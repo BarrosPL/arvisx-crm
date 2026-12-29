@@ -19,7 +19,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { montarLinhas, rotuloCanal, totalDeConversas, type LinhaCanalBruta } from "./canais";
+import { formatarDuracao, montarLinhas, rotuloCanal, totalDeConversas, type LinhaCanalBruta } from "./canais";
 
 function linha(parcial: Partial<LinhaCanalBruta>): LinhaCanalBruta {
   return {
@@ -141,5 +141,32 @@ describe("a RPC da migration 0590 — a régua da irmã (0037)", () => {
     expect(sql).toContain("language sql stable");
     expect(sql).not.toMatch(/security\s+definer/i);
     expect(sql).toContain("c.organization_id = p_org");
+  });
+});
+
+describe("formatarDuracao — dias e horas, nunca só minutos", () => {
+  it("o que não foi medido continua «—», nunca 0", () => {
+    expect(formatarDuracao(null)).toBe("—");
+  });
+
+  it("segundos e minutos, com espaço antes da unidade", () => {
+    expect(formatarDuracao(0)).toBe("0 s");
+    expect(formatarDuracao(45)).toBe("45 s");
+    expect(formatarDuracao(60)).toBe("1 min");
+    expect(formatarDuracao(4 * 60 + 12)).toBe("4 min 12 s");
+    expect(formatarDuracao(110)).toBe("1 min 50 s");
+  });
+
+  it("de uma hora para cima, horas e minutos", () => {
+    expect(formatarDuracao(3600)).toBe("1 h");
+    expect(formatarDuracao(2 * 3600 + 10 * 60)).toBe("2 h 10 min");
+    // Os segundos somem: «2 h 10 min 7 s» é ruído numa média de 1ª resposta.
+    expect(formatarDuracao(2 * 3600 + 10 * 60 + 7)).toBe("2 h 10 min");
+  });
+
+  it("de um dia para cima, dias e horas (o «853303min 52s» de produção)", () => {
+    expect(formatarDuracao(86400)).toBe("1 d");
+    expect(formatarDuracao(3 * 86400 + 5 * 3600)).toBe("3 d 5 h");
+    expect(formatarDuracao(853303 * 60 + 52)).toBe("592 d 13 h");
   });
 });

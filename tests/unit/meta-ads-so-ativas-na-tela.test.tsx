@@ -142,7 +142,7 @@ describe('a caixa "Só ativas" da tabela de campanhas', () => {
   it("conta sem campanha nenhuma segue com a frase de conta vazia, não a do filtro", () => {
     render(<TabelaDeCampanhas linhas={[]} moeda="BRL" />);
 
-    expect(screen.getByText(/Nenhuma campanha neste período/)).toBeTruthy();
+    expect(screen.getByText(/Ou a conta ainda não tem campanhas/)).toBeTruthy();
     expect(screen.queryByText(FRASE_DO_FILTRO)).toBeNull();
   });
 });
@@ -157,4 +157,35 @@ it("pagina as campanhas carregadas depois da ordenação e reinicia ao filtrar",
   fireEvent.click(caixa());
   expect(nomesNaTela()).toHaveLength(20);
   expect(screen.getByRole("button", { name: "Página 1" })).toHaveAttribute("aria-current", "page");
+});
+
+describe("o seletor «Com gasto · Todas» da tabela (protótipo ads-desempenho)", () => {
+  const COM_E_SEM = [
+    linha("Gastou", "2026-08-14T09:31:10+0000", { gasto: 30 }),
+    linha("Zerada", "2026-08-15T09:31:10+0000", { gasto: 0 }),
+    linha("Não mediu", "2026-08-16T09:31:10+0000", { gasto: null }),
+  ];
+
+  it("abre em «Com gasto» e «Todas» devolve as que não gastaram", () => {
+    render(<TabelaDeCampanhas linhas={COM_E_SEM} moeda="BRL" />);
+    expect(nomesNaTela()).toEqual(["Gastou"]);
+    fireEvent.click(screen.getByRole("button", { name: /Todas/ }));
+    expect(nomesNaTela()).toHaveLength(3);
+  });
+
+  it("controlada pela tela: o «Ver todas na tabela» do painel chega aqui", () => {
+    const aoMudar = vi.fn();
+    render(
+      <TabelaDeCampanhas linhas={COM_E_SEM} moeda="BRL" filtroDeGasto="todas" aoMudarFiltroDeGasto={aoMudar} />,
+    );
+    expect(nomesNaTela()).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: /Com gasto/ }));
+    expect(aoMudar).toHaveBeenCalledWith("com");
+  });
+
+  it("leitura sem nenhum gasto abre em «Todas», sem a frase do filtro", () => {
+    render(<TabelaDeCampanhas linhas={[COM_E_SEM[1]!, COM_E_SEM[2]!]} moeda="BRL" />);
+    expect(nomesNaTela()).toHaveLength(2);
+    expect(screen.queryByText(FRASE_DO_FILTRO)).toBeNull();
+  });
 });

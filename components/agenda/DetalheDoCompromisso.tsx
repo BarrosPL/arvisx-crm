@@ -3,7 +3,7 @@ import { MeetDoCompromisso, type MeetingDetail } from "./MeetDoCompromisso";
 import { SincronizacaoDoCompromisso, type SyncDetail } from "./SincronizacaoDoCompromisso";
 import { SincronizacaoDoOutlook } from "./SincronizacaoDoOutlook";
 import type { SincronizacaoNoOutlook } from "@/lib/agenda/microsoft/cartao";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { apiClient } from "@/lib/api/client";
@@ -67,6 +67,9 @@ type Detalhe = {
    */
   lembrete_enviado?: { sent_at: string; status: string } | null;
 };
+/** Fonte de 16px no celular: abaixo disso o iOS amplia a página ao focar o campo. */
+const CAMPO =
+  "mt-2 min-h-11 w-full rounded-md border bg-surface p-2 text-base lg:min-h-0 lg:text-sm";
 const RESULTS: Record<string, string> = {
   started: "Recuperação iniciada",
   other_flow: "Não iniciada: outro acompanhamento já está ativo.",
@@ -87,6 +90,7 @@ export function DetalheDoCompromisso({
   const t = useT();
   const tagDoIdioma = useTagDeIdioma();
   const qc = useQueryClient();
+  const titulo = useRef<HTMLHeadingElement>(null);
   const [evidence, setEvidence] = useState("");
   const [reason, setReason] = useState("");
   /** O rodapé abre o motivo do cancelamento (protótipo: "Cancelar horário" no `.modal__foot`). */
@@ -110,6 +114,19 @@ export function DetalheDoCompromisso({
       timeStyle: "short",
       hourCycle: "h23",
     });
+  /*
+    Uma vez no alto, a sincronização fica no alto até o modal trocar de
+    compromisso. A consulta se repete a cada 5s: se o cartão descesse assim que
+    o erro sumisse, ele fugiria do dedo e perderia o recibo da decisão tomada.
+  */
+  const travada =
+    !!a &&
+    (a.outlook_sync
+      ? ["erro", "conflito"].includes(a.outlook_sync.estado)
+      : !!a.google_sync && (!!a.google_sync.error || !!a.google_sync.conflict));
+  const [comAtencao, setComAtencao] = useState<string | null>(null);
+  if (a && travada && comAtencao !== a.id) setComAtencao(a.id);
+  const precisaDeAtencao = travada || (!!a && comAtencao === a.id);
   const staleDraft = conflict || (draftRevision !== null && a?.revision !== draftRevision);
   function beginDraft() {
     if (draftRevision === null && a) setDraftRevision(a.revision);
@@ -158,6 +175,20 @@ export function DetalheDoCompromisso({
   function decide(patch: Record<string, unknown>) {
     if (a && !staleDraft) mutation.mutate({ revision: draftRevision ?? a.revision, patch });
   }
+  /*
+    A sincronização sobe para o alto quando trava a entrega e, em dia, fica no
+    fim (como o protótipo): é encanamento, não o que a pessoa abriu para ler.
+  */
+  const sincronizacao = a?.outlook_sync ? (
+    <SincronizacaoDoOutlook key={a.id} sync={a.outlook_sync} />
+  ) : a?.google_sync ? (
+    <SincronizacaoDoCompromisso
+      key={a.id}
+      id={a.id}
+      sync={a.google_sync}
+      onSaved={() => void query.refetch()}
+    />
+  ) : null;
   return (
     // Protótipo (`e3` da Agenda): o detalhe abre num modal sobre a grade, não
     // numa gaveta. Título 18px e o horário logo abaixo.
@@ -167,9 +198,24 @@ export function DetalheDoCompromisso({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto" data-testid="detalhe-do-compromisso">
+      <DialogContent
+        className="w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto"
+        data-testid="detalhe-do-compromisso"
+        onOpenAutoFocus={(evento) => {
+          // O padrão focaria o X, o primeiro botão: quem chega por um link
+          // veria o anel de foco em volta de "fechar".
+          evento.preventDefault();
+          titulo.current?.focus();
+        }}
+      >
         <DialogHeader className="pr-10 text-left">
-          <DialogTitle className="font-display text-lg leading-[1.25] font-[650]">{a?.title ?? t("Compromisso")}</DialogTitle>
+          <DialogTitle
+            ref={titulo}
+            tabIndex={-1}
+            className="font-display text-lg leading-[1.25] font-[650] outline-hidden"
+          >
+            {a?.title ?? t("Compromisso")}
+          </DialogTitle>
           {a && formatoDeData ? (
             <p data-testid="compromisso-horario" className="text-sm text-text-muted">
               {formatoDeData.formatRange(new Date(a.starts_at), new Date(a.ends_at))}
@@ -185,6 +231,25 @@ export function DetalheDoCompromisso({
           </div>
         ) : a && formatoDeData ? (
           <div className="space-y-4 text-sm">
+            {/* O aviso de rascunho vencido fica no alto e preso ao rolar: é o que
+                impede a próxima decisão. */}
+            {staleDraft ? (
+              <div
+                role="alert"
+                className="sticky top-0 z-10 space-y-2 rounded-lg border bg-background p-3"
+              >
+                <p>
+                  {t(
+                    "O compromisso mudou ou a alteração não foi concluída. Revise os dados antes de decidir novamente.",
+                  )}
+                </p>
+                <Button variant="outline" onClick={resetDraft}>
+                  {t("Descartar rascunho e revisar")}
+                </Button>
+              </div>
+            ) : null}
+            {/* Sincronização travada (Google ou Outlook): sobe para cá. */}
+            {precisaDeAtencao ? sincronizacao : null}
             {/*
               As linhas com ícone do protótipo (`e3`, `.kv`): quem é o cliente,
               com "Ver contato" e os atalhos da EQUIPE — ligar, abrir a conversa,
@@ -322,180 +387,164 @@ export function DetalheDoCompromisso({
             {a.contact_id ? null : (
               <p>{t("Compromisso pessoal, sem cliente vinculado.")}</p>
             )}
-            {a.outcome_recorded_at ? (
-              <p data-testid="compromisso-autoria-da-presenca">
-                {/* #4515: `api_token` é o carimbo do RPC de comparecimento por
-                    token. Dizer "pela equipe" ali atribuiria a uma pessoa o que
-                    uma integração declarou. */}
-                {a.outcome_source_kind === "api_token"
-                  ? t("Presença registrada por uma integração (token de API)")
-                  : t("Presença registrada pela equipe")}
-                :{" "}
-                {formatoDeData.format(new Date(a.outcome_recorded_at))}
-              </p>
-            ) : (
-              <p>
-                {t(
-                  "O horário sozinho não confirma falta. A equipe precisa registrar o que aconteceu.",
-                )}
-              </p>
-            )}
-            {a.recovery ? (
-              <div className="rounded-lg border p-3" role="status">
+            {/* A PRESENÇA (quem registrou, a recuperação e os botões de
+                Compareceu/Faltou) num bloco só, como no upstream: é o que a
+                ordem do modal mede contra o Meet e a sincronização. */}
+            <div className="space-y-4" data-testid="compromisso-presenca">
+              {a.outcome_recorded_at ? (
+                <p data-testid="compromisso-autoria-da-presenca">
+                  {/* #4515: `api_token` é o carimbo do RPC de comparecimento por
+                      token. Dizer "pela equipe" ali atribuiria a uma pessoa o que
+                      uma integração declarou. */}
+                  {a.outcome_source_kind === "api_token"
+                    ? t("Presença registrada por uma integração (token de API)")
+                    : t("Presença registrada pela equipe")}
+                  :{" "}
+                  {formatoDeData.format(new Date(a.outcome_recorded_at))}
+                </p>
+              ) : (
                 <p>
                   {t(
-                    a.recovery.invalidated_at && a.recovery.result === "started"
-                      ? "Recuperação iniciada e interrompida porque o cliente respondeu."
-                      : a.recovery.enrollment_status &&
-                          ["cancelled", "completed", "dead"].includes(a.recovery.enrollment_status)
-                        ? "Recuperação encerrada. Revise o próximo passo."
-                        : (RESULTS[a.recovery.result] ?? "Revise o próximo passo."),
+                    "O horário sozinho não confirma falta. A equipe precisa registrar o que aconteceu.",
                   )}
                 </p>
-                {a.recovery.cancel_reason ? (
-                  <p className="mt-2 text-sm">{a.recovery.cancel_reason}</p>
-                ) : null}
-                {a.recovery.enrollment_id ? (
-                  <Link
-                    className="underline"
-                    href={`/app/ai/followups/enrollments/${a.recovery.enrollment_id}`}
-                  >
-                    {t("Abrir acompanhamento")}
-                  </Link>
-                ) : (
+              )}
+              {a.recovery ? (
+                <div className="rounded-lg border p-3" role="status">
+                  <p>
+                    {t(
+                      a.recovery.invalidated_at && a.recovery.result === "started"
+                        ? "Recuperação iniciada e interrompida porque o cliente respondeu."
+                        : a.recovery.enrollment_status &&
+                            ["cancelled", "completed", "dead"].includes(a.recovery.enrollment_status)
+                          ? "Recuperação encerrada. Revise o próximo passo."
+                          : (RESULTS[a.recovery.result] ?? "Revise o próximo passo."),
+                    )}
+                  </p>
+                  {a.recovery.cancel_reason ? (
+                    <p className="mt-2 text-sm">{a.recovery.cancel_reason}</p>
+                  ) : null}
+                  {a.recovery.enrollment_id ? (
+                    <Link
+                      className="underline"
+                      href={`/app/ai/followups/enrollments/${a.recovery.enrollment_id}`}
+                    >
+                      {t("Abrir acompanhamento")}
+                    </Link>
+                  ) : (
+                    <Link className="underline" href="/app/ai/followups">
+                      {t("Revisar acompanhamentos")}
+                    </Link>
+                  )}
+                </div>
+              ) : a.status === "no_show" && a.contact_id && a.outcome_recorded_at ? (
+                <div role="status" className="rounded-lg border p-3">
+                  <p>
+                    {t("Falta confirmada. O resultado da recuperação ainda não está disponível.")}
+                  </p>
                   <Link className="underline" href="/app/ai/followups">
                     {t("Revisar acompanhamentos")}
                   </Link>
-                )}
-              </div>
-            ) : a.status === "no_show" && a.contact_id && a.outcome_recorded_at ? (
-              <div role="status" className="rounded-lg border p-3">
-                <p>
-                  {t("Falta confirmada. O resultado da recuperação ainda não está disponível.")}
-                </p>
-                <Link className="underline" href="/app/ai/followups">
-                  {t("Revisar acompanhamentos")}
-                </Link>
-              </div>
-            ) : null}
-            {staleDraft ? (
-              <div role="alert" className="space-y-2 rounded-lg border p-3">
-                <p>
-                  {t(
-                    "O compromisso mudou ou a alteração não foi concluída. Revise os dados antes de decidir novamente.",
-                  )}
-                </p>
-                <Button variant="outline" onClick={resetDraft}>
-                  {t("Descartar rascunho e revisar")}
-                </Button>
-              </div>
-            ) : null}
-            {podeEditar && a.status !== "cancelled" ? (
-              <div className="space-y-4">
-                <label className="block">
-                  {t("Mensagem do cliente usada como evidência (opcional)")}
-                  <select
-                    className="mt-2 w-full rounded-md border bg-surface p-2"
-                    aria-label={t("Mensagem de evidência")}
-                    value={evidence}
-                    onChange={(e) => {
-                      beginDraft();
-                      setEvidence(e.target.value);
-                    }}
-                  >
-                    <option value="">{t("Confirmação da equipe, sem mensagem")}</option>
-                    {a.evidence_messages.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.body?.slice(0, 140) ?? t("Mensagem sem texto")}
-                      </option>
+                </div>
+              ) : null}
+              {podeEditar && a.status !== "cancelled" ? (
+                <div className="space-y-4">
+                  <label className="block">
+                    {t("Mensagem do cliente usada como evidência (opcional)")}
+                    <select
+                      className={CAMPO}
+                      aria-label={t("Mensagem de evidência")}
+                      value={evidence}
+                      onChange={(e) => {
+                        beginDraft();
+                        setEvidence(e.target.value);
+                      }}
+                    >
+                      <option value="">{t("Confirmação da equipe, sem mensagem")}</option>
+                      {a.evidence_messages.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.body?.slice(0, 140) ?? t("Mensagem sem texto")}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <p className="text-sm text-text-muted">
+                    {t("Ao confirmar, você valida o significado da mensagem para este compromisso.")}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {(
+                      [
+                        ["completed", "Compareceu"],
+                        ["no_show", "Faltou"],
+                      ] as const
+                    ).map(([status, label]) => (
+                      <Button
+                        key={status}
+                        onClick={() =>
+                          decide({
+                            status,
+                            ...(evidence ? { outcome_message_id: evidence } : {}),
+                          })
+                        }
+                        disabled={
+                          mutation.isPending ||
+                          staleDraft ||
+                          Date.parse(a.starts_at) > query.dataUpdatedAt ||
+                          a.status === status
+                        }
+                      >
+                        {t(label)}
+                      </Button>
                     ))}
-                  </select>
-                </label>
-                <p className="text-sm text-text-muted">
-                  {t("Ao confirmar, você valida o significado da mensagem para este compromisso.")}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {(
-                    [
-                      ["completed", "Compareceu"],
-                      ["no_show", "Faltou"],
-                    ] as const
-                  ).map(([status, label]) => (
+                  </div>
+                  {/*
+                    O SIM que faltava. `pending` é pré-reserva: o horário já está
+                    segurado, e só vira compromisso quando alguém aprova. A rota
+                    aceita `confirmed` desde sempre, a IA escreve por
+                    `crm_confirm_appointment` — e a tela, não. Sem este botão, num
+                    negócio com `requires_confirmation` o pedido ou é confirmado
+                    pelo cliente via IA, ou expira em `agenda-expira-pendentes`.
+                  */}
+                  {a.status === "pending" ? (
                     <Button
-                      key={status}
+                      data-testid="confirmar-compromisso"
+                      disabled={mutation.isPending || staleDraft}
+                      onClick={() => decide({ status: "confirmed" })}
+                    >
+                      {t("Confirmar horário")}
+                    </Button>
+                  ) : null}
+                  {["pending", "confirmed"].includes(a.status) ? (
+                    <Button
+                      variant="outline"
+                      disabled={mutation.isPending || staleDraft}
                       onClick={() =>
                         decide({
-                          status,
-                          ...(evidence ? { outcome_message_id: evidence } : {}),
+                          confirmation_next_at: new Date(Date.now() + 60 * 60_000).toISOString(),
                         })
                       }
-                      disabled={
-                        mutation.isPending ||
-                        staleDraft ||
-                        Date.parse(a.starts_at) > query.dataUpdatedAt ||
-                        a.status === status
-                      }
                     >
-                      {t(label)}
+                      {t("Lembrar em uma hora")}
                     </Button>
-                  ))}
+                  ) : null}
                 </div>
-                {/*
-                  O SIM que faltava. `pending` é pré-reserva: o horário já está
-                  segurado, e só vira compromisso quando alguém aprova. A rota
-                  aceita `confirmed` desde sempre, a IA escreve por
-                  `crm_confirm_appointment` — e a tela, não. Sem este botão, num
-                  negócio com `requires_confirmation` o pedido ou é confirmado
-                  pelo cliente via IA, ou expira em `agenda-expira-pendentes`.
-                */}
-                {a.status === "pending" ? (
-                  <Button
-                    data-testid="confirmar-compromisso"
-                    disabled={mutation.isPending || staleDraft}
-                    onClick={() => decide({ status: "confirmed" })}
-                  >
-                    {t("Confirmar horário")}
-                  </Button>
-                ) : null}
-                {["pending", "confirmed"].includes(a.status) ? (
-                  <Button
-                    variant="outline"
-                    disabled={mutation.isPending || staleDraft}
-                    onClick={() =>
-                      decide({
-                        confirmation_next_at: new Date(Date.now() + 60 * 60_000).toISOString(),
-                      })
-                    }
-                  >
-                    {t("Lembrar em uma hora")}
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
+              ) : null}
+            </div>
           </div>
         ) : null}
         {/* Como o protótipo (`e3`): Meet e a sincronização vêm DEPOIS do
-            contato, da presença e de quem conduz — no fim do modal. */}
+            contato, da presença e de quem conduz — no fim do modal. A
+            sincronização só fica aqui quando está em dia. */}
         {a?.meeting && (
           <MeetDoCompromisso
             id={a.id}
             revision={a.google_sync?.revision ?? String(a.revision)}
             meeting={a.meeting}
+            sincronizacaoParada={!a.outlook_sync && !!a.google_sync?.error}
             onSaved={() => void query.refetch()}
           />
         )}
-        {a?.outlook_sync ? (
-          <SincronizacaoDoOutlook key={a.id} sync={a.outlook_sync} />
-        ) : (
-          a?.google_sync && (
-          <SincronizacaoDoCompromisso
-            key={a.id}
-            id={a.id}
-            sync={a.google_sync}
-            onSaved={() => void query.refetch()}
-          />
-          )
-        )}
+        {precisaDeAtencao ? null : sincronizacao}
         {/*
           RODAPÉ DO MODAL, como o protótipo (`e3`, `.modal__foot`): "Cancelar
           horário" em vermelho. A função é a mesma de antes — pede o motivo e só
@@ -510,7 +559,7 @@ export function DetalheDoCompromisso({
               <label className="block text-sm">
                 {t("Motivo do cancelamento")}
                 <input
-                  className="mt-2 w-full rounded-md border bg-surface p-2"
+                  className={CAMPO}
                   value={reason}
                   autoFocus
                   onChange={(e) => {
