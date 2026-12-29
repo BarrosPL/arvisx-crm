@@ -14,4 +14,4 @@ mais o que entrou menos o que saiu, na moeda da conta) e os totais em aberto, ve
 pagos de uma seleção de lançamentos, sempre por moeda. A lista de lançamentos ganhou os
 filtros de conta, fornecedor e direção (entrada ou saída).
 
-A atualização aplica a migration 9903 sozinha; nada muda nos lançamentos que já existem.
+A atualização aplica a migration 9904 sozinha; nada muda nos lançamentos que já existem.

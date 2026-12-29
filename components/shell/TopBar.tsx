@@ -18,6 +18,7 @@ import { ALVO_DO_TITULO_TROCAVEL } from "./titulo-trocavel";
 
 import { AvisoDePropostaEmDestaque } from "./AvisoDePropostaEmDestaque";
 import { SearchTrigger } from "./SearchTrigger";
+import { RecadosNoCabecalho } from "@/components/recados/RecadosNoCabecalho";
 
 /** Marca o `<h1>` da tela que o cabeçalho do celular está mostrando. */
 const ATRIBUTO = "data-titulo-no-topo";
@@ -143,8 +144,15 @@ function useAjusteDoTitulo(
  * O que morava aqui (organização, sino, menu da conta, idioma e tema) está na
  * tela "Mais", como no protótipo. O cartão de proposta em destaque continua
  * montado aqui em qualquer largura: é um portal flutuante no `body`.
+ *
+ * `recados`: o ícone de recados de quem mantém o sistema (só o dono da
+ * instalação, decidido no servidor por `recadosNoCabecalho`). Entra ao lado da
+ * busca; quem atende não vê ícone nem gaveta, e nada é pedido à rota. Na
+ * tela larga (de `lg` para cima) este cabeçalho some e o ícone, com a gaveta,
+ * mora no alto do menu lateral (`ControlesDoAltoDoMenu`): aqui ele só é
+ * montado enquanto a tela não é larga, para existir uma vez só.
  */
-export function TopBar() {
+export function TopBar({ recados = false }: { recados?: boolean }) {
   const t = useT();
   const telaLarga = useTelaLarga();
   const comControles = telaLarga === false;
@@ -208,6 +216,10 @@ export function TopBar() {
             <SearchTrigger />
           </span>
         ) : null}
+        {/* Montado aqui enquanto a tela não é larga (inclusive antes de a
+            largura ser conhecida); na larga, o menu lateral o monta. A gaveta
+            mora dentro dele, e a faixa de recado a abre nos dois lugares. */}
+        {recados && telaLarga !== true ? <RecadosNoCabecalho /> : null}
         {comControles && vix ? (
           <button
             type="button"

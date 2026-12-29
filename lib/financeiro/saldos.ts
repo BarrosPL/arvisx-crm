@@ -1,5 +1,5 @@
 /**
- * AS LEITURAS SOMADAS DO FINANCEIRO (migration 9903): o saldo de cada conta e
+ * AS LEITURAS SOMADAS DO FINANCEIRO (migration 9904): o saldo de cada conta e
  * os totais da seleção de A receber / A pagar.
  *
  * Quem chama: a API REST (`/api/v1/financeiro/saldos`,

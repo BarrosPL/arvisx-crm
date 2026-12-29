@@ -77,6 +77,8 @@ import { NOME_DO_VISITANTE } from "@/lib/contacts/nome-provisorio";
 import { camposQueMudaram, defsDoPadraoDaOrg, erroDePadrao, recusasDePadrao } from "@/lib/leads/padrao-do-campo";
 import { testaComPrazo } from "@/lib/leads/padrao-do-campo-no-servidor";
 import { perfilDaOrganizacao } from "@/lib/legal/perfil-do-pais";
+import { logger } from "@/lib/logger";
+import { falhaInterna } from "@/lib/mcp/falha-interna";
 import { contactPatchSchemaDoPais, type ContactPatch } from "@/lib/schemas/contacts";
 import { auditoriaDoContexto } from "../ator-do-contexto";
 import { conferirCamposPersonalizados } from "../conferencia-de-campos";
@@ -374,6 +376,9 @@ export const crmUpdateContact: McpToolDefinition<typeof inputShape> = {
         if (!(err instanceof ApiError)) throw err;
         const soODocumento = mudaDocumento && Object.keys(patch).length === 1;
         if (!(soODocumento && err.code === "invalid_request")) {
+          // Falha do servidor: o detalhe vai ao log, quem chamou recebe o que fazer.
+          if (err.status >= 500)
+            return recusa(err.code, falhaInterna(ctx, "crm_update_contact.gravar", err));
           return recusa(err.code, err.message);
         }
         gravou = false;
@@ -419,7 +424,8 @@ export const crmUpdateContact: McpToolDefinition<typeof inputShape> = {
             p_organization_id: ctx.organizationId,
           });
           // O evento que falha não desfaz a gravação: o dado já está no cadastro.
-          if (erroDoEvento) console.error("[crm_update_contact] emit_event failed", erroDoEvento.message);
+          if (erroDoEvento)
+            logger.error("[crm_update_contact] emit_event failed", { erro: erroDoEvento.message });
         }
       }
     }

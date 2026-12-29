@@ -1,6 +1,6 @@
 /**
  * O catálogo financeiro: contas, formas de pagamento, plano de contas, regras de
- * comissão, recorrências e, desde a 9903, fornecedores.
+ * comissão, recorrências e, desde a 9904, fornecedores.
  *
  * ⚠️ COM SESSÃO usa o client de SESSÃO: a RLS já diz quem lê (a organização) e
  * quem escreve (manager+), e repetir a regra aqui criaria uma segunda fonte da
@@ -216,7 +216,7 @@ async function moedaPedidaOuDaConta(
 /**
  * A recusa da FK (23503), com o nome do que estava errado: no fornecedor é a
  * categoria padrão (trigger `fn_fornecedor_categoria_da_organizacao`, migration
- * 9903); nas outras entidades, a conta.
+ * 9904); nas outras entidades, a conta.
  */
 function mensagemDaReferencia(tipo: string): string {
   return tipo === "fornecedores"

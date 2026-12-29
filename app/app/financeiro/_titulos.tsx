@@ -805,7 +805,7 @@ export function TitulosDoFinanceiro({
           direcaoFixa={direcao}
           fornecedores={(fornecedores.data ?? []).filter((f) => f.is_active !== false)}
           planos={planos.data ?? []}
-          onCriar={(corpo) => criar.mutate(corpo)}
+          onCriar={(corpo) => criar.mutateAsync(corpo)}
         />
       ) : null}
 

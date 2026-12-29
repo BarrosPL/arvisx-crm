@@ -67,11 +67,11 @@ create index if not exists financial_suppliers_org_idx
   on public.financial_suppliers (organization_id, is_active);
 
 comment on table public.financial_suppliers is
-  'Para quem a empresa paga: o cadastro de fornecedores do Financeiro, separado dos contatos do CRM. A pagar escolhe o fornecedor daqui (financial_entries.supplier_id). Desativa-se, não se apaga. Migration 9903.';
+  'Para quem a empresa paga: o cadastro de fornecedores do Financeiro, separado dos contatos do CRM. A pagar escolhe o fornecedor daqui (financial_entries.supplier_id). Desativa-se, não se apaga. Migration 9904.';
 comment on column public.financial_suppliers.document is
-  'CPF, CNPJ ou NIF, opcional, como a pessoa escreveu. Migration 9903.';
+  'CPF, CNPJ ou NIF, opcional, como a pessoa escreveu. Migration 9904.';
 comment on column public.financial_suppliers.default_account_plan_id is
-  'A categoria (plano de contas de SAÍDA) que já vem escolhida no novo a pagar deste fornecedor. Opcional. Migration 9903.';
+  'A categoria (plano de contas de SAÍDA) que já vem escolhida no novo a pagar deste fornecedor. Opcional. Migration 9904.';
 
 alter table public.financial_suppliers enable row level security;
 
@@ -150,7 +150,7 @@ end $$;
 revoke execute on function public.fn_fornecedor_categoria_da_organizacao() from public, anon, authenticated;
 
 comment on function public.fn_fornecedor_categoria_da_organizacao() is
-  'Trigger BEFORE INSERT/UPDATE OF default_account_plan_id em financial_suppliers: recusa (23503) categoria de outra organização ou de entrada. SECURITY INVOKER. Migration 9903.';
+  'Trigger BEFORE INSERT/UPDATE OF default_account_plan_id em financial_suppliers: recusa (23503) categoria de outra organização ou de entrada. SECURITY INVOKER. Migration 9904.';
 
 drop trigger if exists trg_financial_suppliers_categoria on public.financial_suppliers;
 create trigger trg_financial_suppliers_categoria
@@ -162,7 +162,7 @@ alter table public.financial_entries
   add column if not exists supplier_id uuid references public.financial_suppliers(id) on delete restrict;
 
 comment on column public.financial_entries.supplier_id is
-  'O fornecedor (financial_suppliers) de um lançamento de SAÍDA. Nullable; nunca em entrada (CHECK). Migration 9903.';
+  'O fornecedor (financial_suppliers) de um lançamento de SAÍDA. Nullable; nunca em entrada (CHECK). Migration 9904.';
 
 -- Coluna nova, vazia em todo banco: o CHECK não tem linha legada para recusar.
 alter table public.financial_entries
@@ -199,7 +199,7 @@ end $$;
 revoke execute on function public.fn_lancamento_fornecedor_da_organizacao() from public, anon, authenticated;
 
 comment on function public.fn_lancamento_fornecedor_da_organizacao() is
-  'Trigger BEFORE INSERT/UPDATE OF supplier_id em financial_entries: recusa (23503) fornecedor de outra organização. SECURITY INVOKER. Migration 9903.';
+  'Trigger BEFORE INSERT/UPDATE OF supplier_id em financial_entries: recusa (23503) fornecedor de outra organização. SECURITY INVOKER. Migration 9904.';
 
 drop trigger if exists trg_financial_entries_fornecedor on public.financial_entries;
 create trigger trg_financial_entries_fornecedor
@@ -246,7 +246,7 @@ revoke execute on function public.fn_financeiro_saldo_das_contas(uuid) from publ
 grant execute on function public.fn_financeiro_saldo_das_contas(uuid) to authenticated, service_role;
 
 comment on function public.fn_financeiro_saldo_das_contas(uuid) is
-  'Saldo corrente de cada conta da organização: saldo inicial + entradas pagas − saídas pagas, na moeda da conta. Só leitura, SECURITY INVOKER (a RLS vale com a sessão; com a service role, p_org vem da linha do token). Migration 9903.';
+  'Saldo corrente de cada conta da organização: saldo inicial + entradas pagas − saídas pagas, na moeda da conta. Só leitura, SECURITY INVOKER (a RLS vale com a sessão; com a service role, p_org vem da linha do token). Migration 9904.';
 
 -- ─── (4) os totais da seleção de A receber / A pagar ────────────────────────────
 create or replace function public.fn_financeiro_totais_da_selecao(
@@ -300,6 +300,6 @@ revoke execute on function public.fn_financeiro_totais_da_selecao(uuid, date, te
 grant execute on function public.fn_financeiro_totais_da_selecao(uuid, date, text, date, date, uuid, uuid, uuid, uuid, text) to authenticated, service_role;
 
 comment on function public.fn_financeiro_totais_da_selecao(uuid, date, text, date, date, uuid, uuid, uuid, uuid, text) is
-  'Totais da seleção de A receber/A pagar, por moeda (nunca somadas): em aberto (pendentes, vencidos inclusos), vencido (pendente com vencimento antes de p_hoje, o dia civil da organização) e pago. Mesmos filtros do GET /api/v1/financeiro/lancamentos. Só leitura, SECURITY INVOKER. Migration 9903.';
+  'Totais da seleção de A receber/A pagar, por moeda (nunca somadas): em aberto (pendentes, vencidos inclusos), vencido (pendente com vencimento antes de p_hoje, o dia civil da organização) e pago. Mesmos filtros do GET /api/v1/financeiro/lancamentos. Só leitura, SECURITY INVOKER. Migration 9904.';
 
 notify pgrst, 'reload schema';

@@ -51,7 +51,12 @@ type CategoriaDeExcecao =
   /** Valor de exemplo/fixture de dev que não é e-mail de ninguém. */
   | "AMOSTRA"
   /** Sintaxe que só PARECE e-mail (`git@github.com:` é remoto SSH). */
-  | "SINTAXE";
+  | "SINTAXE"
+  /** Endereço do upstream num canal que, nesta versão, NUNCA faz o pedido
+   *  (sem chave embutida não há rede). Vale só enquanto o caso "o canal de
+   *  recados continua dormente", abaixo, passar: se o upstream acordar o canal,
+   *  aquele caso reprova e a decisão volta para nós. */
+  | "DORMENTE";
 
 type Excecao = {
   categoria: CategoriaDeExcecao;
@@ -61,6 +66,14 @@ type Excecao = {
 };
 
 const EXCECOES: Record<string, Excecao> = {
+  // ─── DORMENTE — endereço do upstream num canal que não faz pedido nesta versão. ───
+  "lib/recados/busca.ts": {
+    categoria: "DORMENTE",
+    motivo:
+      "origem padrão do canal de recados do upstream (1.172+). Sem chave embutida (CHAVES_EMBUTIDAS vazia) o canal é dormente e nenhum pedido sai; com RECADOS_ORIGEM/RECADOS_CHAVE_PUBLICA no .env, quem instalou aponta para outro canal. O caso de baixo reprova se o upstream embutir a chave",
+    achados: ["https://raw.githubusercontent.com/melgarafael/recados/main/v1/publicado.json"],
+  },
+
   // ─── CREDITO — comentário que cita o upstream; não executa. ───
   "lib/agent-engine/queue/loop.ts": {
     categoria: "CREDITO",
@@ -105,11 +118,29 @@ const EXCECOES: Record<string, Excecao> = {
     motivo: "comentário que explica por que `@` no meio de um e-mail não abre a menção; não sai",
     achados: ["ana@clinica.com"],
   },
+  "lib/sentry/scrub.ts": {
+    categoria: "AMOSTRA",
+    motivo:
+      "comentário do upstream (1.172+) que mostra dois endereços colados virando um marcador só no scrub do Sentry; não é e-mail de ninguém e editá-lo seria conflito em todo merge do upstream",
+    achados: ["+bia@y.com", "ana@x.com"],
+  },
+  "lib/ai/anonymize/index.ts": {
+    categoria: "AMOSTRA",
+    motivo:
+      "comentário do upstream (1.172+) com dois endereços colados que o anonimizador junta num marcador só; não é e-mail de ninguém",
+    achados: ["ana@x.com", "bia@y.com"],
+  },
   "lib/mcp/guia/conteudo.gerado.ts": {
     categoria: "AMOSTRA",
     motivo:
       "texto dos roteiros do MCP (gerado por `pnpm skills:sync`): o e-mail é o argumento de exemplo de `crm_create_contact`, que o agente lê como modelo; ninguém recebe nada",
     achados: ["maria@lojadamaria.com.br"],
+  },
+  "hostgator-setup-kit/_i18n.sh": {
+    categoria: "AMOSTRA",
+    motivo:
+      "tradução ucraniana (upstream 1.172+) do exemplo de e-mail do instalador (`voce@suaempresa.com.br`); domínio fictício que o filtro de placeholder em português não reconhece",
+    achados: ["vy@vashakompaniia.com.ua"],
   },
   "hostgator-setup-kit/test-validators.sh": {
     categoria: "AMOSTRA",
@@ -302,6 +333,14 @@ describe("catraca do upstream no código que executa", () => {
       obsoletos,
       `Estes arquivos não têm mais achado — apague a linha de EXCECOES:\n` + obsoletos.map((f) => `  ${f}`).join("\n"),
     ).toEqual([]);
+  });
+
+  it("o canal de recados continua dormente (sem chave embutida não há pedido ao upstream)", () => {
+    // A exceção DORMENTE de lib/recados/busca.ts só vale assim. No dia em que um
+    // merge do upstream embutir a chave, a instalação ArvisX passaria a buscar
+    // recados no repositório de origem: decidir antes (canal próprio ou desligado).
+    const chaves = fs.readFileSync(path.join(RAIZ, "lib/recados/chaves.ts"), "utf8");
+    expect(chaves).toMatch(/export const CHAVES_EMBUTIDAS: readonly ChaveDeRecados\[\] = \[\];/);
   });
 
   it("toda exceção tem motivo escrito", () => {

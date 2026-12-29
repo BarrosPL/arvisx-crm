@@ -18,6 +18,7 @@
  * Falha da Graph lança `ErroDaGraph` com a frase do operador: o handler grava
  * `failed` com ela, e a Central mostra — como nos outros canais.
  */
+import { fetchNoEnderecoConferido } from "@/lib/automation/outbound-fetch";
 import { assertDestinoResolvidoSeguro } from "@/lib/automation/outbound-ip";
 import { assertSafeOutboundUrl } from "@/lib/automation/outbound-url";
 import { MAX_MEDIA_BYTES, MediaTooLargeError } from "@/lib/messaging/media/types";
@@ -114,8 +115,11 @@ async function baixarComRedirecionamento(url: string): Promise<Response> {
     const alvo = new URL(atual);
     if (alvo.protocol !== "https:") throw new Error("A mídia não veio por https.");
     assertSafeOutboundUrl(alvo.toString());
-    await assertDestinoResolvidoSeguro(alvo.hostname);
-    const resposta = await fetch(alvo, { redirect: "manual", signal: AbortSignal.timeout(15_000) });
+    // Upstream 1.17x (SSRF): conecta no endereço que a conferência resolveu, sem
+    // segunda consulta de DNS no meio (a troca de IP entre conferir e conectar).
+    // Não segue redirect sozinho: cada salto volta por aqui.
+    const enderecos = await assertDestinoResolvidoSeguro(alvo.hostname);
+    const resposta = await fetchNoEnderecoConferido(alvo, { signal: AbortSignal.timeout(15_000) }, enderecos);
     if (resposta.status >= 300 && resposta.status < 400) {
       const proximo = resposta.headers.get("location");
       await resposta.body?.cancel();

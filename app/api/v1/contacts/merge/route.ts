@@ -25,6 +25,7 @@ import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { desfechoDaFusao, type ResultadoDaFusao } from "@/lib/contacts/fusao-de-contatos";
+import { pessoaisEntre } from "@/lib/inbox/contato-e-pessoal";
 import { contactsMergeSchema, validateRequest } from "@/lib/schemas";
 
 export const dynamic = "force-dynamic";
@@ -58,6 +59,20 @@ export async function POST(req: NextRequest): Promise<Response> {
       });
     }
     throw err;
+  }
+
+  // Token não junta ficha pessoal: ela responde como a que não está disponível.
+  if (authz.via === "token") {
+    const { primary_contact_id: principal, secondary_contact_ids: secundarios } = input;
+    const pessoais = await pessoaisEntre(authz.organizationId, "contacts", [principal, ...secundarios]);
+    if (pessoais.size > 0) {
+      // O mapa de desfechos mora em `lib/contacts/fusao-de-contatos.ts`: o mesmo
+      // texto que o banco devolveria para o contato que não está disponível.
+      const { code, message, status } = desfechoDaFusao(
+        pessoais.has(principal) ? "contato_principal_indisponivel" : "contato_secundario_indisponivel",
+      )!;
+      return fail(code, message, status, { requestId });
+    }
   }
 
   const supabase = authz.supabase;

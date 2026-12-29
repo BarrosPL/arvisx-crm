@@ -1,5 +1,5 @@
 /**
- * O SALDO DE CADA CONTA (migration 9903) — o cartão "Saldo nas contas" da
+ * O SALDO DE CADA CONTA (migration 9904) — o cartão "Saldo nas contas" da
  * Visão geral do Financeiro e a resposta do agente a "quanto tenho no banco X".
  *
  * Quem soma é o banco (`fn_financeiro_saldo_das_contas`, pela regra de

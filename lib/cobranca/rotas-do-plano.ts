@@ -42,6 +42,8 @@ export const PAGINAS_LIVRES: Readonly<Record<string, string>> = {
   "/app": "início: só redireciona para a primeira tela que a pessoa vê",
   "/app/fora-do-plano": "a própria tela de 'isso não está no seu plano'",
   "/app/settings/atualizacao": "do dono do servidor (platform admin), não da empresa; tem gate próprio",
+  "/app/settings/recados":
+    "recados do upstream: do dono do servidor, não da empresa; tem gate próprio (podeVerRecados) e no nosso deploy o canal fica desligado (RECADOS_GERAL)",
   "/app/settings/canal-oficial": "rota antiga: só redireciona para Conexões, que o plano decide",
   "/app/settings/templates": "rota antiga: só redireciona para Conexões, que o plano decide",
   "/app/ai/vix": "a página do Vix: quem decide se o assistente vale para a empresa é a trava dele (estadoDoVix), como no 'Perguntar ao Vix' do menu",
@@ -244,7 +246,7 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
     leituras: {
       "/api/v1/financeiro/catalogo/formas": ["/app/comandas", "/app/faturamento", "/app/honorarios"],
       "/api/v1/financeiro/catalogo/contas": ["/app/comandas", "/app/faturamento", "/app/honorarios"],
-      // A receber e A pagar (telas do Faturamento) mostram a categoria e escolhem o fornecedor (9903).
+      // A receber e A pagar (telas do Faturamento) mostram a categoria e escolhem o fornecedor (9904).
       "/api/v1/financeiro/catalogo/planos_de_conta": ["/app/faturamento"],
       "/api/v1/financeiro/catalogo/fornecedores": ["/app/faturamento"],
     },
@@ -252,7 +254,7 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
   "/api/v1/financeiro/comandas": "/app/comandas",
   "/api/v1/financeiro/fidelidade": "/app/comandas",
   "/api/v1/financeiro/lancamentos": "/app/faturamento",
-  "/api/v1/financeiro/saldos": "/app/faturamento", // saldo por conta da Visão geral (migration 9903)
+  "/api/v1/financeiro/saldos": "/app/faturamento", // saldo por conta da Visão geral (migration 9904)
   "/api/v1/health": LIVRE,
   "/api/v1/honorarios": "/app/honorarios",
   // Hotelaria (1.145): LIVRE porque `entrada/[token]` recebe a reserva do sistema do hotel (vem de

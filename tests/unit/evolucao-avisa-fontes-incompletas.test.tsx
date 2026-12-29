@@ -150,6 +150,22 @@ describe("Painel de Evolução — aviso de fontes incompletas (#5016)", () => {
     expect(cortadas).toContain("Temas más buscados");
     expect(screen.getByTestId("evolution-fontes-falharam").textContent).toContain("Costo de la IA en el período");
   });
+
+  it("em inglês, os números do resultado saem no formato inglês", () => {
+    const dados = payload([]);
+    dados.outcome.stage_transitions = 1234;
+    dados.outcome.handoff_rate = 0.059;
+    resposta.atual = dados;
+    render(
+      <IdiomaProvider locale="en">
+        <EvolutionClient defaultRange={RANGE} />
+      </IdiomaProvider>,
+    );
+
+    const resultado = screen.getByTestId("bloco-resultado").textContent ?? "";
+    expect(resultado).toContain("1,234");
+    expect(resultado).toContain("5.9");
+  });
 });
 
 describe("Painel de Evolução — ordem do painel aprovado", () => {

@@ -48,7 +48,7 @@ const FINANCEIRO =
 const FINANCEIRO_MOEDA =
   "financeiro em várias moedas (migration 9854, 25/12/2026): moeda, parcela n de m, referência de origem e data de pagamento; descrições curtas de propósito, medidas na mudança";
 const FINANCEIRO_FASE1 =
-  "Módulo Financeiro fase 1 (migration 9903, 30/12/2026): fornecedor (`supplier_id`) no lançar e no listar, filtros de direção e conta, e o saldo por conta nas leituras; medidas na mudança";
+  "Módulo Financeiro fase 1 (migration 9904, 30/12/2026): fornecedor (`supplier_id`) no lançar e no listar, filtros de direção e conta, e o saldo por conta nas leituras; medidas na mudança";
 const HOTELARIA = "módulo hotelaria, fora do catálogo de quem não instalou ou não ligou (medida na criação, 2026-12-11)";
 /** Editar os assistentes de IA pelo ChatGPT: só admin, nunca montadas no turno do agente. */
 const EDITAR_ASSISTENTES = "editar assistentes (só admin, por aplicativo conectado); nunca montada no turno do agente";
@@ -106,7 +106,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "crm_list_knowledge_sources": { tokens: 86, motivo: BASE },
   "crm_list_improvement_proposals": { tokens: 85, motivo: BASE },
   "crm_get_org_memory": { tokens: 114, motivo: BASE },
-  "crm_save_org_memory": { tokens: 285, motivo: BASE },
+  "crm_save_org_memory": { tokens: 296, motivo: "a descrição diz que `pendente_de_aprovacao` decide se a anotação já vale ou espera uma pessoa aprovar; medida em 2026-12-23" },
   // Editar os assistentes de IA (só admin, por um aplicativo conectado como o
   // ChatGPT). Pesam aqui porque a cerca mede `allTools` inteira; no turno do
   // agente nenhuma é montada (`apenasHumano`, `lib/ai/runtime/tools.ts`).
@@ -140,6 +140,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "crm_list_webhook_sources": { tokens: 82, motivo: BASE },
   "crm_list_webhook_source_events": { tokens: 229, motivo: BASE },
   "crm_get_channel_status": { tokens: 94, motivo: "#5427, @diogoamorim2: estado da conexão de cada número, sem entrada; só leitura" },
+  "crm_get_funnel_report": { tokens: 650, motivo: "ferramenta nova: o relatório do funil num período, para quem gerencia (`apenasHumano`, papel manager, fora do turno do agente). A descrição carrega a régua: o que mede, o que NÃO mede, o formato das datas e que a origem é dado de terceiro. +94 da revisão a frio, MEDIDO pelo próprio teste: a descrição passou a dizer que período já encerrado sai APROXIMADO (e onde a resposta diz o que distorce), os dois motivos de `taxa null`, e que a origem pode conter o que alguém digitou ali (2026-12-22). +15 da prova por chamada real, MEDIDO pelo próprio teste: um cliente de verdade apresentou a taxa de uma passagem como a conversão do funil, e a lista do que NÃO mede passou a abrir com a taxa do funil inteiro (2026-12-22). +0 da taxa do funil inteiro, MEDIDO pelo próprio teste: o relatório passou a dar essa taxa (`taxa_do_funil`), e a descrição foi reescrita no mesmo peso, com a definição no lugar do item que dizia não medi-la (2026-12-23)" },
   "crm_get_ignored_device_messages": { tokens: 228, motivo: "mensagens do aparelho a ignorar, por canal: leitura da lista; só administrador, fora do turno do agente (`apenasHumano`)" },
   "crm_set_ignored_device_messages": { tokens: 362, motivo: "mensagens do aparelho a ignorar, por canal: grava a lista (texto que a mensagem contém); só administrador, fora do turno do agente (`apenasHumano`)" },
   "crm_list_automation_rules": { tokens: 99, motivo: BASE },
@@ -422,11 +423,15 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // ArvisX tem 473 em `criar-contato.ts`; o upstream trouxe a sua, 311, em
 // `contacts.ts`) e o +6 do upstream em `crm_list_lead_attachments` (a do ArvisX,
 // 194, é a registrada).
-// + origin/main (26/12/2026): +585 do financeiro em várias moedas (migration 9854).
-// Módulo Financeiro fase 1 (migration 9903, 30/12/2026): +50 +46 +63 +44 das quatro
+// Merge Deskcomm bccfc29e8d (26/12/2026, depois da 1.177.0) — ESTIMADO, NÃO
+// MEDIDO, pede a mesma remedição: o upstream subiu o seu teto de 55808 para 56469
+// (+541 de `crm_get_funnel_report`; +94, +15 e +0 na mesma ferramenta; +11 da
+// descrição de `crm_save_org_memory`). Estimativa: 61926 = 61265 + 661.
+// + main (26/12/2026): +585 do financeiro em várias moedas (migration 9854).
+// Módulo Financeiro fase 1 (migration 9904, 30/12/2026): +50 +46 +63 +44 das quatro
 // ferramentas do financeiro que ganharam fornecedor, filtros e saldo por conta.
-// MEDIDO pelo próprio teste: 62053 = 61850 + 50 + 46 + 63 + 44.
-const TETO_TOTAL = 62053;
+// MEDIDO pelo próprio teste antes do merge da main: +203 sobre o teto dela.
+const TETO_TOTAL = 62714;
 
 const VARIANTE = "schedule_followup (com negócio)";
 

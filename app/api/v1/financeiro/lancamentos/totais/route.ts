@@ -1,5 +1,5 @@
 /**
- * OS TOTAIS DA SELEÇÃO de A receber / A pagar (migration 9903): em aberto
+ * OS TOTAIS DA SELEÇÃO de A receber / A pagar (migration 9904): em aberto
  * (vencidos inclusos), vencido e pago, POR MOEDA, com os mesmos filtros do GET
  * de lançamentos (`direction`, `de`, `ate`, `contact_id`, `crm_lead_id`,
  * `account_id`, `supplier_id`, `currency`) e mais `vence_em_dias` (de hoje a

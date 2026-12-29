@@ -28,7 +28,7 @@ export const ENTIDADES_DO_CATALOGO = {
   // O MOLDE do lançamento que se repete. Entra aqui pelo mesmo motivo das
   // outras: é o que o negócio define uma vez e o cron consome todo mês.
   recorrencias: "recurring_entries",
-  // PARA QUEM A EMPRESA PAGA (migration 9903, decisão do Lucas em 30/12/2026):
+  // PARA QUEM A EMPRESA PAGA (migration 9904, decisão do Lucas em 30/12/2026):
   // cadastro próprio do Financeiro, separado dos contatos do CRM. A pagar
   // escolhe o fornecedor daqui. Mesma forma das outras (nome + ativo +
   // organização), e a mesma porta: desativa-se, não se apaga.
@@ -157,7 +157,7 @@ const textoOpcional = (max: number) =>
   );
 
 /**
- * O fornecedor (migration 9903). Só o nome é obrigatório; documento (CPF, CNPJ
+ * O fornecedor (migration 9904). Só o nome é obrigatório; documento (CPF, CNPJ
  * ou NIF), e-mail, telefone, categoria padrão e observação são opcionais.
  *
  * A CATEGORIA PADRÃO é um plano de contas de SAÍDA desta organização — quem

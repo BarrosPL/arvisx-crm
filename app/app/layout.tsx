@@ -45,8 +45,10 @@ import { AtualizacaoAgendadaModal } from "@/components/app/AtualizacaoAgendadaMo
 import { SaldoDaIaBanner } from "@/components/app/SaldoDaIaBanner";
 import { FaixaDeVersaoNova } from "@/components/app/FaixaDeVersaoNova";
 import { FaixaDaCobranca } from "@/components/cobranca/FaixaDaCobranca";
+import { FaixaDeRecado } from "@/components/recados/FaixaDeRecado";
 import { FaixasDeCima } from "@/components/shell/FaixasDeCima";
 import { faixaDaCobranca, type FaixaDaCobranca as Faixa } from "@/lib/cobranca/faixa";
+import { recadosNoCabecalho } from "@/lib/recados/painel";
 import { logger } from "@/lib/logger";
 import type { AtalhoDoMenu } from "@/lib/branding/atalhos-do-menu";
 import { atalhosDoMenu } from "@/lib/branding/atalhos-do-menu-leitura";
@@ -478,6 +480,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // ou seja: o painel é IRMÃO do `AppShell`, não filho dele. Um provedor por
   // dentro do `VoiceCallProvider` deixaria o painel de fora — ele declararia o
   // que ocupa e ninguém descontaria, que é exatamente o defeito da #1305.
+  // Os recados de quem mantém o sistema: decidido AQUI, no servidor, para o
+  // cabeçalho não pular e para o navegador de quem não vê não pedir rota
+  // nenhuma. Com o canal dormente (sem chave), é `false` sem tocar no banco;
+  // com ele ativo, só o dono da instalação paga a leitura.
+  const comRecados = await recadosNoCabecalho(user);
+
   const shell = (
     <ProvedorDaOcupacaoDoRodape>
       <AtalhosDoMenuProvider atalhos={atalhos}>
@@ -485,6 +493,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <AppShell
           sidebarCollapsed={collapsed}
           podeAtender={Boolean(activeOrg && roleAtLeast(activeOrg.role, "agent"))}
+          recados={comRecados}
         >
           {guiaDoOnboarding}
           {children}
@@ -552,6 +561,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <SaldoDaIaBanner />
           <AtualizacaoAgendadaBanner />
           {faixa !== null && <FaixaDaCobranca faixa={faixa} fuso={orgFuso} />}
+          {/* Montada UMA vez, e só para quem vê recados. A de segurança e a de
+              estreia empilham; as outras esperam o topo livre. */}
+          {comRecados && <FaixaDeRecado />}
           {/* Sempre a ÚLTIMA: não disputa o topo com os avisos de cobrança e de conexão. */}
           <FaixaDeVersaoNova versaoCarregada={process.env.APP_VERSION ?? ""} />
         </FaixasDeCima>

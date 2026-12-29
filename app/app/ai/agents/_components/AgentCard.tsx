@@ -64,7 +64,12 @@ export function modeloEmVigor(agent: AgentRow): string {
 export function AgentCard({ agent, canWrite, numeros }: Props) {
   const t = useT();
   const localeDaData = useLocaleDeData();
-  const quando = formatDistanceToNowStrict(new Date(agent.updated_at), { addSuffix: true, locale: localeDaData });
+  // Data ilegível (cadastro de voz sem versão vem sem `updated_at`) não derruba o
+  // cartão: a linha fica só com a versão, ou com "—".
+  const atualizadoEm = new Date(agent.updated_at);
+  const quando = Number.isNaN(atualizadoEm.getTime())
+    ? null
+    : formatDistanceToNowStrict(atualizadoEm, { addSuffix: true, locale: localeDaData });
   const status = deriveAgentStatus(agent);
   const href = `/app/ai/agents/${agent.id}`;
 
@@ -152,7 +157,9 @@ export function AgentCard({ agent, canWrite, numeros }: Props) {
             <b className="font-semibold text-text tabular-nums">{numeros.conversas}</b> {t("conversas")}
           </span>
         ) : null}
-        <span>{numeros?.versao ? `v${numeros.versao} · ${quando}` : quando}</span>
+        <span>
+          {numeros?.versao ? (quando ? `v${numeros.versao} · ${quando}` : `v${numeros.versao}`) : (quando ?? "—")}
+        </span>
       </div>
       <div className="mt-auto flex">
         <Button asChild variant="outline" size="sm">

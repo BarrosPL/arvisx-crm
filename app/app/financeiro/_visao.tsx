@@ -190,7 +190,7 @@ export function VisaoGeral({ moedaDaOrg, podeLancar }: { moedaDaOrg: string; pod
       onAbertoChange={setLancando}
       contas={contas.data ?? []}
       moeda={moedaDaOrg}
-      onCriar={(corpo) => criar.mutate(corpo)}
+      onCriar={(corpo) => criar.mutateAsync(corpo)}
     />
   ) : null;
 

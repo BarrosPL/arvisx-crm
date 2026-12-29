@@ -151,6 +151,20 @@ export function enderecoDoPedidoDeEstrela(quem: {
   return null;
 }
 
+/**
+ * O que vem DEPOIS do repositório num link já recebido, ou `null` se o link não
+ * é do repositório do produto. Serve para VALIDAR o link de um recado
+ * (`lib/recados/destinos.ts`), nunca para montar um: o endereço não sai daqui.
+ * Quem mostra o link segue a mesma regra do pedido de estrela — com marca
+ * própria ele não aparece (`lib/recados/painel.ts`).
+ */
+export function caminhoNoRepositorioDoProduto(link: URL): string | null {
+  // ArvisX: sem repositório do upstream (mesma regra do pedido de estrela), nenhum
+  // link de recado é "do repositório do produto": aviso com link externo é recusado.
+  void link;
+  return null;
+}
+
 export function branding(): Branding {
   if (typeof window !== "undefined") {
     const runtime = window.__PUBLIC_ENV__;

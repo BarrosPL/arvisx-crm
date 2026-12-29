@@ -38,6 +38,7 @@ export {
   Robot,
   Sparkle,
   ShieldCheck,
+  ShieldWarning,
   Gear,
   House,
   // admin platform

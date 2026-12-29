@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { countAs, sql, writeCountAs } from "./gov-helpers";
 
 /**
- * FORNECEDORES, SALDO POR CONTA E TOTAIS DA SELEÇÃO — migration 9903.
+ * FORNECEDORES, SALDO POR CONTA E TOTAIS DA SELEÇÃO — migration 9904.
  *
  * O que é do BANCO, e por isso mora aqui e não no unitário da rota:
  *
@@ -39,7 +39,7 @@ function lancamento(id: string, org: string, conta: string, extra: Record<string
     account_id: conta,
     direction: "in",
     amount_cents: 1000,
-    description: "Título 9903",
+    description: "Título 9904",
     entry_date: "2026-12-01",
     ...extra,
   };
@@ -51,14 +51,14 @@ function lancamento(id: string, org: string, conta: string, extra: Record<string
 beforeAll(() => {
   sql(`
     insert into auth.users (id, email) values
-      ('${USER_A}', 'fin-9903-a@invariant.test'),
-      ('${AGENTE_A}', 'fin-9903-a2@invariant.test'),
-      ('${USER_B}', 'fin-9903-b@invariant.test')
+      ('${USER_A}', 'fin-9904-a@invariant.test'),
+      ('${AGENTE_A}', 'fin-9904-a2@invariant.test'),
+      ('${USER_B}', 'fin-9904-b@invariant.test')
       on conflict (id) do nothing;
 
     insert into public.organizations (id, slug, legal_name, display_name) values
-      ('${ORG_A}', 'fin-9903-a', 'Financeiro 9903 A', 'Fin A'),
-      ('${ORG_B}', 'fin-9903-b', 'Financeiro 9903 B', 'Fin B')
+      ('${ORG_A}', 'fin-9904-a', 'Financeiro 9904 A', 'Fin A'),
+      ('${ORG_B}', 'fin-9904-b', 'Financeiro 9904 B', 'Fin B')
       on conflict (id) do nothing;
 
     insert into public.user_organizations (user_id, organization_id, role, accepted_at) values
@@ -68,20 +68,20 @@ beforeAll(() => {
       on conflict do nothing;
 
     insert into public.financial_accounts (id, organization_id, name, currency, opening_balance_cents) values
-      ('${CONTA_A}', '${ORG_A}', 'Banco 9903 A', 'BRL', 50000),
-      ('${CONTA_EUR_A}', '${ORG_A}', 'Banco EUR 9903 A', 'EUR', 0),
-      ('${CONTA_B}', '${ORG_B}', 'Banco 9903 B', 'BRL', 70000)
+      ('${CONTA_A}', '${ORG_A}', 'Banco 9904 A', 'BRL', 50000),
+      ('${CONTA_EUR_A}', '${ORG_A}', 'Banco EUR 9904 A', 'EUR', 0),
+      ('${CONTA_B}', '${ORG_B}', 'Banco 9904 B', 'BRL', 70000)
       on conflict (id) do nothing;
 
     insert into public.account_plans (id, organization_id, name, direction) values
-      ('f9903000-5555-4000-8000-00000000000a', '${ORG_A}', 'Aluguel 9903', 'out'),
-      ('f9903000-5555-4000-8000-0000000000a2', '${ORG_A}', 'Venda 9903', 'in'),
-      ('f9903000-5555-4000-8000-00000000000b', '${ORG_B}', 'Aluguel 9903 B', 'out')
+      ('f9903000-5555-4000-8000-00000000000a', '${ORG_A}', 'Aluguel 9904', 'out'),
+      ('f9903000-5555-4000-8000-0000000000a2', '${ORG_A}', 'Venda 9904', 'in'),
+      ('f9903000-5555-4000-8000-00000000000b', '${ORG_B}', 'Aluguel 9904 B', 'out')
       on conflict (id) do nothing;
 
     insert into public.financial_suppliers (id, organization_id, name, default_account_plan_id) values
-      ('${FORN_A}', '${ORG_A}', 'Imobiliária 9903', 'f9903000-5555-4000-8000-00000000000a'),
-      ('${FORN_B}', '${ORG_B}', 'Imobiliária 9903 B', null)
+      ('${FORN_A}', '${ORG_A}', 'Imobiliária 9904', 'f9903000-5555-4000-8000-00000000000a'),
+      ('${FORN_B}', '${ORG_B}', 'Imobiliária 9904 B', null)
       on conflict (id) do nothing;
   `);
   sql(`
@@ -105,19 +105,19 @@ describe("o cadastro de fornecedores", () => {
 
   it("só manager+ cadastra; agent é recusado pela RLS", () => {
     expect(
-      writeCountAs(AGENTE_A, `insert into public.financial_suppliers (organization_id, name) values ('${ORG_A}', 'Do agente 9903')`),
+      writeCountAs(AGENTE_A, `insert into public.financial_suppliers (organization_id, name) values ('${ORG_A}', 'Do agente 9904')`),
     ).toBe(0);
     expect(
-      writeCountAs(USER_A, `insert into public.financial_suppliers (organization_id, name) values ('${ORG_A}', 'Contador 9903')`),
+      writeCountAs(USER_A, `insert into public.financial_suppliers (organization_id, name) values ('${ORG_A}', 'Contador 9904')`),
     ).toBe(1);
     expect(
-      writeCountAs(USER_A, `insert into public.financial_suppliers (organization_id, name) values ('${ORG_B}', 'Intruso 9903')`),
+      writeCountAs(USER_A, `insert into public.financial_suppliers (organization_id, name) values ('${ORG_B}', 'Intruso 9904')`),
     ).toBe(0);
   });
 
   it("o nome é único entre os ativos da empresa (sem diferença de maiúscula)", () => {
     expect(() =>
-      sql(`insert into public.financial_suppliers (organization_id, name) values ('${ORG_A}', 'IMOBILIÁRIA 9903');`),
+      sql(`insert into public.financial_suppliers (organization_id, name) values ('${ORG_A}', 'IMOBILIÁRIA 9904');`),
     ).toThrow(/financial_suppliers_org_nome_key/);
   });
 
@@ -156,7 +156,7 @@ describe("as leituras somadas", () => {
         from public.fn_financeiro_saldo_das_contas('${ORG_A}') order by name;
     `);
     // Banco A: 500,00 + 300,00 pagos; a saída de 200,00 está pendente e não entra.
-    expect(linhas.split("\n")).toEqual(["Banco 9903 A:BRL:80000", "Banco EUR 9903 A:EUR:0"]);
+    expect(linhas.split("\n")).toEqual(["Banco 9904 A:BRL:80000", "Banco EUR 9904 A:EUR:0"]);
   });
 
   it("com a sessão, a A não lê o saldo da B mesmo pedindo pela B", () => {

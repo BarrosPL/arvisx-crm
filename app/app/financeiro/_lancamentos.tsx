@@ -13,7 +13,7 @@
  * pessoa a tentar o que nunca vai funcionar.
  */
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -95,7 +95,7 @@ export function NovoLancamento({
    * gravadas seguem a `currency` da própria linha (#1531).
    */
   moeda: string;
-  onCriar: (corpo: Record<string, unknown>) => void;
+  onCriar: (corpo: Record<string, unknown>) => Promise<unknown>;
   /** O filtro da URL do Faturamento: o cliente ou o negócio que já vem escolhido. */
   vinculo?: VinculoFinanceiro | null;
   /**
@@ -122,6 +122,8 @@ export function NovoLancamento({
   // Nas telas de títulos o "Já pago" começa desmarcado (protótipo): o título
   // nasce em aberto. No "Lançar" genérico continua como era.
   const [jaPago, setJaPago] = useState(direcaoFixa === undefined);
+  const [criando, setCriando] = useState(false);
+  const envioEmCurso = useRef(false);
   // `undefined` = ainda não mexido: vale o que o filtro da URL trouxe.
   const [contatoEscolhido, setContato] = useState<ContatoEscolhido | null | undefined>(undefined);
   const [negocioEscolhido, setNegocio] = useState<string | undefined>(undefined);
@@ -141,7 +143,7 @@ export function NovoLancamento({
   const moedaDoValor = contaEscolhida?.currency ?? moeda;
   const variasMoedas = new Set(contas.map((c) => c.currency ?? moeda)).size > 1;
   const cents = parseReaisToCents(valor, moedaDoValor);
-  const pode = descricao.trim().length > 0 && cents !== null && contaId !== "";
+  const pode = !criando && descricao.trim().length > 0 && cents !== null && contaId !== "";
   const campo = "h-10 w-full rounded-sm border border-border-control bg-surface px-3 text-sm text-text";
   const rotulo = "flex flex-col gap-1.5 text-sm font-semibold text-text";
   const fornecedor = direcao === "out" ? fornecedores.find((f) => f.id === fornecedorId) : undefined;
@@ -165,30 +167,41 @@ export function NovoLancamento({
         <form
           id="novo-lancamento"
           className="grid gap-4 sm:grid-cols-2"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            if (!pode) return;
-            onCriar({
-              account_id: contaId,
-              direction: direcao,
-              amount_cents: cents,
-              description: descricao.trim(),
-              entry_date: data,
-              status: jaPago ? "paid" : "pending",
-              currency: moedaDoValor,
-              ...(contato ? { contact_id: contato.id } : {}),
-              ...(negocioId ? { crm_lead_id: negocioId } : {}),
-              ...(fornecedor ? { supplier_id: fornecedor.id } : {}),
-              ...(fornecedor?.default_account_plan_id
-                ? { account_plan_id: fornecedor.default_account_plan_id }
-                : {}),
-            });
-            setFornecedorId("");
-            setDescricao("");
-            setValor("");
-            setContato(undefined);
-            setNegocio(undefined);
-            onAbertoChange(false);
+            if (!pode || envioEmCurso.current) return;
+            // O lançamento digitado fica à vista até o servidor confirmar; a
+            // trava no ref segura o segundo envio antes mesmo do render (upstream).
+            envioEmCurso.current = true;
+            setCriando(true);
+            try {
+              await onCriar({
+                account_id: contaId,
+                direction: direcao,
+                amount_cents: cents,
+                description: descricao.trim(),
+                entry_date: data,
+                status: jaPago ? "paid" : "pending",
+                currency: moedaDoValor,
+                ...(contato ? { contact_id: contato.id } : {}),
+                ...(negocioId ? { crm_lead_id: negocioId } : {}),
+                ...(fornecedor ? { supplier_id: fornecedor.id } : {}),
+                ...(fornecedor?.default_account_plan_id
+                  ? { account_plan_id: fornecedor.default_account_plan_id }
+                  : {}),
+              });
+              setFornecedorId("");
+              setDescricao("");
+              setValor("");
+              setContato(undefined);
+              setNegocio(undefined);
+              onAbertoChange(false);
+            } catch {
+              // A mutação já mostra o erro; o rascunho fica para tentar de novo.
+            } finally {
+              envioEmCurso.current = false;
+              setCriando(false);
+            }
           }}
         >
           {direcaoFixa ? null : (
@@ -201,6 +214,7 @@ export function NovoLancamento({
                   type="button"
                   role="radio"
                   aria-checked={direcao === d}
+                  disabled={criando}
                   onClick={() => setDirecao(d)}
                   className="h-9 rounded-[4px] px-4 text-sm font-semibold text-text-muted aria-checked:bg-surface aria-checked:text-text aria-checked:shadow-xs"
                 >
@@ -216,6 +230,7 @@ export function NovoLancamento({
             <input
               value={descricao}
               data-testid="lancamento-descricao"
+              disabled={criando}
               onChange={(e) => setDescricao(e.target.value)}
               className={campo}
             />
@@ -228,6 +243,7 @@ export function NovoLancamento({
               inputMode="decimal"
               placeholder="0,00"
               data-testid="lancamento-valor"
+              disabled={criando}
               onChange={(e) => setValor(e.target.value)}
               className={campo}
             />
@@ -239,6 +255,7 @@ export function NovoLancamento({
               type="date"
               value={data}
               data-testid="lancamento-data"
+              disabled={criando}
               onChange={(e) => setData(e.target.value)}
               className={campo}
             />
@@ -297,6 +314,7 @@ export function NovoLancamento({
             <select
               value={contaId}
               data-testid="lancamento-conta"
+              disabled={criando}
               onChange={(e) => setContaId(e.target.value)}
               className={campo}
             >
@@ -314,6 +332,7 @@ export function NovoLancamento({
               type="checkbox"
               checked={jaPago}
               data-testid="lancamento-ja-pago"
+              disabled={criando}
               onChange={(e) => setJaPago(e.target.checked)}
               className="size-4 rounded-sm border-border accent-accent"
             />
@@ -325,7 +344,7 @@ export function NovoLancamento({
             {t("Cancelar")}
           </Button>
           <Button type="submit" form="novo-lancamento" disabled={!pode} data-testid="incluir-lancamento">
-            {t("Lançar")}
+            {criando ? t("Salvando…") : t("Lançar")}
           </Button>
         </DialogFooter>
       </DialogContent>
