@@ -173,6 +173,7 @@ describe("as outras tabelas que a sessão grava", () => {
       "crm_lead_attachments", // policy: o negócio é da organização da linha
       "crm_leads", // fn_lead_so_liga_a_propria_empresa (0403)
       "crm_proposals", // fn_verificar_org_da_proposta (0465)
+      "financial_entries", // ArvisX: fn_lancamento_vinculo_da_organizacao (9850), recusa com 23503
       "messages", // policy: contato e canal da própria conversa
     ]);
   });
