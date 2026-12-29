@@ -203,6 +203,7 @@ export const crmListTasks: McpToolDefinition<typeof listaInputShape> = {
   category: "read",
   requiresRole: "agent",
   requiresScope: "mcp:read",
+  camposDeFiltro: ["assigned_to", "contact_id", "lead_id", "demanda_id"],
   handler: async (input, ctx) => {
     const cursor = input.cursor ? decodificarCursor(input.cursor) : null;
     if (input.cursor && !cursor) {

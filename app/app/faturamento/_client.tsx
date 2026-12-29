@@ -533,7 +533,7 @@ export function Faturamento({
           // Com o Faturamento filtrado por um cliente/negócio, o lançamento
           // nasce DELE — senão some da lista que a tela está mostrando.
           vinculo={vinculo}
-          onCriar={(corpo) => criar.mutate(corpo)}
+          onCriar={(corpo) => criar.mutateAsync(corpo)}
         />
       ) : null}
     </div>

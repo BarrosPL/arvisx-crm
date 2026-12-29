@@ -21,6 +21,7 @@ import { fail, ok } from "@/lib/api/wrappers";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { emitLeadActivity } from "@/lib/leads/activity-emitter";
 import { lerPropostaDoNegocio } from "@/lib/leads/proposta-de-proxima-acao";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { IDIOMA_PADRAO } from "@/lib/i18n/idiomas";
 
@@ -130,7 +131,8 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   // Decidida é decidida: a proposta sai de cena nos dois casos, senão o card
   // continuaria pedindo a mesma decisão que a pessoa acabou de tomar. O que
   // ficou registrado foi a DECISÃO, na timeline.
-  const { error: limpaErr } = await supabase
+  // `lead_state` é escrita só pelo servidor; o negócio e o contato vieram da RLS do caller.
+  const { error: limpaErr } = await createAdminClient()
     .from("lead_state")
     .update({ next_action: null })
     .eq("organization_id", row.organization_id)

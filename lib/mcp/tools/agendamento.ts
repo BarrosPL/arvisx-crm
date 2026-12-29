@@ -46,10 +46,11 @@ import {
   podeRegistrarComparecimento,
   RECUSA_DO_COMPARECIMENTO,
 } from "@/lib/agenda/comparecimento";
-import { ApiError } from "@/lib/api/types";
+import { ApiError, FalhaExplicada } from "@/lib/api/types";
 import { SITUACOES_DO_AGENDAMENTO } from "@/lib/agenda/tipos";
 import { contatoDoNegocio } from "@/lib/operacao/modelos-de-mensagem";
 import type { McpContext, McpToolDefinition } from "@/lib/mcp/types";
+import { falhaInterna } from "@/lib/mcp/falha-interna";
 import { nomesDosAtendentesCom } from "@/lib/users/nome-do-atendente";
 
 /** Teto do horizonte pedido — espelha o da rota, e o excesso é erro de chamada. */
@@ -721,6 +722,7 @@ export const crmListAppointments: McpToolDefinition<typeof listarShape> = {
   category: "read",
   requiresRole: "agent",
   requiresScope: "mcp:read",
+  camposDeFiltro: ["contact_id", "lead_id", "owner_user_id"],
   handler: async (input, ctx) => {
     // ── A AGENDA, DURANTE UM TURNO, É A DO CONTATO DESTA CONVERSA ───────────
     //
@@ -864,8 +866,18 @@ const ENSINO_POR_CODIGO: Record<string, string> = {
     "o mesmo pedido, com essa chave, ainda está em curso. Nada foi feito de novo; tente outra vez em instantes, com a mesma chave.",
 };
 
-/** Captura o `ApiError` do handler e devolve recusa de NEGÓCIO, nunca exceção. */
+/**
+ * Captura o `ApiError` do handler e devolve recusa de NEGÓCIO, nunca exceção.
+ *
+ * De status 500 ou maior, a mensagem do erro vai ao log por `falhaInterna`, com
+ * o nome da ferramenta em `onde`, e a resposta soma ao ensino do código o
+ * `request_id`. O ensino vem primeiro porque o agente de voz
+ * (`workers/voice-agent/agenda-da-voz.ts`) repassa só as duas primeiras frases
+ * da mensagem. `FalhaExplicada` sai com a própria mensagem.
+ */
 async function semDerrubarOTurno<T>(
+  ctx: McpContext,
+  ferramenta: string,
   chave: string,
   fn: () => Promise<T>,
 ): Promise<T | { [k: string]: unknown; motivo: string; mensagem: string }> {
@@ -878,6 +890,20 @@ async function semDerrubarOTurno<T>(
     // mas o retorno leva a marca que o traço do turno lê para registrar
     // `falhou` em vez de `recusado` (`MARCA_DE_FALHA_TECNICA`).
     const tecnica = e.status >= 500 || e.code === "internal_error" || e.code === "erro_interno";
+    let mensagem =
+      (e.code === "agenda_amigo_context_required"
+        ? AMIGO_CONTEXT_REQUIRED
+        : e.code === "agenda_amigo_unconfirmed"
+          ? "A operação no Amigo precisa de conferência humana. Não confirme a marcação ao paciente nem repita: avise que a equipe confere."
+          : ENSINO_POR_CODIGO[e.code]) ??
+      "não consegui completar agora. Avise que alguém da equipe confirma o horário.";
+    if (e instanceof FalhaExplicada) mensagem = e.message;
+    else if (e.status >= 500) {
+      falhaInterna(ctx, ferramenta, e);
+      mensagem +=
+        ` Daqui não dá para saber se algo foi gravado. Para investigar, informe o request_id ${ctx.requestId} ` +
+        `a quem administra a instalação (o detalhe fica no log do servidor).`;
+    }
     return {
       [chave]: false,
       ...(tecnica ? { falha_tecnica: true } : {}),
@@ -889,13 +915,7 @@ async function semDerrubarOTurno<T>(
             provider: "amigo",
           }
         : {}),
-      mensagem:
-        (e.code === "agenda_amigo_context_required"
-          ? AMIGO_CONTEXT_REQUIRED
-          : e.code === "agenda_amigo_unconfirmed"
-            ? "A operação no Amigo precisa de conferência humana. Não confirme a marcação ao paciente nem repita: avise que a equipe confere."
-            : ENSINO_POR_CODIGO[e.code]) ??
-        "não consegui completar agora. Avise que alguém da equipe confirma o horário.",
+      mensagem,
     };
   }
 }
@@ -925,14 +945,14 @@ async function convidadoEhDaEquipe(ctx: McpContext, email: string): Promise<bool
     .select("user_id")
     .eq("organization_id", ctx.organizationId)
     .is("revoked_at", null);
-  if (error) throw new ApiError(500, "internal_error", undefined, ctx.requestId, error.message);
+  if (error) throw new FalhaExplicada(500, "internal_error", undefined, ctx.requestId, falhaInterna(ctx, "crm_book_appointment.convidado", error));
   const alvo = email.trim().toLowerCase();
   // ponytail: uma leitura de auth por membro; equipe de self-host é pequena. Se
   // crescer, troque por uma função que cruze `auth.users` no banco.
   const emails = await Promise.all(
     ((data ?? []) as Array<{ user_id: string }>).map(async (m) => {
       const r = await ctx.supabase.auth.admin.getUserById(m.user_id);
-      if (r.error) throw new ApiError(500, "internal_error", undefined, ctx.requestId, r.error.message);
+      if (r.error) throw new FalhaExplicada(500, "internal_error", undefined, ctx.requestId, falhaInterna(ctx, "crm_book_appointment.convidado", r.error));
       return r.data.user?.email?.trim().toLowerCase();
     }),
   );
@@ -1013,7 +1033,7 @@ export const crmBookAppointment: McpToolDefinition<typeof marcarShape> = {
   requiresRole: "ai_operator",
   requiresScope: "mcp:write",
   handler: async (input, ctx) =>
-    semDerrubarOTurno("marcado", async () => {
+    semDerrubarOTurno(ctx, "crm_book_appointment", "marcado", async () => {
       const tipo = await idDoTipoPorSlug(ctx.supabase, ctx.organizationId, input.event_type_slug);
       if (!tipo) {
         // A MESMA recusa da consulta, com a mesma lista: o conserto é o mesmo
@@ -1222,7 +1242,7 @@ async function marcarHorario(
   };
   if ("eventTypeId" in args.tipo) {
     const tipoId = args.tipo.eventTypeId;
-    return semDerrubarOTurno("marcado", () => marcarNoTipo(ctx, { id: tipoId, servicoLigado: args.servicoLigado === true }, corpo));
+    return semDerrubarOTurno(ctx, "crm_book_appointment", "marcado", () => marcarNoTipo(ctx, { id: tipoId, servicoLigado: args.servicoLigado === true }, corpo));
   }
   return crmBookAppointment.handler({ event_type_slug: args.tipo.eventTypeSlug, ...corpo }, ctx);
 }
@@ -1493,7 +1513,7 @@ export const crmRescheduleAppointment: McpToolDefinition<typeof remarcarShape> =
   requiresRole: "ai_operator",
   requiresScope: "mcp:write",
   handler: async (input, ctx) =>
-    semDerrubarOTurno("remarcado", async () => {
+    semDerrubarOTurno(ctx, "crm_reschedule_appointment", "remarcado", async () => {
       // A chave do argumento ou a do cabeçalho `Idempotency-Key` do MCP: sem ela,
       // a operação no Amigo caía no `requestId`, novo a cada requisição, e a
       // repetição remarcava de novo (DES-1952).
@@ -1543,7 +1563,7 @@ export const crmCancelAppointment: McpToolDefinition<typeof cancelarShape> = {
   requiresRole: "ai_operator",
   requiresScope: "mcp:write",
   handler: async (input, ctx) =>
-    semDerrubarOTurno("cancelado", async () => {
+    semDerrubarOTurno(ctx, "crm_cancel_appointment", "cancelado", async () => {
       const r = await cancelarAgendamentoHandler(
         ctx.supabase,
         { organization_id: ctx.organizationId, actor: ctx.actor, requestId: ctx.requestId, amigoAgentExecution: Boolean(ctx.contatoDoTurno), amigoAgentToolIds: ctx.amigoAgentToolIds },
@@ -1574,7 +1594,7 @@ export const crmConfirmAppointment: McpToolDefinition<typeof confirmarShape> = {
   requiresRole: "ai_operator",
   requiresScope: "mcp:write",
   handler: async (input, ctx) =>
-    semDerrubarOTurno("confirmado", async () => {
+    semDerrubarOTurno(ctx, "crm_confirm_appointment", "confirmado", async () => {
       const r = await alterarAgendamentoHandler(
         ctx.supabase,
         { organization_id: ctx.organizationId, actor: ctx.actor, requestId: ctx.requestId, amigoAgentExecution: Boolean(ctx.contatoDoTurno), amigoAgentToolIds: ctx.amigoAgentToolIds },
@@ -1607,7 +1627,7 @@ export const crmSetAppointmentOutcome: McpToolDefinition<typeof desfechoShape> =
   requiresRole: "ai_operator",
   requiresScope: "mcp:write",
   handler: async (input, ctx) =>
-    semDerrubarOTurno("registrado", async () => {
+    semDerrubarOTurno(ctx, "crm_set_appointment_outcome", "registrado", async () => {
       /**
        * #4515 — O DESFECHO POR TOKEN.
        *

@@ -124,11 +124,45 @@ export async function POST(req: NextRequest): Promise<Response> {
   // A escrita (conferência do destino da junção, a função do banco numa
   // transação, auditoria) mora em `lib/tags/operar-vocabulario.ts`: o Vix
   // (`etiqueta_criar`, `etiqueta_renomear`) grava pelo MESMO caminho.
+  const db = await createClient();
+  const { acao, tag } = parsed.data;
+  // #5012 — `criar` dá nome e cor a uma etiqueta antes do primeiro uso. A
+  // conferência do nome repetido vem ANTES de qualquer escrita: num nome que já
+  // existe `definir_cor` (a operação que acrescenta ao vocabulário curado) só
+  // trocaria a cor dele, e o operador talvez nem soubesse que a etiqueta
+  // existia. A busca é a MESMA paginada da tela e da junção (#2855).
+  // ponytail: lê só os 200 primeiros nomes que CONTÊM o nome; acima disso um
+  // nome existente pode escapar e `definir_cor` só repinta a cor dele — sem
+  // perda de dado.
+  if (acao === "criar") {
+    const { data: achadas, error: erroDaBusca } = await db.rpc("fn_vocabulario_de_tags_pagina", {
+      p_org: auth.org.orgId,
+      p_busca: tag.trim(),
+      p_offset: 0,
+      p_limit: 200,
+    });
+    const pagina = tagsPageResultSchema.safeParse(achadas);
+    if (erroDaBusca || !pagina.success)
+      return fail("internal_error", "Não foi possível concluir a operação.", 500, { requestId });
+    const chave = tag.trim().toLowerCase();
+    if (pagina.data.items.some((linha) => linha.tag.trim().toLowerCase() === chave))
+      return fail(
+        "tag_ja_existe",
+        "Essa etiqueta já existe. Para mudar a cor dela, use o botão Cor na lista.",
+        422,
+        { requestId },
+      );
+  }
+
+  // #5012 — `criar` não tem migration própria: `definir_cor` é a operação que JÁ
+  // acrescenta ao vocabulário curado (`organizations.settings.tags`) o nome
+  // ausente, com a cor pedida. O nome repetido já foi recusado acima; a
+  // resposta fala a ação que a tela pediu.
   const r = await operarVocabularioDeTags(
-    await createClient(),
+    db,
     { organizationId: auth.org.orgId, userId: auth.user.id, requestId },
-    parsed.data,
+    acao === "criar" ? { ...parsed.data, acao: "definir_cor" } : parsed.data,
   );
   if (!r.ok) return fail(r.code, r.message, r.status, { requestId });
-  return ok(r.data, { requestId });
+  return ok({ ...r.data, ...(acao === "criar" ? { acao: "criar" } : {}) }, { requestId });
 }

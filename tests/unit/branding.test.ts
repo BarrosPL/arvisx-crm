@@ -336,6 +336,12 @@ const MARCA_CONGELADA: Record<string, EntradaDeMarca> = {
       "fixture que reproduz o CHANGELOG real, incluindo as URLs do repositório no GitHub. A marca aqui é o nome do repositório upstream, que o clone não renomeia",
     marcas: ["deskcommcrm", "deskcommcrm", "deskcommcrm"],
   },
+  "lib/recados/destinos.test.ts": {
+    categoria: "DEV",
+    motivo:
+      "fixture com a URL do repositório upstream (melgarafael/DeskcommCRM) para provar que, na ArvisX (sem repositório do produto), o link de aviso para o upstream é RECUSADO pelo canal de recados. Trocar a string desarmaria a prova; não embarca na imagem",
+    marcas: ["deskcommcrm", "deskcommcrm"],
+  },
 
   // ArvisX: `lib/branding.ts` saiu desta lista. O endereço do repositório de origem
   // (ENDERECO_DO_PROJETO, do pedido de estrela) foi removido: o pedido fica
@@ -962,6 +968,12 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     categoria: "FORNECEDOR",
     motivo:
       "servidor de blocos do OpenStreetMap que o NAVEGADOR baixa para desenhar o mapa da busca da Prospecção (`app/app/prospecting/_mapa-da-busca.tsx`). Só quando a pessoa liga a busca por raio; o servidor não chama.",
+  },
+  // ── canal de recados: o arquivo assinado e o destino dos avisos ──
+  "raw.githubusercontent.com": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "onde mora o arquivo de recados (`lib/recados/busca.ts`, repositório de nome neutro `melgarafael/recados`). É o destino do ÚNICO pedido do canal: sob demanda, no máximo a cada 6 h, só com o canal ligado e depois da estreia, sem cookie nem versão. O conteúdo só vale com assinatura Ed25519 de uma chave embutida; `RECADOS_ORIGEM` troca a origem (e2e, fork).",
   },
   // ── identificador de fio: NÃO é destino de chamada nem texto de tela ──────
   "s.whatsapp.net": {

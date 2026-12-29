@@ -50,7 +50,7 @@ export default async function FollowupFlowsPage() {
       {/* Protótipo `#/ia/followups`: os botões da lista moram à direita do título
           (a lista os põe em `#acoes-dos-follow-ups`). */}
       <CabecalhoDaPagina
-        titulo="Follow-ups"
+        titulo={t("Follow-ups")}
         sub={t("Fluxos automáticos de reengajamento — silêncio, etapa, webhook ou resposta do contato, sem intervenção em cada mensagem.")}
         acoes={
           <>

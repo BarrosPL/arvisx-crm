@@ -24,6 +24,7 @@ import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { roleAtLeast } from "@/lib/auth/types";
 import { requireSupportWrite } from "@/lib/impersonate/support";
+import { semLinhasPessoais } from "@/lib/inbox/contato-e-pessoal";
 import { extractBearer } from "@/lib/mcp/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { podeApagarVenda } from "@/lib/vendas/registradas";
@@ -36,6 +37,8 @@ interface Origem {
   usuarioId: string | null;
   apiTokenId: string | null;
   ehGestor: boolean;
+  /** Token não é pessoa: venda de contato pessoal não existe para ele (lib/inbox/pessoal.ts). */
+  viaToken: boolean;
 }
 
 export async function DELETE(req: NextRequest, ctx: { params: Promise<{ id: string }> }): Promise<Response> {
@@ -53,6 +56,7 @@ export async function DELETE(req: NextRequest, ctx: { params: Promise<{ id: stri
       usuarioId: authz.actor.type === "user" ? authz.actor.id : null,
       apiTokenId: authz.apiTokenId ?? null,
       ehGestor: true,
+      viaToken: true,
     });
   }
 
@@ -63,6 +67,7 @@ export async function DELETE(req: NextRequest, ctx: { params: Promise<{ id: stri
     usuarioId: authz.user.id,
     apiTokenId: null,
     ehGestor: roleAtLeast(authz.org.role, "manager"),
+    viaToken: false,
   });
 }
 
@@ -84,6 +89,13 @@ async function apagar(
     .maybeSingle();
   if (error) return fail("internal_error", "Não foi possível carregar a venda.", 500, { requestId });
   if (!venda) return fail("not_found", "Venda não encontrada.", 404, { requestId });
+  if (
+    origem.viaToken &&
+    (await semLinhasPessoais(orgId, [venda], { contact_id: "contacts", lead_id: "crm_leads" }))
+      .length === 0
+  ) {
+    return fail("not_found", "Venda não encontrada.", 404, { requestId });
+  }
 
   if (!podeApagarVenda(venda as { created_by: string | null }, origem.usuarioId ?? "", origem.ehGestor)) {
     return fail("forbidden", "Só quem registrou a venda ou um gestor pode apagá-la.", 403, { requestId });
