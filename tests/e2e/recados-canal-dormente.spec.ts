@@ -101,7 +101,7 @@ test("o dono não vê faixa, ícone nem cartão, e o navegador não pede nada à
   // ArvisX: o hub é o do protótipo (Órbita), e o grupo da conta chama-se "Você"
   // (com o total de telas no título, ex.: "Você 4"), não "Sua conta".
   await page.goto("/app/settings");
-  await expect(page.getByRole("main").getByRole("heading", { name: /^Você/ })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("heading", { name: /^Você(\s|$)/ })).toBeVisible();
   await expect(page.locator(`a[href="${TELA}"]`), "o hub de Configurações oferece o cartão Recados").toHaveCount(0);
   await page.waitForLoadState("networkidle");
 

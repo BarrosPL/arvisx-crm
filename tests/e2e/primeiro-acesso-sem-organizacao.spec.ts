@@ -354,8 +354,12 @@ test.describe("administrador da instalação sem organização", () => {
     // O banco é o da suíte inteira: a busca acha a organização, não a primeira linha.
     // ArvisX: o campo é `type="search"` (papel searchbox, não textbox); o rótulo é o mesmo.
     await page.getByRole("searchbox", { name: "Buscar tenants" }).fill(slugDaOrg);
-    const editar = page.getByRole("link", { name: `Editar os dados de ${nomeDaOrg}`, exact: true });
-    await expect(editar).toBeVisible({ timeout: 20_000 });
+    // ArvisX: na lista do protótipo o lápis abre o diálogo "Editar dados" (botão),
+    // e "Acompanhar organização" mora na ficha do tenant, aberta pelo "Ver" da linha.
+    await expect(page.getByRole("button", { name: `Editar os dados de ${nomeDaOrg}`, exact: true })).toBeVisible({
+      timeout: 20_000,
+    });
+    const editar = page.getByRole("row").filter({ hasText: slugDaOrg }).getByRole("link", { name: "Ver", exact: true });
     await expect(page.getByRole("link", { name: "Novo tenant" })).toBeVisible();
     await page.screenshot({ path: path.join(PASTA, "tenants-1280-pt.png") });
 
