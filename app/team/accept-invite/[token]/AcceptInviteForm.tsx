@@ -9,6 +9,7 @@ export function AcceptInviteForm({
   rateLimitedLabel,
   pendingLabel,
   planLimitLabel,
+  suspendedLabel,
 }: {
   token: string;
   label: string;
@@ -16,6 +17,7 @@ export function AcceptInviteForm({
   rateLimitedLabel: string;
   pendingLabel: string;
   planLimitLabel: string;
+  suspendedLabel: string;
 }) {
   const [result, submit, pending] = useActionState<AcceptInviteResult | null, FormData>(
     async () => acceptInviteAction(token),
@@ -32,7 +34,9 @@ export function AcceptInviteForm({
             ? planLimitLabel
             : result.error === "rate_limited"
               ? rateLimitedLabel
-              : failureLabel}
+              : result.error === "empresa_suspensa"
+                ? suspendedLabel
+                : failureLabel}
         </p>
       )}
       <button

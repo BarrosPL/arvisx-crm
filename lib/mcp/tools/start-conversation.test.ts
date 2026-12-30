@@ -21,7 +21,10 @@ vi.mock("@/lib/messaging/open-shared-contact-conversation", () => ({
 vi.mock("@/app/api/v1/messages/_handler", () => ({
   sendMessageHandler: vi.fn(),
 }));
-vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn(() => ({})) }));
+vi.mock("@/lib/supabase/admin", async () => {
+  const { bancoDoServidor } = await import("@/tests/helpers/banco-falso-do-status");
+  return { createAdminClient: () => bancoDoServidor() };
+});
 vi.mock("@/lib/messaging/ritmo-do-envio-por-token", () => ({
   depsDoRitmo: vi.fn(async () => ({})),
   segurarEnvioPorToken: vi.fn(async () => null),
@@ -119,6 +122,17 @@ describe("crm_start_conversation_and_send — freio anti-ban do número", () => 
       mockedOpen.mock.invocationCallOrder[0]!,
     );
     expect(mockedRegistrar).toHaveBeenCalledWith(expect.anything(), ORG_ID, segurado, "sent");
+  });
+
+  it("explica por que o canal não alcança o telefone e impede o envio (#7064)", async () => {
+    mockedOpen.mockRejectedValueOnce(new Error("sem_canal_de_telefone"));
+    await expect(
+      crmStartConversationAndSend.handler(
+        { channel_session_id: SESSION_ID, contact_id: CONTACT_ID, body: "Oi!", type: "text" } as never,
+        makeCtx(),
+      ),
+    ).rejects.toThrow(/Conecte um número/);
+    expect(mockedSend).not.toHaveBeenCalled();
   });
 
   it("quando o freio recusa, a conversa NÃO é aberta e a mensagem NÃO sai", async () => {
@@ -423,5 +437,11 @@ describe("crm_start_conversation_and_send — idempotência pela chave reservada
     expect(segunda).toMatchObject({ message_id: "m2" });
     expect(segunda).not.toHaveProperty("deduplicated");
     expect(state.size).toBe(0);
+  });
+
+  it("media_mime segue a forma tipo/subtipo na entrada da ferramenta", () => {
+    const { media_mime } = crmStartConversationAndSend.inputSchema;
+    for (const mime of ["application/pdf", "audio/ogg; codecs=opus", ""]) expect(media_mime.safeParse(mime).success, mime).toBe(true);
+    for (const mime of ["audio/ogg,image/png", "pdf"]) expect(media_mime.safeParse(mime).success, mime).toBe(false);
   });
 });

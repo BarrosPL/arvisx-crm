@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowClockwise, CaretLeft, Check, Copy, DownloadSimple, Eye, PaperPlaneTilt, Sparkle, X } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -246,7 +246,8 @@ export function ProposalEditorClient({
    * O que estava GRAVADO na última gravação. `null` = ainda não carregou, e aí
    * não há "alteração não salva" para falar: o que está na tela veio do servidor.
    */
-  const ultimaGravacao = useRef<string | null>(null);
+  const [ultimaGravacao, setUltimaGravacao] = useState<string | null>(null);
+  const avisoDaPreviaId = useId();
   /**
    * A revisão que o último Salvar devolveu. `enviar()` grava e envia na mesma
    * chamada, e o estado (`proposta.revision`) ainda é o de antes da gravação
@@ -281,7 +282,7 @@ export function ProposalEditorClient({
       .get<ApiSuccess<Proposta>>(`/api/v1/proposals/${id}`, { signal: controller.signal })
       .then((res) => {
         if (controller.signal.aborted) return;
-        ultimaGravacao.current = assinaturaDoRascunho(res.data);
+        setUltimaGravacao(assinaturaDoRascunho(res.data));
         setProposta(res.data);
       })
       .catch((error: unknown) => {
@@ -333,6 +334,8 @@ export function ProposalEditorClient({
   }
 
   if (!proposta) return <div className="p-6">{t("Carregando…")}</div>;
+  // Upstream 1.180: alteração não salva = o que está na tela difere do que foi gravado.
+  const temAlteracoes = ultimaGravacao !== null && ultimaGravacao !== assinaturaDoRascunho(proposta);
 
   const temPrecoADefinir = proposta.itens.some((it) => it.preco_unitario_cents === null);
   const total = proposta.itens.reduce((acc, it) => {
@@ -471,7 +474,7 @@ export function ProposalEditorClient({
       );
       // Track the submitted snapshot. An edit during the request creates a
       // new item array, which must stay dirty for the next save or send.
-      ultimaGravacao.current = assinaturaDoRascunho({ ...proposta, itens });
+      setUltimaGravacao(assinaturaDoRascunho({ ...proposta, itens }));
       revisaoGravada.current = res.data.revision;
       setProposta((p) =>
         p && {
@@ -537,7 +540,7 @@ export function ProposalEditorClient({
     // A mesma pergunta do render, respondida NO CLIQUE: o que está na tela é
     // diferente do que está gravado? Ler o `ref` aqui (evento) é permitido —
     // era a leitura durante o render que o `react-hooks` reprovava.
-    const sujo = ultimaGravacao.current !== null && ultimaGravacao.current !== assinaturaDoRascunho(proposta);
+    const sujo = temAlteracoes;
     // A revisão que a pessoa está vendo: a do Salvar que acabou de rodar, ou a
     // da tela. O servidor recusa o envio (409) se o rascunho não estiver mais
     // nela — alguém editou enquanto isso, ou outro envio já começou.
@@ -556,7 +559,7 @@ export function ProposalEditorClient({
         typeof revisao === "number" ? { revision: revisao } : {},
       );
       const res = await apiClient.get<ApiSuccess<Proposta>>(`/api/v1/proposals/${id}`);
-      ultimaGravacao.current = assinaturaDoRascunho(res.data);
+      setUltimaGravacao(assinaturaDoRascunho(res.data));
       setProposta(res.data);
     } catch (e) {
       setErro(
@@ -581,7 +584,7 @@ export function ProposalEditorClient({
    */
   async function aprovar() {
     if (!proposta) return;
-    const sujo = ultimaGravacao.current !== null && ultimaGravacao.current !== assinaturaDoRascunho(proposta);
+    const sujo = temAlteracoes;
     // A revisão que a pessoa está aprovando: a do Salvar que acabou de rodar,
     // ou a da tela. O servidor recusa (409) se o rascunho já estiver em outra.
     let revisao = proposta.revision;
@@ -600,7 +603,7 @@ export function ProposalEditorClient({
         typeof revisao === "number" ? { revision: revisao } : {},
       );
       const res = await apiClient.get<ApiSuccess<Proposta>>(`/api/v1/proposals/${id}`);
-      ultimaGravacao.current = assinaturaDoRascunho(res.data);
+      setUltimaGravacao(assinaturaDoRascunho(res.data));
       setProposta(res.data);
       setAvisoDaAprovacao(aprovacao.data.envio.mensagem);
     } catch (e) {
@@ -647,7 +650,7 @@ export function ProposalEditorClient({
     try {
       await apiClient.post(`/api/v1/proposals/${id}/decide`, { decisao, motivo });
       const res = await apiClient.get<ApiSuccess<Proposta>>(`/api/v1/proposals/${id}`);
-      ultimaGravacao.current = assinaturaDoRascunho(res.data);
+      setUltimaGravacao(assinaturaDoRascunho(res.data));
       setProposta(res.data);
     } catch (e) {
       showApiError(e);
@@ -1091,7 +1094,7 @@ export function ProposalEditorClient({
             apiClient.get<ApiSuccess<Proposta>>(`/api/v1/proposals/${id}`).then((res) => {
               // O assistente grava no servidor: o que voltou É o que está
               // gravado, e `sujo` precisa saber disso.
-              ultimaGravacao.current = assinaturaDoRascunho(res.data);
+              setUltimaGravacao(assinaturaDoRascunho(res.data));
               setProposta(res.data);
             });
           }}
@@ -1238,7 +1241,17 @@ export function ProposalEditorClient({
       {/* C2 — a prévia é leitura: serve em qualquer status, e o arquivo sai da
           MESMA função que monta o do envio. */}
       <div className="contents">
-        <Button onClick={verPrevia} disabled={gerandoPrevia} variant="outline">
+        {temAlteracoes && (
+          <p id={avisoDaPreviaId} className="text-sm text-muted-foreground">
+            {t("Salve as alterações para atualizar a prévia.")}
+          </p>
+        )}
+        <Button
+          onClick={verPrevia}
+          disabled={gerandoPrevia || salvando || temAlteracoes}
+          aria-describedby={temAlteracoes ? avisoDaPreviaId : undefined}
+          variant="outline"
+        >
           <Eye size={16} aria-hidden />
           {t("Ver como o cliente recebe")}
         </Button>

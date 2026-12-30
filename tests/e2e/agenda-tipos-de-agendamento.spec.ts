@@ -126,7 +126,7 @@ test("crio um tipo COM responsável, e ele passa a ser marcável na Agenda", asy
   await page.getByTestId("novo-tipo-categoria").press("Shift+Tab");
   // ArvisX: o "Onde acontece" do ArvisX tem o campo de detalhes do local logo
   // depois do select, então o Tab passa por `local-detalhes` antes do responsável.
-  for (const id of ["nome", "categoria", "duracao", "local", "local-detalhes", "dono"]) {
+  for (const id of ["nome", "categoria", "duracao", "intervalo", "local", "local-detalhes", "dono"]) {
     const field = page.getByTestId(`novo-tipo-${id}`);
     await expect(field).toBeFocused();
     await expect(field).toHaveCSS("outline-style", "solid");

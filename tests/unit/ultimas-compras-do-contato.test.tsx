@@ -35,7 +35,10 @@ import {
 // e le pela API; aqui ele sai do caminho como os outros blocos com consulta.
 vi.mock("@/components/financeiro/FinanceiroDoVinculo", () => ({ FinanceiroDoVinculo: () => null }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
-vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useLocaleDeData: () => undefined }));
+vi.mock("@/hooks/i18n/useLocaleDeData", () => ({
+  useLocaleDeData: () => undefined,
+  useTagDeIdioma: () => "pt-BR",
+}));
 
 /* ------- a regra pura ------- */
 
@@ -283,6 +286,7 @@ vi.mock("@/hooks/contacts/useContact", () => ({
 // testes próprios (tarefa-da-demanda-no-inbox, tarefas-da-demanda-no-painel).
 vi.mock("@/components/inbox/TarefasDaDemanda", () => ({ TarefasDaDemanda: () => null }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  useModulosLigados: () => [],
   useAuth: () => ({
     user: { is_platform_admin: false, support: null },
     activeOrg: { orgId: "org-1", role: "agent", cliente_pela_agenda: false },

@@ -10,6 +10,7 @@ import { AcervoSearch } from "./AcervoSearch";
 import { LeadEnrichment } from "./LeadEnrichment";
 import { AnuncioDoContato, type AnuncioDeOrigem, type AnuncioMaisRecente } from "./AnuncioDoContato";
 import { UltimasComprasDoContato } from "@/components/contacts/UltimasCompras";
+import { CobrancasDoCliente } from "@/components/pagamentos/CobrancasDoCliente";
 import { HospedagemDoContato } from "./HospedagemDoContato";
 import type { ProspectEnrichment } from "@/lib/prospecting/schema";
 import type { PersonalizacaoProspeccao } from "@/lib/prospecting/personalizar";
@@ -772,14 +773,16 @@ function ValorDoNegocio({
   // campo vai só o número, na régua da moeda («1.234,56»).
   const noCampo = (cents: number) => semAMoeda(valorDoCampoDeMoeda(cents / 100, moeda), moeda);
   const textoDoBanco = lead.value_cents == null ? "" : noCampo(lead.value_cents);
-  const [texto, setTexto] = useState(textoDoBanco);
-  // O valor relido entra no campo quando a pessoa não o mexeu: apagar a última
-  // venda devolve o valor digitado (decisão 2B do doc 396), e o campo volta com
-  // ELE, não com a soma que estava em memória.
+  // A estimativa salva pode ser relida pelo resumo ou ao apagar a última venda
+  // (decisão 2B do doc 396). Nenhuma das duas respostas troca o rascunho que a
+  // pessoa está digitando.
+  const [salvo, setSalvo] = useState(textoDoBanco);
+  const [rascunho, setRascunho] = useState<string | null>(null);
+  const texto = rascunho ?? salvo;
   const [textoCarregado, setTextoCarregado] = useState(textoDoBanco);
   if (textoCarregado !== textoDoBanco) {
     setTextoCarregado(textoDoBanco);
-    if (texto === textoCarregado) setTexto(textoDoBanco);
+    setSalvo(textoDoBanco);
   }
   const [erro, setErro] = useState<string | null>(null);
   // O eco do quadro: dinheiro nunca é interpretado em silêncio.
@@ -789,6 +792,7 @@ function ValorDoNegocio({
   const mexido = texto !== textoCarregado || erro !== null;
 
   async function salvar() {
+    if (edit.isPending) return;
     if (texto.trim() === "") {
       setErro(t("Informe o valor."));
       return;
@@ -803,8 +807,9 @@ function ValorDoNegocio({
       await edit.mutateAsync({ leadId: lead.id, patch: { value_cents: cents } });
       // O que acabou de gravar fica escrito na régua da moeda — «1.234,56».
       const gravado = noCampo(cents);
-      setTexto(gravado);
+      setSalvo(gravado);
       setTextoCarregado(gravado);
+      setRascunho((current) => current === rascunho ? null : current);
       toast.success(t("Valor atualizado."));
       onSalvo();
     } catch {
@@ -831,7 +836,8 @@ function ValorDoNegocio({
           value={texto}
           aria-invalid={erro ? true : undefined}
           onChange={(e) => {
-            setTexto(e.target.value);
+            const value = e.target.value;
+            setRascunho(!edit.isPending && value === salvo ? null : value);
             setErro(null);
           }}
           onKeyDown={(e) => {
@@ -1150,15 +1156,23 @@ function CamposDoFunil({
   leadId: string;
   pipelineId: string;
   fieldDefs: CustomFieldDef[];
-  valores: Record<string, unknown>;
+  valores: Record<string, unknown> | null;
   onSalvo: () => void;
 }) {
   const t = useT();
   const edit = useEditLead(pipelineId);
-  const [customFields, setCustomFields] = useState(valores);
-  // A RÉGUA do diff (issue #2132): o valor carregado quando o painel abriu.
-  // Só o que a pessoa mudar daqui vai viajar — o merge é do servidor.
-  const [camposCarregados, setCamposCarregados] = useState(valores);
+  const [customFields, setCustomFields] = useState(valores ?? {});
+  const [camposCarregados, setCamposCarregados] = useState(valores ?? {});
+  const [valoresRecebidos, setValoresRecebidos] = useState(valores);
+
+  // A summary refresh can include edits by another operator or the agent.
+  // Adopt the latest saved values while keeping the fields edited here (#2132).
+  if (valoresRecebidos !== valores) {
+    const draft = soChavesAlteradas(camposCarregados, customFields);
+    setValoresRecebidos(valores);
+    setCamposCarregados(valores ?? {});
+    setCustomFields({ ...valores, ...draft });
+  }
 
   // A divisão do protótipo (`CAMPOS_BLOCO`): os campos já preenchidos à vista
   // e os vazios recolhidos em "Campos vazios (N)". A régua é o valor CARREGADO:
@@ -1208,9 +1222,9 @@ function CamposDoFunil({
     const payload = soChavesAlteradas(camposCarregados, customFields);
     try {
       await edit.mutateAsync({ leadId, patch: { custom_fields: payload } });
-      // O que acabou de gravar vira a nova régua: o próximo salvamento não
-      // reenvia este, e uma limpeza alheia no intervalo não é atropelada.
-      setCamposCarregados({ ...customFields });
+      // Only advance the baseline for the submitted fields. A refresh or
+      // further edits may have arrived while the save was in flight.
+      setCamposCarregados((current) => ({ ...current, ...payload }));
       toast.success(t("Campos atualizados"));
       onSalvo();
     } catch {
@@ -2102,7 +2116,7 @@ export function CRMSidePanel({
                 leadId={negocioAtivo.id}
                 pipelineId={negocioAtivo.pipeline_id}
                 fieldDefs={negocioAtivo.field_defs ?? []}
-                valores={negocioAtivo.custom_fields ?? {}}
+                valores={negocioAtivo.custom_fields}
                 onSalvo={recarregar}
               />
             </fieldset>
@@ -2119,6 +2133,8 @@ export function CRMSidePanel({
     compras: (
       <SecaoDoPainel id="compras" testId="inbox-compras" titulo={t("Últimas compras e pedidos")}>
         {contactId && !contact?.is_anonymized ? <UltimasComprasDoContato contactId={contactId} /> : null}
+        {/* Upstream 1.180: as cobranças moram no bloco das compras. */}
+        {contactId && !contact?.is_anonymized ? <CobrancasDoCliente contactId={contactId} /> : null}
         {pedidosNasCompras && visivel("pedidos") ? (
           <div data-modulo="pedidos" data-testid="inbox-pedidos" className="grid gap-2">
             <h3 className="font-sans text-xs font-semibold text-text">{t("Pedidos recentes")}</h3>

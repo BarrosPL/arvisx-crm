@@ -66,6 +66,8 @@ const customFieldsSchema = z
 export { isValidCpf };
 
 export const contactCreateSchema = z.object({
+  // Só o cadastro: false deixa a abertura para o seletor de canal (#6969).
+  abrir_conversa: z.boolean().optional(),
   // `trim()` antes do `min(1)`: só espaços não é nome, e o nome gravado não
   // carrega espaço sobrando nas pontas (a edição no inbox manda o que foi
   // digitado; quem apara é o servidor).
@@ -116,7 +118,7 @@ export const telefoneWhatsappSchema = z.enum(WHATSAPP_DO_TELEFONE);
 export type TelefoneTipo = z.infer<typeof telefoneTipoSchema>;
 export type TelefoneWhatsapp = z.infer<typeof telefoneWhatsappSchema>;
 
-export const contactPatchSchema = contactCreateSchema.partial().extend({
+export const contactPatchSchema = contactCreateSchema.omit({ abrir_conversa: true }).partial().extend({
   source: z.string().min(1).optional(),
   // Tipo e WhatsApp do telefone PRINCIPAL. Ausente = a coluna fica como está.
   phone_type: telefoneTipoSchema.optional(),
@@ -366,6 +368,12 @@ export const contactListQuerySchema = z.object({
    */
   modo: z.enum(MODOS_DE_ETIQUETA).optional(),
   source: z.string().optional(),
+  /**
+   * O responsável pelo contato (`contacts.carteira_user_id`): o id de um membro
+   * ou `ninguem`, para quem está sem. Ausente = todos. "Meus" não é um terceiro
+   * valor: a tela manda o id de quem está logado.
+   */
+  responsavel: z.union([z.literal("ninguem"), z.string().uuid()]).optional(),
   /**
    * Só pessoais / esconder pessoais (spec 21, etapa 13).
    *

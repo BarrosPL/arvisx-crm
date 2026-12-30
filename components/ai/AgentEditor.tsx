@@ -262,7 +262,7 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
           <p className="m-0 text-[13px]">
             <strong>{t("Default:")}</strong> {agent.is_default ? t("Sim") : t("Não")}{" "}
             <span className="text-muted-foreground">
-              · {t("read-only — gerenciado pelo backend")}
+              ({t("definido pelo sistema")})
             </span>
           </p>
         </TabsContent>
@@ -335,9 +335,12 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
             </div>
             {voz ? (
               <>
+                {/* ArvisX: na voz estes dois campos moram em "Modelo" (protótipo); o
+                    nome fica ligado ao campo como na aba RAG (#7149 do upstream). */}
                 <div className="space-y-1">
-                  <Label>{t("Trechos buscados (1–20)")}</Label>
+                  <Label htmlFor="voz-rag-top-k">{t("Trechos buscados (1–20)")}</Label>
                   <Input
+                    id="voz-rag-top-k"
                     type="number"
                     step="1"
                     min={1}
@@ -348,8 +351,11 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label>{t("Limiar de semelhança (0–1)")}</Label>
+                  <Label htmlFor="voz-rag-similarity-threshold">
+                    {t("Limiar de semelhança (0–1)")}
+                  </Label>
                   <Input
+                    id="voz-rag-similarity-threshold"
                     type="number"
                     step="0.01"
                     min={0}
@@ -393,8 +399,9 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
                 ausente — ver tests/unit/controle-confidence-threshold-nao-miente.test.ts. */}
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <div className="space-y-1">
-                  <Label>{t("Trechos buscados (1–20)")}</Label>
+                  <Label htmlFor="rag-top-k">{t("Trechos buscados (1–20)")}</Label>
                   <Input
+                    id="rag-top-k"
                     type="number"
                     step="1"
                     min={1}
@@ -405,8 +412,9 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label>{t("Limiar de semelhança (0–1)")}</Label>
+                  <Label htmlFor="rag-similarity-threshold">{t("Limiar de semelhança (0–1)")}</Label>
                   <Input
+                    id="rag-similarity-threshold"
                     type="number"
                     step="0.01"
                     min={0}

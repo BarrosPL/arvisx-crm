@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "diagram_type": "fluxo",
+  "meta": {
+    "titulo": "Módulo Financeiro (fase 1)",
+    "pergunta": "Onde mora cada tela do Financeiro, de onde vem cada número e o que avisa quando algo vence?",
+    "resumo": "Um item no menu, sete abas. Toda soma vem do servidor por moeda (migration 9903); as telas só leem e lançam pela API v1, a mesma que os agentes usam pelo MCP."
+  },
+  "lanes": [
+    { "id": "pessoa", "label": "Quem opera" },
+    { "id": "tela", "label": "Telas (app/app/financeiro)" },
+    { "id": "api", "label": "API v1 e MCP (lib/financeiro)" },
+    { "id": "banco", "label": "Banco (RLS por organização)" }
+  ],
+  "mainPath": ["menu", "a_receber", "rota_lancamentos", "entries", "totais", "a_receber"],
+  "nodes": [
+    { "id": "menu", "lane": "pessoa", "col": 1, "type": "frontend", "label": "Menu › Financeiro", "sublabel": "um item; abas em NavegacaoDoFinanceiro, seletor no celular" },
+    { "id": "agente", "lane": "pessoa", "col": 3, "type": "ai", "label": "Agente pelo MCP", "sublabel": "lib/mcp/tools/financeiro.ts" },
+    { "id": "visao", "lane": "tela", "col": 1, "type": "frontend", "label": "Visão geral", "sublabel": "/app/financeiro: saldo por conta, 30 dias, vencidos" },
+    { "id": "a_receber", "lane": "tela", "col": 2, "type": "frontend", "label": "A receber / A pagar", "sublabel": "TitulosDoFinanceiro: situação, período, vínculo, fornecedor" },
+    { "id": "relatorios", "lane": "tela", "col": 3, "type": "frontend", "label": "Relatórios", "sublabel": "ResumoDoPeriodo (o painel do antigo Faturamento)" },
+    { "id": "ajustes", "lane": "tela", "col": 4, "type": "frontend", "label": "Ajustes", "sublabel": "contas, formas, plano, comissão, recorrências, fornecedores" },
+    { "id": "redirects", "lane": "tela", "col": 5, "type": "frontend", "label": "Endereços antigos", "sublabel": "/app/faturamento e /app/settings/tenant/financeiro redirecionam com a query" },
+    { "id": "rota_lancamentos", "lane": "api", "col": 2, "type": "backend", "label": "/api/v1/financeiro/lancamentos", "sublabel": "lista, baixa (pay), edição e cancelamento; filtros direction, account_id, supplier_id" },
+    { "id": "totais", "lane": "api", "col": 3, "type": "backend", "label": "/lancamentos/totais", "sublabel": "aberto, vencido e pago por moeda; nunca soma moedas" },
+    { "id": "saldos", "lane": "api", "col": 1, "type": "backend", "label": "/api/v1/financeiro/saldos", "sublabel": "saldo inicial + entradas − saídas, por conta" },
+    { "id": "catalogo", "lane": "api", "col": 4, "type": "backend", "label": "/catalogo/[tipo]", "sublabel": "inclui fornecedores; auditado em api_audit_log" },
+    { "id": "relatorio_api", "lane": "api", "col": 5, "type": "backend", "label": "/api/v1/reports/financeiro", "sublabel": "resultado do período e comissões" },
+    { "id": "entries", "lane": "banco", "col": 2, "type": "database", "label": "financial_entries", "sublabel": "supplier_id só em saída, da mesma organização" },
+    { "id": "suppliers", "lane": "banco", "col": 4, "type": "database", "label": "financial_suppliers", "sublabel": "migration 9903; desativa, não apaga" },
+    { "id": "fn_saldos", "lane": "banco", "col": 1, "type": "database", "label": "fn_financeiro_saldo_das_contas", "sublabel": "security invoker; revoke de public e anon" },
+    { "id": "fn_totais", "lane": "banco", "col": 3, "type": "database", "label": "fn_financeiro_totais_da_selecao", "sublabel": "os mesmos filtros da lista" }
+  ],
+  "edges": [
+    { "id": "e1", "from": "menu", "to": "visao", "label": "abre a primeira aba visível" },
+    { "id": "e2", "from": "menu", "to": "a_receber", "label": "aba; contagem de vencidos no menu" },
+    { "id": "e3", "from": "menu", "to": "relatorios", "label": "aba" },
+    { "id": "e4", "from": "menu", "to": "ajustes", "label": "aba" },
+    { "id": "e5", "from": "redirects", "to": "a_receber", "label": "faturamento" },
+    { "id": "e6", "from": "redirects", "to": "ajustes", "label": "catálogo" },
+    { "id": "e7", "from": "visao", "to": "saldos", "label": "saldo nas contas" },
+    { "id": "e8", "from": "visao", "to": "totais", "label": "30 dias e vencidos" },
+    { "id": "e9", "from": "a_receber", "to": "rota_lancamentos", "label": "lista, novo, baixa" },
+    { "id": "e10", "from": "a_receber", "to": "totais", "label": "números e contagens" },
+    { "id": "e11", "from": "relatorios", "to": "relatorio_api", "label": "período" },
+    { "id": "e12", "from": "ajustes", "to": "catalogo", "label": "criar, editar, desativar" },
+    { "id": "e13", "from": "rota_lancamentos", "to": "entries", "label": "RLS" },
+    { "id": "e14", "from": "totais", "to": "fn_totais", "label": "rpc" },
+    { "id": "e15", "from": "fn_totais", "to": "entries", "label": "agrega por moeda" },
+    { "id": "e16", "from": "saldos", "to": "fn_saldos", "label": "rpc" },
+    { "id": "e17", "from": "fn_saldos", "to": "entries", "label": "pagos por conta" },
+    { "id": "e18", "from": "catalogo", "to": "suppliers", "label": "fornecedores" },
+    { "id": "e19", "from": "entries", "to": "suppliers", "label": "FK supplier_id" },
+    { "id": "e20", "from": "relatorio_api", "to": "entries", "label": "lê" },
+    { "id": "e21", "from": "agente", "to": "rota_lancamentos", "label": "ferramentas do MCP" },
+    { "id": "e22", "from": "agente", "to": "saldos", "label": "saldo por conta" },
+    { "id": "e23", "from": "agente", "to": "catalogo", "label": "fornecedores" }
+  ]
+}

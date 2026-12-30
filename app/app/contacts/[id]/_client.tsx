@@ -70,6 +70,7 @@ import { AnonymizeDialog } from "@/components/contacts/AnonymizeDialog";
 import { NiveisDaOrigem } from "@/components/contacts/NiveisDaOrigem";
 import { PropostasDeDado } from "@/components/contacts/PropostasDeDado";
 import { RoteirosDoContato } from "@/components/contacts/RoteirosDoContato";
+import { CobrancasDoCliente } from "@/components/pagamentos/CobrancasDoCliente";
 import { nomeDoContato, rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { ORIGEM_AGENDA_DO_CELULAR, origemDoContato } from "@/lib/leads/origem-do-contato";
 import { telefoneLegivel } from "@/lib/channels/phone-variants";
@@ -953,6 +954,8 @@ export function ContactDetailClient({
           </CartaoDoKit>
           {/* AS ÚLTIMAS COMPRAS (issue #3179): o MESMO dado do painel do Inbox. */}
           {!contact.is_anonymized && <UltimasComprasDaFicha contactId={contactId} />}
+          {/* Upstream 1.180: as cobranças do cliente (pagamentos na conversa). */}
+          {!contact.is_anonymized && <CobrancasDoCliente contactId={contactId} />}
 
           {/* O financeiro do cliente (migration 9850): os lançamentos ligados a ele. */}
           <FinanceiroDoVinculo

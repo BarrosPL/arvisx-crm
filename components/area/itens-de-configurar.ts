@@ -10,7 +10,7 @@ import type { ItemDeConfigurar } from "@/components/shell/CabecalhoDeConfigurar"
 export const CONFIGURAR_PROPOSTAS: ItemDeConfigurar[] = [
   { href: "/app/settings/tenant/proposals/modelos", rotulo: "Modelos de proposta", minRole: "manager" },
   { href: "/app/settings/tenant/proposals", rotulo: "Propostas", minRole: "manager" },
-  { href: "/app/settings/tenant/financeiro", rotulo: "Financeiro" },
+  { href: "/app/financeiro/ajustes/contas", rotulo: "Financeiro" },
 ];
 
 export const CONFIGURAR_AGENDA: ItemDeConfigurar[] = [

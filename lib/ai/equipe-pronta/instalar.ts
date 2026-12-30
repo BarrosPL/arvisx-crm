@@ -67,6 +67,8 @@ import {
   type EtapaLida,
   type MapaDeEtapas,
 } from "./etapas";
+import { NOMES_DOS_CAMPOS, type CampoDaFicha } from "@/lib/assistente/ficha-campos";
+
 import { CHAVE_DE_CONFIG, PAPEIS, PAPEL_DE_ENTRADA } from "./index";
 import { CHAVE_DO_VINCULO, MAXIMO_DE_MATERIAIS_DA_EQUIPE, VINCULO_DA_EQUIPE } from "./constantes";
 import {
@@ -593,6 +595,24 @@ export async function materiaisLigadosAEquipe(db: pg.PoolClient, orgId: string):
   return rows.map((r) => String(r.id));
 }
 
+/**
+ * A FICHA DO NEGÓCIO (`assistente_fichas`), que vira a seção "O que o dono
+ * definiu" do texto dos quatro agentes (PR-B do "Vix implantador", decisão D2
+ * do dono: chega por VERSÃO NOVA). Sem linha: `null`, e o texto é o de sempre.
+ *
+ * A ficha entra no hash pelo texto: mudar a ficha deixa a equipe
+ * "desatualizada", e reinstalar (`equipe_atualizar`) é seguro.
+ */
+export async function fichaDoDono(db: pg.PoolClient, orgId: string): Promise<Partial<Record<CampoDaFicha, string>> | null> {
+  const { rows } = await db.query(
+    `select ${NOMES_DOS_CAMPOS.join(", ")} from assistente_fichas where organization_id=$1`,
+    [orgId],
+  );
+  const linha = rows[0] as Record<string, unknown> | undefined;
+  if (!linha) return null;
+  return Object.fromEntries(NOMES_DOS_CAMPOS.map((c) => [c, typeof linha[c] === "string" ? (linha[c] as string) : ""]));
+}
+
 /** A fonte da equipe primeiro, depois os materiais ligados, sem repetir. */
 export function fontesDaEquipe(fonteDaEquipe: string | null, materiais: readonly string[]): string[] {
   return [...new Set([...(fonteDaEquipe ? [fonteDaEquipe] : []), ...materiais])];
@@ -634,6 +654,7 @@ export async function contextoDoQueExiste(
     knowledgeSourceIds: fontesDaEquipe(instalacao.knowledge_source_id, await materiaisLigadosAEquipe(db, orgId)),
     reguaDeFollowupId: instalacao.followup_flow_pointer_id,
     fluxosDeGatilho: fluxosDeGatilhoDe(instalacao.gatilhos),
+    fichaDoDono: await fichaDoDono(db, orgId),
   };
 }
 
@@ -1707,6 +1728,7 @@ export async function instalarEquipePronta(
       knowledgeSourceIds: fontesDaEquipe(fonteId, await materiaisLigadosAEquipe(db, ctx.orgId)),
       reguaDeFollowupId: reguaId,
       fluxosDeGatilho: fluxosDeGatilhoDe(gatilhos),
+      fichaDoDono: await fichaDoDono(db, ctx.orgId),
     };
 
     // ── 6. ensaio, ANTES do roteador e da publicação ───────────────────────

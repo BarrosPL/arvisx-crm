@@ -22,10 +22,12 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { useMoedaDaOrgAtiva } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
-import { Plus } from "@/lib/ui/icons";
+import { MOEDA_PADRAO, parseReaisToCents } from "@/lib/money";
+import { Plus, PuzzlePiece } from "@/lib/ui/icons";
 
 import { CLASSE_DO_CONTROLE as CLASSE, valorSemCentavosZerados } from "./_controle";
 import { Parcelas } from "./_parcelas";
@@ -140,6 +142,11 @@ export function Honorarios({
   return (
     <div className="flex flex-col gap-6">
       {cabecalho}
+      {/* O aviso do protótipo `financeiro/` (Honorários é uma das telas do Financeiro). */}
+      <p className="flex items-center gap-2 text-[13px] text-text-muted" data-testid="aviso-modulo-honorarios">
+        <PuzzlePiece className="size-4 shrink-0" aria-hidden />
+        {t("Módulo opcional: esta tela só aparece quando o módulo Honorários está instalado e ligado para a empresa.")}
+      </p>
 
       {contratos.isError ? (
         <p className="text-sm text-destructive">{t("Não foi possível carregar os contratos.")}</p>
@@ -240,7 +247,8 @@ function ModalDeContrato({
 
   const precisaFixo = modelo === "fixo" || modelo === "misto";
   const precisaExito = modelo === "exito" || modelo === "misto";
-  const valorFixoCents = valorFixo ? Math.round(Number(valorFixo.replace(",", ".")) * 100) : null;
+  const moeda = useMoedaDaOrgAtiva() ?? MOEDA_PADRAO;
+  const valorFixoCents = parseReaisToCents(valorFixo, moeda);
   const percentualExito = percentual ? Number(percentual.replace(",", ".")) : null;
 
   const pode =
@@ -273,6 +281,7 @@ function ModalDeContrato({
             <select
               value={modelo}
               data-testid="contrato-modelo"
+              disabled={criando}
               onChange={(e) => setModelo(e.target.value as Modelo)}
               className={CLASSE}
             >
@@ -291,7 +300,7 @@ function ModalDeContrato({
               <Input
                 value={valorFixo}
                 inputMode="decimal"
-                disabled={!precisaFixo}
+                disabled={criando || !precisaFixo}
                 data-testid="contrato-valor-fixo"
                 onChange={(e) => setValorFixo(e.target.value)}
                 className="pl-10 font-normal"
@@ -305,7 +314,7 @@ function ModalDeContrato({
               <Input
                 value={percentual}
                 inputMode="decimal"
-                disabled={!precisaExito}
+                disabled={criando || !precisaExito}
                 data-testid="contrato-percentual-exito"
                 onChange={(e) => setPercentual(e.target.value)}
                 className="pr-8 font-normal"
@@ -323,6 +332,7 @@ function ModalDeContrato({
                 value={repasse}
                 inputMode="decimal"
                 data-testid="contrato-repasse"
+                disabled={criando}
                 onChange={(e) => setRepasse(e.target.value)}
                 className="pr-8 font-normal"
               />
@@ -338,6 +348,7 @@ function ModalDeContrato({
               value={leadId}
               placeholder={t("cole o ID do lead")}
               data-testid="contrato-lead-id"
+              disabled={criando}
               onChange={(e) => setLeadId(e.target.value)}
               className="font-mono font-normal"
             />

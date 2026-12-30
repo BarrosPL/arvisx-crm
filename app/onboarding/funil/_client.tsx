@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useT } from "@/hooks/i18n/useT";
 
@@ -25,6 +25,10 @@ export function QuadroClient({
   atual,
   sugestao,
   iaNoPlano = true,
+  organizacaoDaAba,
+  usuarioDaAba,
+  ocupado = false,
+  renderAssistente,
 }: {
   atual: QuadroAtual | null;
   sugestao: Sugestao;
@@ -34,6 +38,10 @@ export function QuadroClient({
    * e nenhuma coluna diz quando "ele" a usa.
    */
   iaNoPlano?: boolean;
+  organizacaoDaAba?: string;
+  usuarioDaAba?: string;
+  ocupado?: boolean;
+  renderAssistente?: (quadro: PropostaDeFunil, aoPropor: (novo: PropostaDeFunil) => void) => ReactNode;
 }) {
   const t = useT();
   const inicial: PropostaDeFunil =
@@ -42,6 +50,7 @@ export function QuadroClient({
   const [quadro, setQuadro] = useState<PropostaDeFunil>(inicial);
   const [origem, setOrigem] = useState<"ia" | "pacote">(sugestao.origem);
   const [trocando, setTrocando] = useState(false);
+  const [propostaInterna, setPropostaInterna] = useState(false);
   const [pending, startTransition] = useTransition();
 
   // Coluna sem nome é DESCARTADA por `normalizarProposta` — e descartar em
@@ -80,6 +89,7 @@ export function QuadroClient({
     const p = PACOTES.find((x) => x.id === id);
     if (!p) return;
     setQuadro(p.proposta);
+    setPropostaInterna(false);
     // A origem acompanha: o resumo do onboarding registra de onde o quadro veio,
     // e manter "ia" depois de a pessoa escolher outro seria registrar mentira.
     setOrigem("pacote");
@@ -87,7 +97,13 @@ export function QuadroClient({
   }
 
   return (
-    <div className="grid gap-4 [&>*]:min-w-0">
+    <fieldset disabled={ocupado || pending} className="grid min-w-0 gap-4 [&>*]:min-w-0">
+      {renderAssistente?.(quadro, (novo) => {
+        setQuadro(novo);
+        setOrigem("ia");
+        setTrocando(false);
+        setPropostaInterna(true);
+      })}
       {/*
         De onde veio o quadro. Quando a IA não respondeu, a pessoa PRECISA saber:
         ela acabou de configurar uma chave, e o silêncio aqui é a primeira pista
@@ -96,7 +112,11 @@ export function QuadroClient({
       */}
       {/* Protótipo: a origem do quadro é a primeira linha do cartão (abaixo);
           aqui fica só o aviso de quando a IA não respondeu. */}
-      {!iaNoPlano || sugestao.origem === "ia" ? null : (
+      {propostaInterna ? (
+        <p role="status" className="text-sm">
+          {t("Revise as colunas propostas pelo assistente e confirme em Usar este quadro.")}
+        </p>
+      ) : !iaNoPlano || sugestao.origem === "ia" ? null : (
         <div className="space-y-2 rounded-md border border-warning/30 bg-warning-bg p-3 text-[13px]">
           <p>
             {t("Não consegui pedir uma sugestão para o seu funcionário agora")}
@@ -266,9 +286,12 @@ export function QuadroClient({
               const fd = new FormData();
               fd.set("quadro", JSON.stringify(quadro));
               fd.set("origem", origem);
+              if (organizacaoDaAba) fd.set("organizacao_da_aba", organizacaoDaAba);
+              if (usuarioDaAba) fd.set("usuario_da_aba", usuarioDaAba);
+              if (renderAssistente) fd.set("quadro_da_aba", JSON.stringify(atual));
               const res = await aplicarQuadro(fd);
               // Sucesso redireciona no servidor; só o desfecho ruim volta.
-              if (res && !res.ok) toast.error(res.erro);
+              if (res && !res.ok) toast.error(t(res.erro));
             })
           }
         >
@@ -276,6 +299,6 @@ export function QuadroClient({
         </Button>
         </div>
       </div>
-    </div>
+    </fieldset>
   );
 }

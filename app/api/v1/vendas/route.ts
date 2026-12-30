@@ -4,8 +4,9 @@
  *
  * GET  ?lead_id=… | ?contact_id=…  → a lista (client de SESSÃO: a RLS da
  *      tabela recorta pela organização).
- * POST { lead_id?, contact_id?, valor_cents, data, tags?, observacao? }
- *      → registra uma venda. Papel `agent`+.
+ * POST { lead_id?, contact_id?, valor_cents, data, tags?, observacao?, currency? }
+ *      → registra uma venda. Papel `agent`+. `currency` (moeda servida, ISO-4217)
+ *      vale sobre a do negócio; ausente, a moeda é a do negócio ou a da organização.
  *
  * ─── A organização NUNCA vem do corpo ──────────────────────────────────────
  * Ela vem do cookie (`requireRole`). O negócio e o contato do corpo são
@@ -41,10 +42,12 @@ import { requireRole } from "@/lib/auth/require-role";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { IDIOMA_PADRAO, type Idioma } from "@/lib/i18n/idiomas";
 import { requireSupportWrite } from "@/lib/impersonate/support";
+import { semLinhasPessoais } from "@/lib/inbox/contato-e-pessoal";
 import { extractBearer } from "@/lib/mcp/auth";
 import { MOEDA_PADRAO } from "@/lib/money";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { lerPaginado } from "@/lib/supabase/pagina";
 import { criarVendaSchema, type VendaRegistrada } from "@/lib/vendas/registradas";
 
 export const dynamic = "force-dynamic";
@@ -70,7 +73,7 @@ export async function GET(req: NextRequest): Promise<Response> {
     if (!authz.ok) return authz.response;
     const teto = await tetoDeEscritaDoToken(authz, "vendas_listar", requestId);
     if (teto) return teto;
-    return listar(req, requestId, authz.organizationId, async () => authz.supabase);
+    return listar(req, requestId, authz.organizationId, async () => authz.supabase, true);
   }
   const authz = await requireRole("viewer", { requestId, resource: "vendas", allowPlatformAdmin: "leitura" });
   if (!authz.ok) return authz.response;
@@ -87,6 +90,8 @@ async function listar(
   requestId: string,
   orgId: string,
   db: () => Promise<SupabaseClient>,
+  /** Token não é pessoa: as vendas de contato pessoal não saem para ele (lib/inbox/pessoal.ts). */
+  viaToken = false,
 ): Promise<Response> {
   const url = new URL(req.url);
   const parsed = listarSchema.safeParse({
@@ -96,19 +101,34 @@ async function listar(
   if (!parsed.success) return fail("validation_failed", "Informe o negócio ou o contato.", 422, { requestId });
 
   const supabase = await db();
-  let consulta = supabase
-    .from("vendas_registradas")
-    .select(COLUNAS)
-    .eq("organization_id", orgId)
-    .order("data", { ascending: false })
-    .order("created_at", { ascending: false })
-    .limit(200);
-  if (parsed.data.lead_id) consulta = consulta.eq("lead_id", parsed.data.lead_id);
-  else if (parsed.data.contact_id) consulta = consulta.eq("contact_id", parsed.data.contact_id);
-
-  const { data, error } = await consulta;
-  if (error) return fail("internal_error", "Não foi possível carregar as vendas.", 500, { requestId });
-  return ok((data ?? []) as VendaRegistrada[], { requestId });
+  // The deal editor and sales panel sum this history. Prove that the entire
+  // result was read, including ties in sale date and registration time.
+  const leitura = await lerPaginado<VendaRegistrada>(async (inicio, fim, contar) => {
+    let consulta = supabase
+      .from("vendas_registradas")
+      .select(COLUNAS, contar ? { count: "exact" } : undefined)
+      .eq("organization_id", orgId)
+      .order("data", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false });
+    if (parsed.data.lead_id) consulta = consulta.eq("lead_id", parsed.data.lead_id);
+    else if (parsed.data.contact_id) consulta = consulta.eq("contact_id", parsed.data.contact_id);
+    const { data, error, count } = await consulta.range(inicio, fim);
+    return { data: data as VendaRegistrada[] | null, error, count };
+  });
+  if (leitura.erro || leitura.truncado) {
+    return fail("internal_error", "Não foi possível carregar as vendas.", 500, {
+      requestId,
+      ...(leitura.truncado ? { details: { motivo: "historico_de_vendas_incompleto" } } : {}),
+    });
+  }
+  const linhas = viaToken
+    ? await semLinhasPessoais(orgId, leitura.linhas, {
+        contact_id: "contacts",
+        lead_id: "crm_leads",
+      })
+    : leitura.linhas;
+  return ok(linhas, { requestId });
 }
 
 /**
@@ -127,8 +147,6 @@ interface Origem {
   idioma: Idioma;
   /** Lê o negócio: sessão (RLS) ou admin (token). */
   leitorDoNegocio: () => Promise<SupabaseClient>;
-  /** Onde mora o recibo de idempotência. */
-  dbDoRecibo: () => Promise<SupabaseClient>;
 }
 
 export async function POST(req: NextRequest): Promise<Response> {
@@ -155,7 +173,6 @@ export async function POST(req: NextRequest): Promise<Response> {
       apiTokenId: authz.apiTokenId ?? null,
       idioma: authz.idioma ?? IDIOMA_PADRAO,
       leitorDoNegocio: async () => admin,
-      dbDoRecibo: async () => admin,
     });
   }
 
@@ -168,7 +185,6 @@ export async function POST(req: NextRequest): Promise<Response> {
     apiTokenId: null,
     idioma: authz.user.idioma,
     leitorDoNegocio: () => createClient(),
-    dbDoRecibo: () => createClient(),
   });
 }
 
@@ -193,7 +209,9 @@ async function registrar(req: NextRequest, requestId: string, origem: Origem): P
   // O NEGÓCIO: desta organização E visível a quem registra (sessão + RLS).
   let contactId = venda.contact_id ?? null;
   // A moeda da venda é a do NEGÓCIO (a soma do Valor só conta essa); venda só de
-  // contato fica na da organização.
+  // contato fica na da organização. A moeda explícita do pedido vence as duas:
+  // o contrato em euro num card que ficou em real não pode virar "R$ 700". A
+  // venda em outra moeda não entra na soma do Valor do card, que é por moeda.
   let moedaDoNegocio: string | null = null;
   if (venda.lead_id) {
     const sessao = await origem.leitorDoNegocio();
@@ -238,7 +256,7 @@ async function registrar(req: NextRequest, requestId: string, origem: Origem): P
         lead_id: venda.lead_id ?? null,
         contact_id: contactId,
         valor_cents: venda.valor_cents,
-        currency: (moedaDoNegocio || origem.moedaDaOrganizacao?.trim() || MOEDA_PADRAO).toUpperCase(),
+        currency: (venda.currency || moedaDoNegocio || origem.moedaDaOrganizacao?.trim() || MOEDA_PADRAO).toUpperCase(),
         data: venda.data,
         tags: venda.tags,
         observacao: venda.observacao,
@@ -271,7 +289,6 @@ async function registrar(req: NextRequest, requestId: string, origem: Origem): P
     if (chave === null) return ok(await gravar(), { requestId, status: 201 });
 
     const desfecho = await comIdempotencia<VendaRegistrada>({
-      db: await origem.dbDoRecibo(),
       organizationId: orgId,
       endpoint: ENDPOINT,
       chave,

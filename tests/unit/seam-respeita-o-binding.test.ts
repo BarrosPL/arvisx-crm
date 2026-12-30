@@ -17,6 +17,7 @@ import { describe, expect, it, vi } from "vitest";
 import { encryptKey } from "@/lib/crypto/aes_gcm";
 import { pontosDoAssistente } from "@/lib/assistente-gerencial/pontos";
 import { runModelCall } from "@/lib/agent-engine/edge/llm/run-model-call";
+import { MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES } from "@/lib/ai/modelo-da-chave-da-plataforma";
 
 vi.mock(import("@/lib/env"), async (importOriginal) => {
   const original = await importOriginal();
@@ -310,9 +311,17 @@ describe("a reserva de formato do fechamento passa por cima do binding do ponto 
     const { chamada, chamadas, inserts } = await fechamento({ reservaDeFormato: true });
     const resultado = await chamada;
     expect(chamadas).toHaveLength(1);
-    expect(chamadas[0]).toMatchObject({ provider: "anthropic", modelId: "claude-do-agente", apiKey: "chave-anthropic" });
+    // O agente deste caso roda pela chave da INSTALAÇÃO (`credentialId: null`,
+    // sem chave da empresa): o modelo dele, na execução, é o da chave da
+    // plataforma (decisão de 27/12/2026, `lib/ai/modelo-da-chave-da-plataforma.ts`),
+    // e é a ele que a reserva de formato vai.
+    expect(chamadas[0]).toMatchObject({
+      provider: "anthropic",
+      modelId: MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.model,
+      apiKey: "chave-anthropic",
+    });
     expect(resultado.origem).toBe("reserva_de_formato");
-    expect(resultado.model).toBe("claude-do-agente");
+    expect(resultado.model).toBe(MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.model);
     expect(inserts).toHaveLength(1);
     expect(inserts[0]!.params).toContain("reserva_de_formato");
   });

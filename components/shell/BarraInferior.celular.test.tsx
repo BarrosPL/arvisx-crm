@@ -109,6 +109,17 @@ describe("a barra de abas do celular", () => {
     estado.caminho = "/app/inbox";
   });
 
+  it.each(["/app/kanban", "/app/pipelines/funil-1"])("a aba Funil fica acesa em %s", (caminho) => {
+    // A aba aponta para `/app/kanban`, que com um funil só redireciona para o
+    // quadro em `/app/pipelines/<id>`: ela acendia no toque e apagava em seguida.
+    estado.role = "admin";
+    estado.caminho = caminho;
+    montar();
+    expect(screen.getByRole("link", { name: /Funil/ }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: /Conversas/ }).getAttribute("aria-current")).toBeNull();
+    estado.caminho = "/app/inbox";
+  });
+
   it("o contador de Conversas é o selo com número no canto do ícone, como no protótipo", () => {
     estado.role = "admin";
     montar();

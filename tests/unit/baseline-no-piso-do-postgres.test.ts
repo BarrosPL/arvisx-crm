@@ -250,8 +250,11 @@ describe("o baseline fica no piso de Postgres que dizemos suportar", () => {
     // 4. O check obrigatório `invariants` sobrevive à matriz. A branch
     //    protection da `main` exige esse nome exato, e job de matrix se chama
     //    `invariants-majors (15)`: sem a fachada, nenhum PR mergearia.
+    //    ArvisX: o CI rápido por área põe `area` entre os dois (o agregador só
+    //    aceita o pulo da matriz quando a área declarou que o PR não alcança o
+    //    banco; ver docs/arvisx/ci/DEPLOY-AUTOMATICO.md).
     expect(ci).toMatch(
-      /^\s{2}invariants:\n\s+if: always\(\)\n\s+needs: \[invariants-alcance, invariants-majors\]/m,
+      /^\s{2}invariants:\n\s+if: always\(\)\n\s+needs: \[invariants-alcance, (?:area, )?invariants-majors\]/m,
     );
   });
 });

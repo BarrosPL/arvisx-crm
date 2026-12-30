@@ -989,6 +989,30 @@ Este é um projeto **self-host**: cada pessoa roda o CRM na **própria infraestr
   performance e replay): `SENTRY_DSN=<seu-dsn>`. O que é redigido, e por quê, está em
   [`lib/sentry/scrub.ts`](../../lib/sentry/scrub.ts); a resolução do DSN em
   [`lib/sentry/dsn.ts`](../../lib/sentry/dsn.ts).
+- **Canal de recados:** a equipe do projeto publica um arquivo de recados: avisos sobre o
+  sistema (correções, falhas de segurança, versões novas) e, separadamente, oportunidades de
+  parceiros, que são conteúdo comercial. Só quem administra o servidor vê; quem atende não
+  vê. Numa instalação com marca própria (nome ou logo trocados), as oportunidades não
+  aparecem. Para baixar o arquivo, seu sistema se conecta ao GitHub, onde o arquivo fica. O
+  GitHub vê o endereço do seu servidor e a hora do pedido — que é a hora em que você abriu o
+  sistema. A equipe que publica os recados não recebe nem isso. O pedido não leva nome,
+  conversa, cliente nem a versão do seu sistema. A busca só acontece quando quem administra
+  abre o sistema. O normal é no máximo uma busca a cada 6 horas; ela sai antes disso 1 hora
+  depois de uma busca que falhou, quando o sistema reinicia e quando você desliga e religa
+  os recados. Ela só começa um dia depois de o sistema mostrar, no
+  topo da tela, o aviso de estreia do canal, ou antes, se você pedir para ver. O arquivo é
+  assinado digitalmente, e o sistema só mostra recados cuja assinatura confere com as chaves
+  que vêm dentro dele. Os links de um recado só levam a endereços escritos no código do
+  sistema; um endereço novo exige uma versão nova, visível no histórico. Para desligar:
+  **Configurações › Recados** (tudo, ou só um dos tipos). Com tudo desligado, o sistema não
+  busca mais nada. Quem administra o servidor também pode desligar pelo `.env`
+  (`RECADOS_GERAL=desligado`), e aí a tela não consegue religar.
+  **Nesta versão o canal vem sem chave, e por isso não busca nem mostra nada** — nem faixa,
+  nem ícone, nem a tela de Recados. Ele acorda numa versão futura que traga a chave. Para
+  conferir, a lista de chaves embutidas está vazia:
+  `grep -n "CHAVES_EMBUTIDAS:" lib/recados/chaves.ts`. Uma chave posta em
+  `RECADOS_CHAVE_PUBLICA` no `.env` substitui as embutidas (existe para teste e para um fork
+  com canal próprio, junto de `RECADOS_ORIGEM`).
 
 ---
 

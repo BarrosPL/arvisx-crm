@@ -45,6 +45,7 @@ function resposta(patch: Partial<RespostaDoPainelDeVendas> = {}): RespostaDoPain
     serie: [{ chave: "2026-11-01", vendas: 34, centavos: 5_570_120 }],
     origens: { registradas: 4, ganhos_sem_registro: 30 },
     excluidos: { outra_moeda: 0 },
+    vendido_em_outras_moedas: [],
     opcoes: { pipeline_ids: [FUNIL_A], tags: ["atacado", "varejo"] },
     rankings: {
       tags: [{ chave: "atacado", centavos: 18_000, vendas: 1 }],
@@ -100,6 +101,8 @@ describe("PainelDeVendas — cartões e período", () => {
     expect(texto("cartao-vendas")).toContain("34");
     expect(texto("cartao-valor")).toMatch(/R\$.55\.701,20/);
     expect(texto("cartao-ticket")).toMatch(/R\$.1\.638,27/);
+    expect(texto("cartao-conversao")).toContain("Taxa de fechamento");
+    expect(texto("cartao-conversao")).not.toContain("Conversão");
     expect(texto("cartao-conversao")).toContain("16%");
     expect(texto("cartao-conversao")).toContain("30 ganhos");
     expect(texto("cartao-conversao")).toContain("158 perdidos");
@@ -165,6 +168,21 @@ describe("PainelDeVendas — cartões e período", () => {
     const avisos = texto("avisos-do-painel");
     expect(avisos).toContain("sem valor preenchido");
     expect(avisos).toContain("outra moeda");
+  });
+
+  it("o vendido em outra moeda aparece à parte, na moeda dele (sem conversão)", () => {
+    responder(
+      resposta({
+        excluidos: { outra_moeda: 2 },
+        vendido_em_outras_moedas: [{ moeda: "EUR", vendas: 2, centavos: 160_000 }],
+      }),
+    );
+    render(<PainelDeVendas periodoInicial={NOVEMBRO} tz={TZ} />);
+
+    const total = texto("vendido-em-outras-moedas");
+    expect(total).toMatch(/1.?600,00/);
+    expect(total).toContain("€");
+    expect(total).toContain("(2)");
   });
 });
 

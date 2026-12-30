@@ -6,17 +6,11 @@
  * `@container`, o número tem teto proporcional à largura do cartão (`cqi`) que
  * fica menor quanto mais longo o texto, o tamanho do desenho continua sendo o
  * teto de cima (`min()`), e a rede `overflow-wrap:anywhere` impede vazar.
- * E a coluna de ações da tabela de lançamentos tem título visível.
+ * (A coluna "Ações" da lista de títulos é cobrada em `financeiro-titulos.test.tsx`.)
  */
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
-
-import { classeDoNumeroQueCabe } from "@/app/app/faturamento/_numero-que-cabe";
-import { ListaDeLancamentos } from "@/app/app/faturamento/_lancamentos";
-
-afterEach(cleanup);
+import { classeDoNumeroQueCabe } from "@/app/app/financeiro/relatorios/_numero-que-cabe";
 
 const tetoEmCqi = (classe: string) => {
   const casado = /lg:\[&_\[data-valor\]\]:text-\[length:min\([\d.]+rem,([\d.]+)cqi\)\]/.exec(classe);
@@ -52,28 +46,4 @@ describe("número que cabe no cartão", () => {
       );
     }
   });
-});
-
-it("a coluna de ações da tabela de lançamentos tem título", () => {
-  render(
-    <ListaDeLancamentos
-      lancamentos={[
-        {
-          id: "l1",
-          direction: "out",
-          amount_cents: 100,
-          currency: "BRL",
-          description: "x",
-          entry_date: "2026-12-01",
-          status: "pending",
-          origin: "manual",
-        },
-      ]}
-      podeLancar
-      onPagar={vi.fn()}
-      onRemover={vi.fn()}
-    />,
-  );
-  const titulo = screen.getByRole("columnheader", { name: "Ações" });
-  expect(titulo.querySelector(".sr-only")).toBeNull();
 });

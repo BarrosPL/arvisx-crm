@@ -57,9 +57,11 @@ test.describe("Honorários: instalar e registrar um pagamento", () => {
 
     // 3a. Uma conta no caixa, pela tela do financeiro.
     const nomeDaConta = `Conta honorários e2e ${Date.now()}`;
-    await page.goto("/app/settings/tenant/financeiro");
+    // Financeiro › Ajustes › Contas: "Adicionar conta" abre o modal.
+    await page.goto("/app/financeiro/ajustes/contas");
+    await page.getByTestId("abrir-adicionar").click();
     await page.getByLabel(/nome da conta/i).fill(nomeDaConta);
-    await page.getByRole("button", { name: /adicionar conta/i }).click();
+    await page.getByTestId("salvar-do-catalogo").click();
     await expect(page.getByText(nomeDaConta).first()).toBeVisible();
 
     // 3b. Contrato de valor fixo e uma parcela.

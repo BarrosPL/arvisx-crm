@@ -68,6 +68,17 @@ const TETOS: Record<string, { minutos: number; razao: string }> = {
       "que custava 649s de unit num verde. 15 é guarda de travamento; quem denuncia crescimento " +
       "é o passo `Orçamento de tempo do verify-parte` (12 min por parte, medido em 19/09)",
   },
+  // CI rápido por área (fork ArvisX, 27/12/2026): o `verify` do PR de código ou
+  // de docs. Cada frente roda menos que uma parte (typecheck + lint, ou cercas +
+  // metade dos testes relacionados, com teto de 1200 relacionados no PR — acima
+  // disso o PR vai para o completo). Mesmo teto das partes, pela mesma razão.
+  "ci.yml::verify-rapido": {
+    minutos: 15,
+    razao:
+      "mesma guarda de travamento das partes: a frente `tipos` é o typecheck (~190 s) + lint " +
+      "(~140 s) da parte 10, e as frentes de teste rodam no máximo 600 arquivos relacionados " +
+      "cada, menos que uma parte de unit (~750)",
+  },
   // O agregado `invariants` NÃO tem teto de propósito: ele não roda a suíte, só
   // lê o desfecho de `needs`. O teto que denuncia a suíte crescendo vive na perna
   // que a roda.
@@ -253,8 +264,8 @@ describe("o preâmbulo do CI não come o orçamento dos testes", () => {
   });
 
   it("o orçamento vale para TODAS as partes da matrix, não só para uma", () => {
-    // `verify-parte` é uma `matrix` (10 partes desde 01/12/2026; 9 de 16/11 a
-    // 01/12; 8 de 03/11 a 16/11), e o
+    // `verify-parte` é uma `matrix` (14 partes desde 30/12/2026; 10 de 01/12 a
+    // 30/12; 9 de 16/11 a 01/12; 8 de 03/11 a 16/11), e o
     // `ORCAMENTO_MIN` vive num passo ÚNICO que todas as partes executam. Os passos vizinhos (`Cercas`,
     // `Typecheck`, `Lint`, `Kit self-host`) são todos `if: matrix.parte == N` —
     // então pôr um `if:` de parte neste aqui é uma edição de uma linha, natural
@@ -311,8 +322,9 @@ describe("o preâmbulo do CI não come o orçamento dos testes", () => {
     // VERDES: `--shard=N/3` com matrix [1, 2] deixa um terço da suíte sem rodar,
     // e `if: matrix.parte == 3` com matrix [1, 2] deixa o passo sem parte.
     // Desde 08/10/2026 há parte SEM unit (as últimas — 4 até 23/10/2026, 7 até 03/11/2026;
-    // 7 e 8 até 16/11/2026; 8 e 9 até 01/12/2026; hoje 9 e 10: cercas + as duas fatias do kit),
-    // excluídas por `if: matrix.parte != 9 && matrix.parte != 10` no passo de unit — então o N do shard é o número de
+    // 7 e 8 até 16/11/2026; 8 e 9 até 01/12/2026; 9 e 10 até 30/12/2026; hoje 13 e 14:
+    // cercas + as duas fatias do kit),
+    // excluídas por `if: matrix.parte != 13 && matrix.parte != 14` no passo de unit — então o N do shard é o número de
     // partes que RODAM unit, não o tamanho da matrix. Os dois erros verdes novos:
     // tirar a exclusão (a parte 7 roda `--shard=7/6`, que o vitest recusa ou
     // duplica) e excluir uma parte do meio (um sexto da suíte sem rodar).

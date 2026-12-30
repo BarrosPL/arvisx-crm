@@ -73,6 +73,14 @@ describe("VERSION_COLUMNS de ai_agent_versions", () => {
       expect(columns).toContain("split_max_chars");
     }
   });
+
+  it("inclui o par do modelo reserva", () => {
+    for (const file of FILES_WITH_VERSION_COLUMNS) {
+      const columns = versionColumnsOf(file);
+      expect(columns).toContain("reserve_provider");
+      expect(columns).toContain("reserve_model");
+    }
+  });
 });
 
 /**
@@ -485,7 +493,6 @@ describe("PATCH /versions/:vid grava toda chave que o schema aceita", () => {
    */
   const PATCH_SEM_GRAVACAO: Record<string, string> = {
     operator_enabled: "papel Operador (spec 16): a tela grava por saveAgentDraftAction; o PATCH nunca gravou",
-    operator_model: "idem operator_enabled",
     operator_tool_ids: "idem operator_enabled",
   };
 

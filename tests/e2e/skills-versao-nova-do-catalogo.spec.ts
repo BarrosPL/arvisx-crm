@@ -49,7 +49,7 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { test, expect } from "./helpers/test";
+import { esperarARevelacao, test, expect } from "./helpers/test";
 import { trocarIdiomaPelaTela } from "./helpers/idioma";
 import { esperarIdiomaNoSeletor } from "./helpers/menu-da-conta";
 
@@ -134,6 +134,7 @@ function cartao(page: import("@playwright/test").Page, nome: string) {
 async function trocarParaEspanhol(page: import("@playwright/test").Page): Promise<void> {
   await page.keyboard.press("Escape");
   await trocarIdiomaPelaTela(page, "es");
+  await esperarARevelacao(page);
 }
 
 // Devolve o cenário E o idioma do `manager` mesmo quando o caso reprova no meio:

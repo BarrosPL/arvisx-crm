@@ -36,9 +36,10 @@ import { z } from "zod";
 
 import { sendMessageHandler } from "@/app/api/v1/messages/_handler";
 import { openSharedContactConversation } from "@/lib/messaging/open-shared-contact-conversation";
+import { FRASES_DE_FALHA } from "@/lib/channels/frases-de-falha";
 import { encontrarContatoPorTelefone } from "@/lib/channels/contato-por-telefone";
 import { telefoneWhatsappSchema } from "@/lib/schemas/contacts";
-import { sendMessageSchema } from "@/lib/schemas/messaging";
+import { mediaMimeSchema, sendMessageSchema } from "@/lib/schemas/messaging";
 import { depsDoRitmo, registrarEnvioPorToken, segurarEnvioPorToken } from "@/lib/messaging/ritmo-do-envio-por-token";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enviarComChave } from "../idempotencia-da-ferramenta";
@@ -65,7 +66,7 @@ const inputShape = {
     .describe("O número tem WhatsApp? Só para cadastro novo; ausente, nao_sei."),
   body: z.string().min(1).max(4096).optional(),
   media_url: z.string().url().optional(),
-  media_mime: z.string().optional(),
+  media_mime: mediaMimeSchema.optional(),
   type: z
     .enum(["text", "image", "audio", "document", "sticker", "video", "location", "contact"])
     .optional()
@@ -164,6 +165,11 @@ export const crmStartConversationAndSend: McpToolDefinition<typeof inputShape> =
           phone_number: input.phone_number,
           name: input.name,
           phone_whatsapp: input.phone_whatsapp,
+        }).catch((erro: unknown) => {
+          if (erro instanceof Error && erro.message === "sem_canal_de_telefone") {
+            throw new Error(FRASES_DE_FALHA.sem_canal_de_telefone);
+          }
+          throw erro;
         });
 
         const parsed = { ...mensagem, conversation_id: opened.conversation_id };

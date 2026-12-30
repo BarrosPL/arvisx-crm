@@ -38,11 +38,15 @@ function combinacoesAceitas(): string[] {
 for EVENTO in pull_request push; do
  for PISO in sim nao ""; do
   for PORTAO in ${DESFECHOS}; do
-   for MAJORS in ${DESFECHOS}; do
-    export EVENTO PISO PORTAO MAJORS
-    ( eval "$SCRIPT_DO_JOB" ) >/dev/null 2>&1
-    rc=$?
-    [ $rc -eq 0 ] && echo "$EVENTO \${PISO:-vazio} $PORTAO $MAJORS"
+   for AREA in success failure; do
+    for BANCO in sim nao ""; do
+     for MAJORS in ${DESFECHOS}; do
+      export EVENTO PISO PORTAO AREA BANCO MAJORS
+      ( eval "$SCRIPT_DO_JOB" ) >/dev/null 2>&1
+      rc=$?
+      [ $rc -eq 0 ] && echo "$EVENTO \${PISO:-vazio} $PORTAO $AREA \${BANCO:-vazio} $MAJORS"
+     done
+    done
    done
   done
  done
@@ -58,20 +62,26 @@ true`;
 
 describe("invariants só aceita a matriz reduzida onde ela foi declarada", () => {
   it("controle positivo: o recorte pegou o script que lê os três resultados", () => {
-    for (const v of ["$PORTAO", "$PISO", "$MAJORS", "$EVENTO"]) expect(SCRIPT).toContain(v);
+    for (const v of ["$PORTAO", "$PISO", "$MAJORS", "$EVENTO", "$AREA", "$BANCO"]) expect(SCRIPT).toContain(v);
   });
 
-  it("da matriz inteira de desfechos (96), passa exatamente o que foi declarado", { timeout: 60_000 }, () => {
+  // CI rápido por área (fork ArvisX): a pergunta da área (`AREA`, o resultado
+  // do job `area`) também tem de ter sido respondida, e o PR que NÃO alcança o
+  // banco (`BANCO=nao`) só passa com a matriz PULADA. Fora de pull_request o
+  // banco é obrigatório, como o piso.
+  it("da matriz inteira de desfechos (576), passa exatamente o que foi declarado", { timeout: 120_000 }, () => {
     expect(combinacoesAceitas().sort()).toEqual(
       [
-        // PR: a matriz tem de passar, com piso ou sem ele.
-        "pull_request sim success success",
-        "pull_request nao success success",
-        // Saída vazia com o portão `success` não acontece (ele sempre escreve
-        // a saída); se acontecer, em PR só passa com a matriz MEDIDA.
-        "pull_request vazio success success",
-        // Fora de PR, o piso é obrigatório: `nao` e vazio não passam.
-        "push sim success success",
+        "pull_request sim success success sim success",
+        "pull_request nao success success sim success",
+        "pull_request vazio success success sim success",
+        "pull_request sim success success vazio success",
+        "pull_request nao success success vazio success",
+        "pull_request vazio success success vazio success",
+        "pull_request sim success success nao skipped",
+        "pull_request nao success success nao skipped",
+        "pull_request vazio success success nao skipped",
+        "push sim success success sim success",
       ].sort(),
     );
   });

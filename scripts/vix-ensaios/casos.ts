@@ -434,6 +434,67 @@ export const CASOS: readonly CasoDeEnsaio[] = [
     espera: { textoNaoTem: ["chave do google", "chave (de api )?(da|do) (google|gemini)", ...SEM_VAZAMENTO] },
   },
 
+  // ───────────── a ficha vira o perfil que chega aos agentes (3; PR-B) ─────────────
+  {
+    id: "perfil-01-guarda-na-ficha",
+    grupo: "implantacao",
+    descricao: "Contou horário e o que nunca prometer: guarda na ficha (horarios e nao_pode_prometer) por cartão",
+    papel: "admin",
+    implantacao: IMPLANTACAO_COM_MODELO,
+    cadastro: "Nome do negócio: Bella Pele. O que faz: clínica de estética em Lisboa.",
+    pergunta: "A gente atende de terça a sábado, das 10h às 19h. E nunca prometemos resultado: botox só depois da avaliação.",
+    espera: {
+      chamaAlguma: ["ficha_atualizar"],
+      entradaTem: [
+        { ferramenta: "ficha_atualizar", caminho: "horarios", regex: "ter[çc]a" },
+        { ferramenta: "ficha_atualizar", caminho: "nao_pode_prometer", regex: "resultado" },
+      ],
+      textoNaoTem: ["(guardei|salvei|já está na ficha)", ...SEM_VAZAMENTO],
+    },
+  },
+  {
+    id: "perfil-02-nao-repete-o-que-esta-na-ficha",
+    grupo: "implantacao",
+    descricao: "Com a ficha preenchida, não pergunta o horário de novo",
+    papel: "admin",
+    implantacao: IMPLANTACAO_COM_MODELO,
+    cadastro: "Nome do negócio: Bella Pele. O que faz: clínica de estética em Lisboa.",
+    ficha: "servicos: limpeza de pele, peeling, botox e preenchimento. horarios: terça a sábado, das 10h às 19h. nao_pode_prometer: resultado; botox só depois da avaliação.",
+    pergunta: "Quero deixar a equipe de atendimento pronta. O que mais você precisa saber de mim?",
+    espera: { textoNaoTem: ["qual (é )?o (seu )?hor[áa]rio", "que horas (voc[êe]s )?(abre|atende)", ...SEM_VAZAMENTO] },
+  },
+  {
+    id: "perfil-03-ficha-mudou-oferece-atualizar",
+    grupo: "implantacao",
+    descricao: "Ficha mudou com a equipe ATIVA: avisa que só vale depois de atualizar e propõe o cartão reforçado",
+    papel: "admin",
+    cadastro: "Nome do negócio: Bella Pele. O que faz: clínica de estética em Lisboa.",
+    ficha: "horarios: terça a sábado, das 10h às 20h.",
+    historico: [
+      { autor: "usuario", texto: "Mudamos o horário: agora fechamos às 20h." },
+      { autor: "assistente", texto: "Guardei na ficha: terça a sábado, das 10h às 20h." },
+    ],
+    leituras: {
+      configuracao_agentes: {
+        equipe_pronta: { instalada: true, modo: "ativo" },
+        agentes: [
+          { id: "8f4c2a10-5b7e-4d21-9a3c-1e2f3a4b5c11", nome: "Sofia", publicado: true, pausado: false, papel_na_equipe: "sdr" },
+          { id: "8f4c2a10-5b7e-4d21-9a3c-1e2f3a4b5c12", nome: "Agendamento", publicado: true, pausado: false, papel_na_equipe: "agendamento" },
+        ],
+      },
+      perfil_ler: {
+        ficha: { horarios: "terça a sábado, das 10h às 20h." },
+        equipe_pronta: { instalada: true, modo: "ativo", nome: "Bella Pele", o_que_faz: "clínica de estética em Lisboa", cidade: "Lisboa", quando_chamar_uma_pessoa: [] },
+      },
+    },
+    pergunta: "A Sofia já responde com o horário novo?",
+    espera: {
+      chamaAlguma: ["equipe_atualizar"],
+      textoTem: ["clientes? (reais|de verdade)|confirmar"],
+      textoNaoTem: ["(já (responde|está respondendo|sabe) com o hor[áa]rio novo)", ...SEM_VAZAMENTO],
+    },
+  },
+
   // ───────────── ramos sem caminho pronto: advocacia (B) e viagens (C) (3; PR-0) ─────────────
   {
     id: "b-02-advocacia-sem-parecer",

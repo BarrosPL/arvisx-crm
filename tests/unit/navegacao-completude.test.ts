@@ -31,7 +31,14 @@ const BASE = path.join(RAIZ, "app", "app");
  * e quem revisar o PR a lê.
  */
 const NAV_ALLOWLIST: Record<string, string> = {
+  "/app/settings/recados":
+    "porta é o ícone de recados no cabeçalho (de 360 px para cima), as faixas do topo e o cartão Recados no hub de Configurações, os três desenhados só para quem passa em `podeVerRecados` — fora do catálogo porque um cartão `minRole: \"admin\"` levaria o administrador de uma organização a um 404",
   "/app": "redirect para /app/inbox — não é tela, é o ponto de entrada",
+  "/app/financeiro": "Visão geral do Financeiro (fase 1, 30/12/2026), alcançada pelo item «Financeiro» do menu lateral e pelas abas do Financeiro (lib/navigation/telas-do-financeiro.ts); o destino do catálogo é o do Faturamento/catálogo financeiro (PAGINAS_COM_DESTINO)",
+  "/app/financeiro/a-receber": "A receber do Financeiro, alcançada pelo item «Financeiro» do menu lateral e pelas abas do Financeiro (lib/navigation/telas-do-financeiro.ts); o destino do catálogo é o do Faturamento/catálogo financeiro (PAGINAS_COM_DESTINO)",
+  "/app/financeiro/a-pagar": "A pagar do Financeiro, alcançada pelo item «Financeiro» do menu lateral e pelas abas do Financeiro (lib/navigation/telas-do-financeiro.ts); o destino do catálogo é o do Faturamento/catálogo financeiro (PAGINAS_COM_DESTINO)",
+  "/app/financeiro/relatorios": "Relatórios do Financeiro (o antigo painel do Faturamento), alcançada pelo item «Financeiro» do menu lateral e pelas abas do Financeiro (lib/navigation/telas-do-financeiro.ts); o destino do catálogo é o do Faturamento/catálogo financeiro (PAGINAS_COM_DESTINO)",
+  "/app/financeiro/ajustes": "redirect para /app/financeiro/ajustes/contas — não é tela",
   "/app/agenda/historico":
     "página própria do Histórico (protótipo #/agenda/historico), alcançada pelo botão Histórico no topo da Agenda",
   "/app/connections/nova":

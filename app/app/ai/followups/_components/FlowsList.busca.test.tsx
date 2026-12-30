@@ -114,6 +114,34 @@ describe('Follow-ups: "oficina" deixa só o fluxo de oficinas mecânicas', () =>
   });
 });
 
+describe.each([
+  [undefined, "/app/ai/followups"],
+  ["atendimento", "/app/ai/atendimento"],
+] as const)("cartão do fluxo na superfície %s", (surface, base) => {
+  function abrir(canWrite: boolean) {
+    h.lista = LISTA;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <FlowsList initialData={LISTA} canWrite={canWrite} surface={surface} />
+      </QueryClientProvider>,
+    );
+  }
+
+  it("quem edita abre o editor pelo cartão", () => {
+    abrir(true);
+    expect(screen.getByRole("link", { name: /Retomada pós-venda/ })).toHaveAttribute("href", `${base}/f3`);
+  });
+
+  it("quem só lê vê o cartão inteiro, sem link", () => {
+    abrir(false);
+    expect(screen.getByText("Retomada pós-venda")).toBeVisible();
+    // ArvisX: a lista é a tabela do protótipo (uma linha por fluxo), não cartões.
+    expect(screen.getAllByRole("row")).toHaveLength(LISTA.length + 1);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+});
+
 describe("Follow-ups: filtro por status", () => {
   it("o status entra na busca (o protótipo não tem o seletor): \"rascunho\" deixa só os rascunhos", () => {
     const campo = montar();

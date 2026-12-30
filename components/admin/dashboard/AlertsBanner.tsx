@@ -11,7 +11,6 @@ import { useT } from "@/hooks/i18n/useT";
  */
 export function AlertsBanner({ alerts }: { alerts: AlertItemType[] }) {
   const t = useT();
-  const visible = alerts.slice(0, 10);
   return (
     <section className="rounded-md border border-border bg-surface p-5" aria-labelledby="alertas-ativos">
       <h2 id="alertas-ativos" className="flex items-center gap-1 font-display text-lg leading-tight font-semibold">
@@ -25,18 +24,14 @@ export function AlertsBanner({ alerts }: { alerts: AlertItemType[] }) {
       {alerts.length === 0 ? (
         <p className="mt-3 text-sm text-text-muted">{t("Nenhum alerta crítico no momento. Tudo certo!")}</p>
       ) : (
-        <ul className="mt-3">
-          {visible.map((alert) => (
+        // Upstream 1.178: todos os alertas, com rolagem (antes só os 10 primeiros).
+        <ul className="mt-3 max-h-80 overflow-y-auto">
+          {alerts.map((alert) => (
             <li key={alert.id}>
               <AlertItem alert={alert} />
             </li>
           ))}
         </ul>
-      )}
-      {alerts.length > 10 && (
-        <p className="pt-2 text-xs text-text-muted">
-          +{alerts.length - 10} {t("alertas adicionais")}
-        </p>
       )}
     </section>
   );

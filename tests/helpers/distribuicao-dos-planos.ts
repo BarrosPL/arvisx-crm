@@ -65,6 +65,8 @@ export const PREMIUM_A_MAIS = [
   "/app/proposals", // CRM › Propostas
   "/app/products", // CRM › Produtos
   "/app/comandas", // CRM › Comandas
+  "/app/pagamentos", // Análise › Pagamentos de clientes (1.180, módulo opcional; mesmo degrau do Financeiro)
+  "/app/settings/pagamentos", // Organização › Receber pagamentos (1.180, módulo opcional)
   "/app/campaigns", // CRM › Campanhas
   "/app/settings/tenant/proposals", // Organização › Propostas (configuração)
   "/app/settings/tenant/proposals/modelos", // Organização › Modelos de proposta

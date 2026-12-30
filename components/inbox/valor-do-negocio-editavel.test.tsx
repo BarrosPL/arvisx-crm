@@ -65,6 +65,7 @@ vi.mock("@/hooks/contacts/useUpdateContact", () => ({
 // testes próprios (tarefa-da-demanda-no-inbox, tarefas-da-demanda-no-painel).
 vi.mock("@/components/inbox/TarefasDaDemanda", () => ({ TarefasDaDemanda: () => null }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  useModulosLigados: () => [],
   useAuth: () => ({
     user: { support: null, is_platform_admin: false },
     activeOrg: { orgId: "org-1", name: "Org", role: estado.papel, currency: "BRL" },
@@ -207,6 +208,51 @@ describe("painel do inbox — valor do negócio editável", () => {
     // Inteiro de centavos — nunca float (float no `int` do banco é 422).
     expect(Number.isInteger(enviado.value_cents)).toBe(true);
     expect(enviado.value_cents).toBe(123456);
+  });
+
+  it("keeps a newer estimate editable after the first save finishes", async () => {
+    const pending = Promise.withResolvers<void>();
+    patch.mockReturnValueOnce(pending.promise);
+    renderPainel();
+    const user = userEvent.setup();
+    const field = await screen.findByTestId("inbox-valor-input");
+    // ArvisX: o botão Salvar só existe com o campo mexido; lê-se de novo a cada passo.
+    const save = () => screen.getByTestId("inbox-valor-salvar");
+    await user.clear(field);
+    await user.type(field, "120");
+    await user.click(save());
+    await waitFor(() => expect(save()).toBeDisabled());
+
+    await user.clear(field);
+    await user.type(field, "235,75");
+    get.mockResolvedValue(resumo([{ ...NEGOCIO, value_cents: 12000 }]));
+    pending.resolve();
+    await waitFor(() => expect(save()).toBeEnabled());
+    expect(screen.getByTestId("inbox-valor-input")).toHaveValue("235,75");
+    expect(patch).toHaveBeenCalledOnce();
+
+    await user.click(save());
+    await waitFor(() => expect(patch).toHaveBeenNthCalledWith(2, "/api/v1/leads/l-1", { value_cents: 23575 }));
+  });
+
+  it("blocks a second save via Enter while the Save button is disabled", async () => {
+    const pending = Promise.withResolvers<void>();
+    patch.mockReturnValueOnce(pending.promise);
+    renderPainel();
+    const user = userEvent.setup();
+    const field = await screen.findByTestId("inbox-valor-input");
+    await user.clear(field);
+    await user.type(field, "120{Enter}");
+    // ArvisX: o botão Salvar só existe com o campo mexido (e some quando salva).
+    await waitFor(() => expect(screen.getByTestId("inbox-valor-salvar")).toBeDisabled());
+    await user.keyboard("{Enter}");
+    // ArvisX: o painel relê o resumo ao salvar; a releitura traz o valor gravado.
+    get.mockResolvedValue(resumo([{ ...NEGOCIO, value_cents: 12000 }]));
+    pending.resolve();
+    await waitFor(() => expect(screen.queryByTestId("inbox-valor-salvar")).toBeNull());
+
+    expect(patch).toHaveBeenCalledOnce();
+    expect((field as HTMLInputElement).value).toContain("120,00");
   });
 
   it("2. quem está abaixo do piso vê o valor e NÃO recebe input", async () => {

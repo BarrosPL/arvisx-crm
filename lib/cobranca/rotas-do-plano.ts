@@ -42,6 +42,8 @@ export const PAGINAS_LIVRES: Readonly<Record<string, string>> = {
   "/app": "início: só redireciona para a primeira tela que a pessoa vê",
   "/app/fora-do-plano": "a própria tela de 'isso não está no seu plano'",
   "/app/settings/atualizacao": "do dono do servidor (platform admin), não da empresa; tem gate próprio",
+  "/app/settings/recados":
+    "recados do upstream: do dono do servidor, não da empresa; tem gate próprio (podeVerRecados) e no nosso deploy o canal fica desligado (RECADOS_GERAL)",
   "/app/settings/canal-oficial": "rota antiga: só redireciona para Conexões, que o plano decide",
   "/app/settings/templates": "rota antiga: só redireciona para Conexões, que o plano decide",
   "/app/ai/vix": "a página do Vix: quem decide se o assistente vale para a empresa é a trava dele (estadoDoVix), como no 'Perguntar ao Vix' do menu",
@@ -76,6 +78,11 @@ export const PAGINAS_COM_DESTINO: Readonly<Record<string, NavDestinationId>> = {
   "/app/pipelines": "/app/kanban",
   // A tela de um módulo conectado (`/app/m/<slug>`) é parte de Extensões.
   "/app/m": "/app/extensions",
+  // O Módulo Financeiro (fase 1, 30/12/2026): Visão geral, A receber, A pagar e
+  // Relatórios são o que era o Faturamento; Ajustes é o que era o catálogo de
+  // Configurações › Financeiro. Ninguém ganha nem perde acesso na mudança.
+  "/app/financeiro": "/app/faturamento",
+  "/app/financeiro/ajustes": "/app/settings/tenant/financeiro",
   // A área Automações do protótipo (`#/automacoes`, `#/automacoes/webhooks`,
   // `#/automacoes/followups`) mostra as MESMAS telas de Webhooks e Follow-ups.
   "/app/automacoes": "/app/webhooks",
@@ -239,11 +246,15 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
     leituras: {
       "/api/v1/financeiro/catalogo/formas": ["/app/comandas", "/app/faturamento", "/app/honorarios"],
       "/api/v1/financeiro/catalogo/contas": ["/app/comandas", "/app/faturamento", "/app/honorarios"],
+      // A receber e A pagar (telas do Faturamento) mostram a categoria e escolhem o fornecedor (9904).
+      "/api/v1/financeiro/catalogo/planos_de_conta": ["/app/faturamento"],
+      "/api/v1/financeiro/catalogo/fornecedores": ["/app/faturamento"],
     },
   },
   "/api/v1/financeiro/comandas": "/app/comandas",
   "/api/v1/financeiro/fidelidade": "/app/comandas",
   "/api/v1/financeiro/lancamentos": "/app/faturamento",
+  "/api/v1/financeiro/saldos": "/app/faturamento", // saldo por conta da Visão geral (migration 9904)
   "/api/v1/health": LIVRE,
   "/api/v1/honorarios": "/app/honorarios",
   // Hotelaria (1.145): LIVRE porque `entrada/[token]` recebe a reserva do sistema do hotel (vem de
@@ -271,6 +282,7 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
   "/api/v1/onboarding": LIVRE,
   "/api/v1/operacao": { destino: "/app/operacao", tambem: ["/app/operacao/relatorios"] },
   "/api/v1/pacotes-de-ramo": LIVRE, // Modelos prontos: valem em todo plano (decisão do dono); portas no onboarding, no Vix e em Organização
+  "/api/v1/pagamentos": LIVRE, // cobranças na conversa e na ficha (Inbox); gate próprio pelo módulo opcional (_portao.ts)
   "/api/v1/people": "/app/people",
   "/api/v1/phone-numbers": LIVRE, // Conexões
   "/api/v1/profile": LIVRE, // foto do perfil da própria pessoa (conta): casca e Minha conta
@@ -300,6 +312,7 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
   "/api/v1/settings/assinatura": LIVRE, // assinatura das mensagens do Inbox
   "/api/v1/settings/assistente-do-crm": LIVRE, // chave da empresa, em /app/settings/tenant (porta essencial)
   "/api/v1/settings/atendimento": "/app/settings/atendimento", // pesquisa de satisfação, na tela Distribuição de atendimento
+  "/api/v1/settings/aviso-de-quem-atende": "/app/settings/atendimento", // aviso de quem atende, na tela Distribuição de atendimento
   "/api/v1/settings/campanhas": "/app/campaigns",
   "/api/v1/settings/catalogo": LIVRE, // chave da empresa, em /app/settings/tenant (porta essencial)
   "/api/v1/settings/links-de-contato": "/app/settings/links-de-contato",

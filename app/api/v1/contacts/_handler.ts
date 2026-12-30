@@ -10,6 +10,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { numerosExcluidosDaOrganizacao, trocaPelaDeNumeroVivo } from "@/lib/channels/conversa-de-numero-excluido";
+import {
+  apagarPessoaSeFicouVazia,
+  pessoaSairiaJunto,
+} from "@/lib/crm-b2b/pessoa-vazia";
 import { revogarAcessosDoContato } from "@/lib/mcp/servidor-externo/do-agente/revogacao";
 import { logger } from "@/lib/logger";
 import { observeServiceOrigin } from "@/lib/atendimento/origem";
@@ -379,6 +383,8 @@ export async function listContactsHandler(
     query = query.contains("tags", q.tag);
   }
   if (q.source) query = query.eq("source", q.source);
+  if (q.responsavel === "ninguem") query = query.is("carteira_user_id", null);
+  else if (q.responsavel) query = query.eq("carteira_user_id", q.responsavel);
   // `yes` responde "quem pediu para não ser incomodado"; `no`, quem não pediu
   // opt-out. Só o opt-out: exclusão de campanha e anonimizados não entram aqui.
   if (q.blocked) query = query.eq("is_blocked", q.blocked === "yes");
@@ -615,7 +621,8 @@ export async function getContactHandler(
  * trocado, o 23505 continua no 500: não se inventa 409 sobre um conflito que
  * não se sabe qual é.
  *
- * O `contact_id` devolvido vem SEMPRE da releitura, nunca do corpo.
+ * O `contact_id` devolvido vem SEMPRE da releitura, nunca do corpo — e só vai quando a
+ * sessão de quem pede lê a ficha. Fora da vista dela, o 409 sai com a mesma frase, sem o id.
  */
 async function erroDeConflitoUnico(
   supabase: SB,
@@ -626,6 +633,14 @@ async function erroDeConflitoUnico(
 ): Promise<ApiError | null> {
   if (erro.code !== "23505") return null;
   const idioma = ctx.idioma ?? "pt-BR";
+  const conflito = (idNaVista: string | undefined, mensagem: string) =>
+    new ApiError(
+      409,
+      "contact_exists",
+      idNaVista ? { contact_id: idNaVista } : undefined,
+      ctx.requestId,
+      mensagem,
+    );
 
   // 1) CPF e e-mail — só quando o erro NOMEIA o índice (#3084). Vem ANTES do
   //    telefone: o PATCH da tela reenvia o telefone do PRÓPRIO contato, e a
@@ -638,11 +653,15 @@ async function erroDeConflitoUnico(
       if (existente) {
         // O aviso nomeia o documento do país da organização (#5285): "Outro país" não tem CPF.
         const { documento } = await perfilDaOrganizacao(supabase, ctx.organization_id);
-        return new ApiError(
-          409,
-          "contact_exists",
-          { contact_id: existente.id },
-          ctx.requestId,
+        // O hash só o servidor lê; se a ficha está na vista, quem responde é a sessão, pelo id.
+        const { data: naVista } = await supabase
+          .from("contacts")
+          .select("id")
+          .eq("organization_id", ctx.organization_id)
+          .eq("id", existente.id)
+          .maybeSingle();
+        return conflito(
+          naVista ? existente.id : undefined,
           traduzir(documento.mensagemRepetido ?? "Já existe um contato com este documento.", idioma),
         );
       }
@@ -651,15 +670,9 @@ async function erroDeConflitoUnico(
   if (indice === INDICE_EMAIL) {
     const email = typeof campos.email === "string" ? campos.email : null;
     if (email) {
-      const existente = await encontrarContatoPorEmail(supabase, ctx.organization_id, email);
-      if (existente) {
-        return new ApiError(
-          409,
-          "contact_exists",
-          { contact_id: existente.id },
-          ctx.requestId,
-          traduzir("Já existe um contato com este e-mail.", idioma),
-        );
+      const naVista = await encontrarContatoPorEmail(supabase, ctx.organization_id, email);
+      if (naVista ?? (await encontrarContatoPorEmail(createAdminClient(), ctx.organization_id, email))) {
+        return conflito(naVista?.id, traduzir("Já existe um contato com este e-mail.", idioma));
       }
     }
   }
@@ -671,15 +684,13 @@ async function erroDeConflitoUnico(
   if (indice === INDICE_CPF || indice === INDICE_EMAIL) return null;
   const telefone = typeof campos.phone_number === "string" ? campos.phone_number : null;
   if (telefone) {
-    const existente = await encontrarContatoPorTelefone(supabase, ctx.organization_id, telefone);
+    // A ficha que guarda o número pode estar fora da vista de quem cadastra (pessoal de outra
+    // pessoa): o servidor a encontra, e a resposta continua sendo o 409.
+    const naVista = await encontrarContatoPorTelefone(supabase, ctx.organization_id, telefone);
+    const existente =
+      naVista ?? (await encontrarContatoPorTelefone(createAdminClient(), ctx.organization_id, telefone));
     if (existente && existente.id !== excluirId) {
-      return new ApiError(
-        409,
-        "contact_exists",
-        { contact_id: existente.id },
-        ctx.requestId,
-        traduzir("Já existe um contato com este telefone.", idioma),
-      );
+      return conflito(naVista?.id, traduzir("Já existe um contato com este telefone.", idioma));
     }
   }
 
@@ -824,8 +835,12 @@ export async function createContactHandler(
   // `service_role`, e com o cliente do cookie a RPC voltava 42501 — o contato
   // gravava e a conversa nunca abria. A organização já veio de fonte confiável
   // (sessão ou token) em `ctx`, e a escolha da sessão e a RPC filtram por ela.
+  // “Salvar e iniciar conversa” delega a abertura a open-with-contact.
+  // O cadastro pelo negócio e a prospecção mantêm suas próprias regras.
+  const porta = opcoes.porta ?? "manual";
+  const escolherDepois = porta === "manual" && !linkedLeadId && input.abrir_conversa === false;
   const conversa = await abrirConversaDoContatoNovo(createAdminClient(), {
-    porta: opcoes.porta ?? "manual",
+    porta: escolherDepois ? "manual_com_escolha" : porta,
     organizationId: ctx.organization_id,
     contactId: contact.id,
     phoneNumber: contact.phone_number,
@@ -1139,13 +1154,89 @@ export async function patchContactHandler(
     : null;
   patch.updated_at = new Date().toISOString();
 
-  const { data: updated, error: updErr } = await supabase
-    .from("contacts")
-    .update(patch)
-    .eq("organization_id", ctx.organization_id)
-    .eq("id", contactId)
-    .select(SELECT_COLS)
-    .maybeSingle();
+  const gravar = () =>
+    supabase
+      .from("contacts")
+      .update(patch)
+      .eq("organization_id", ctx.organization_id)
+      .eq("id", contactId)
+      .select(SELECT_COLS)
+      .maybeSingle();
+  let { data: updated, error: updErr } = await gravar();
+
+  // O NÚMERO NOVO JÁ É UM TELEFONE EXTRA (30/12/2026, cliente com número de São
+  // Tomé, +239 e 7 dígitos). O agente de pós-venda pediu para o número extra da
+  // ficha virar o principal. O gatilho "um número, uma ficha" (migration 9043)
+  // recusa com 23505 o principal que repete um extra, inclusive da MESMA ficha, e
+  // a releitura do conflito só procura principais (e exclui a própria ficha):
+  // o 23505 virava 500 e nada era gravado. Só depois do 23505 os extras são lidos:
+  //  - extra DESTA ficha: é a troca do "Tornar principal" (`fn_tornar_telefone_principal`,
+  //    migration 9048), numa operação só; o principal antigo vira extra, e o resto do
+  //    pedido é gravado de novo sem o número;
+  //  - extra de OUTRA ficha: 409 com o id de quem tem o número, nada gravado.
+  let principalPromovido: { antes: string | null; depois: string } | null = null;
+  // A recusa do gatilho se reconhece pela mensagem dele (`telefone_de_outra_ficha`).
+  const recusaDoGatilhoDeTelefone = (e: { code?: string; message?: string } | null) =>
+    e?.code === "23505" && /telefone_de_outra_ficha/.test(e.message ?? "");
+  if (recusaDoGatilhoDeTelefone(updErr) && typeof patch.phone_number === "string") {
+    const numero = patch.phone_number;
+    const { data: extras, error: errExtras } = await supabase
+      .from("contact_phones")
+      .select("id, contact_id")
+      .eq("organization_id", ctx.organization_id)
+      .in("phone_number", phoneLookupVariants(numero))
+      .limit(5);
+    if (errExtras) {
+      throw new ApiError(500, "internal_error", undefined, ctx.requestId, errExtras.message);
+    }
+    const linhas = (extras ?? []) as { id: string; contact_id: string }[];
+    const deOutraFicha = linhas.find((l) => l.contact_id !== contactId);
+    if (deOutraFicha) {
+      throw new ApiError(
+        409,
+        "contact_exists",
+        { contact_id: deOutraFicha.contact_id },
+        ctx.requestId,
+        traduzir("Já existe um contato com este telefone.", ctx.idioma ?? "pt-BR"),
+      );
+    }
+    const destaFicha = linhas.find((l) => l.contact_id === contactId);
+    if (destaFicha) {
+      const { error: errTroca } = await supabase.rpc("fn_tornar_telefone_principal", {
+        p_org: ctx.organization_id,
+        p_contato: contactId,
+        p_extra: destaFicha.id,
+      });
+      if (errTroca) {
+        if (errTroca.code === "23505") {
+          throw new ApiError(
+            409,
+            "phone_in_use",
+            undefined,
+            ctx.requestId,
+            traduzir("Este número já está em outra ficha.", ctx.idioma ?? "pt-BR"),
+          );
+        }
+        if (errTroca.code === "P0002") {
+          throw new ApiError(
+            404,
+            "not_found",
+            undefined,
+            ctx.requestId,
+            traduzir("Contato não encontrado.", ctx.idioma ?? "pt-BR"),
+          );
+        }
+        throw new ApiError(500, "internal_error", undefined, ctx.requestId, errTroca.message);
+      }
+      principalPromovido = {
+        antes: (existing as { phone_number?: string | null }).phone_number ?? null,
+        depois: numero,
+      };
+      // O número já está no principal; grava o resto do pedido.
+      delete patch.phone_number;
+      ({ data: updated, error: updErr } = await gravar());
+    }
+  }
 
   if (updErr) {
     // #3084: o PATCH grava pela MESMA tabela e cai nas MESMAS travas únicas —
@@ -1154,6 +1245,18 @@ export async function patchContactHandler(
     // dado; qualquer outro conflito segue no 500 de sempre.
     const conflito = await erroDeConflitoUnico(supabase, ctx, patch, updErr, contactId);
     if (conflito) throw conflito;
+    // A recusa do gatilho "um número, uma ficha" que a releitura não explicou (o
+    // número é extra de uma ficha fora da vista, por exemplo) é conflito, nunca 500.
+    // 23505 de outra origem segue no 500 de sempre.
+    if (recusaDoGatilhoDeTelefone(updErr)) {
+      throw new ApiError(
+        409,
+        "phone_in_use",
+        undefined,
+        ctx.requestId,
+        traduzir("Este número já está em outra ficha.", ctx.idioma ?? "pt-BR"),
+      );
+    }
     throw new ApiError(500, "internal_error", undefined, ctx.requestId, updErr.message);
   }
   if (!updated) {
@@ -1193,6 +1296,11 @@ export async function patchContactHandler(
   }
   if (input.consent !== undefined) {
     sensiveis.consent_scopes = Object.keys(input.consent);
+  }
+  if (principalPromovido) {
+    sensiveis.old_phone_number = principalPromovido.antes;
+    sensiveis.new_phone_number = principalPromovido.depois;
+    if (!fields.includes("phone_number")) fields.push("phone_number");
   }
 
   await supabase
@@ -1376,10 +1484,14 @@ const VINCULOS_RESTRICT_NAO_APAGADOS: ReadonlyArray<{
  * por organização, um id alheio responderia "sem vínculos" e a tela diria que é
  * seguro excluir algo que quem chamou nem enxerga.
  */
-async function contatoExistente(supabase: SB, ctx: HandlerCtx, contactId: string): Promise<void> {
+async function contatoExistente(
+  supabase: SB,
+  ctx: HandlerCtx,
+  contactId: string,
+): Promise<{ person_id: string | null }> {
   const { data: existing, error: selErr } = await supabase
     .from("contacts")
-    .select("id, organization_id")
+    .select("id, organization_id, person_id")
     .eq("id", contactId)
     .eq("organization_id", ctx.organization_id)
     .maybeSingle();
@@ -1396,6 +1508,7 @@ async function contatoExistente(supabase: SB, ctx: HandlerCtx, contactId: string
       traduzir("Contato não encontrado.", ctx.idioma ?? "pt-BR"),
     );
   }
+  return { person_id: (existing as { person_id?: string | null }).person_id ?? null };
 }
 
 /**
@@ -1450,9 +1563,15 @@ export async function vinculosDoContatoHandler(
   supabase: SB,
   ctx: HandlerCtx,
   contactId: string,
-): Promise<{ vinculos: string[]; por_tabela: Record<string, number> }> {
-  await contatoExistente(supabase, ctx, contactId);
-  return contarVinculosRestrict(supabase, ctx, contactId);
+): Promise<{ vinculos: string[]; por_tabela: Record<string, number>; pessoa_sai_junto: boolean }> {
+  const { person_id } = await contatoExistente(supabase, ctx, contactId);
+  const contagem = await contarVinculosRestrict(supabase, ctx, contactId);
+  // Aviso do diálogo (A33): este é o último contato da pessoa, e ela sai junto.
+  // Só é `true` para quem leva a pessoa junto (gerente, administrador, e o
+  // atendente com a opção da empresa ligada); com os demais a pessoa fica.
+  // É só informação: o que barra a exclusão continua sendo `vinculos`.
+  const pessoa_sai_junto = await pessoaSairiaJunto(supabase, ctx.organization_id, person_id, contactId);
+  return { ...contagem, pessoa_sai_junto };
 }
 
 export async function deleteContactHandler(
@@ -1460,7 +1579,7 @@ export async function deleteContactHandler(
   ctx: HandlerCtx,
   contactId: string,
 ): Promise<{ id: string }> {
-  await contatoExistente(supabase, ctx, contactId);
+  const { person_id: pessoaDoContato } = await contatoExistente(supabase, ctx, contactId);
 
   const a = actorAuditPayload(ctx.actor);
 
@@ -1502,9 +1621,10 @@ export async function deleteContactHandler(
   //
   // Agora a rota chama `fn_apagar_contato_com_historico` (migration 0488), que
   // apaga as três na ordem certa do RESTRICT dentro de uma transação só: ou sai
-  // tudo, ou não sai nada. É `security invoker` — a RLS de quem chama continua
-  // valendo, e o filtro de `organization_id` é do banco (argumento + where), não
-  // do chamador. Nenhum service role entra aqui.
+  // tudo, ou não sai nada. É `security definer` (9792) e confere de quem
+  // chama o que a exclusão pede: papel, suporte com escrita, segundo fator e as
+  // conversas que a pessoa vê. O filtro de `organization_id` é do banco (argumento +
+  // where). Nenhum service role entra aqui.
   //
   // A exceção, antes da transação: os acessos OAuth do contato a servidores
   // MCP externos (9095). A cascata apaga o token, e sem ele não há revogação no
@@ -1580,6 +1700,21 @@ export async function deleteContactHandler(
     requestId: ctx.requestId,
     metadata: a.metadataActor,
   });
+
+  // A pessoa que perdeu o ÚLTIMO contato sai junto (A33) quando quem excluiu
+  // leva a pessoa junto: gerente e administrador (regra de `people_delete`), ou
+  // o atendente quando a empresa ligou a opção (doc 544). Depois da exclusão
+  // confirmada e do evento. Quem decide é `pessoa-vazia.ts`, a partir da sessão.
+  if (pessoaDoContato) {
+    await apagarPessoaSeFicouVazia(supabase, {
+      organizationId: ctx.organization_id,
+      personId: pessoaDoContato,
+      contactId,
+      actorUserId: a.actorUserId,
+      metadataActor: a.metadataActor,
+      requestId: ctx.requestId,
+    });
+  }
 
   return { id: contactId };
 }

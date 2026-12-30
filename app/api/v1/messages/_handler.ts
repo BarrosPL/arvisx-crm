@@ -29,7 +29,7 @@ import { logger } from "@/lib/logger";
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { ApiError } from "@/lib/api/types";
+import { ApiError, FalhaExplicada } from "@/lib/api/types";
 import { decidirPreGoLiveDoCanalViaSupabase } from "@/lib/ai/elegibilidade/consulta-pre-go-live";
 import { lerModoIaComDono } from "@/lib/ai/elegibilidade/ia-com-dono";
 import type { Actor, HandlerCtx } from "@/lib/api/handlers/types";
@@ -37,7 +37,7 @@ import { CHAVE_DO_ENVIO_POR_TOKEN, envioPorTokenDoAtor, tokenExternoDoAtor } fro
 import { audit, isServiceRoleConfigured } from "@/lib/audit";
 import { metadataDoModulo } from "@/lib/audit/ator-modulo";
 import { traduzir } from "@/lib/i18n/dicionario";
-import { podeVerPessoal } from "@/lib/inbox/pessoal";
+import { COLUNAS_DA_MARCA, marcaPermite } from "@/lib/inbox/pessoal";
 import { assertOrgOperante } from "@/lib/organizacao/operante";
 import {
   CHANNEL_SESSION_REF_COLUMNS,
@@ -75,6 +75,7 @@ import {
   nomeDeArquivoSeguro,
   nomeDoDocumentoParaEnvio,
 } from "@/lib/messaging/media/nome-para-envio";
+import { CHAVE_DA_COBRANCA, semLinkNemCodigo } from "@/lib/messaging/ponteiro-da-cobranca";
 import { semChavesDaDerivacao } from "@/lib/messaging/media/leitura-adiada";
 import { pedeTranscricaoDoAudioEnviado } from "@/lib/messaging/media/derivable";
 import {
@@ -131,7 +132,7 @@ import {
   PRAZO_PADRAO_DO_SILENCIO_DA_TELA_MINUTOS,
 } from "@/lib/schemas/routing";
 import { jidsDeMencao, participanteDoJid } from "@/lib/grupos/mencao-no-envio";
-import { rotularParticipantes } from "@/lib/grupos/rotulos-de-participantes";
+import { completarPeloQueOGrupoJaViu, rotularParticipantes } from "@/lib/grupos/rotulos-de-participantes";
 import { CHAVE_DAS_MENCOES, textoComMencoesResolvidas } from "@/lib/messaging/mencoes-de-grupo";
 import type { RemetenteDeGrupo } from "@/lib/messaging/remetente-de-grupo";
 
@@ -178,7 +179,7 @@ type SB = SupabaseClient;
  * do próprio CRM.
  */
 async function removerEcoDoProprioEnvio(
-  supabase: SB,
+  cliente: () => SB,
   organizationId: string,
   conversationId: string,
   minhaLinhaId: string,
@@ -193,6 +194,7 @@ async function removerEcoDoProprioEnvio(
   // trocar uma duplicata visível por um status mentiroso. O pior caso aceitável
   // é não conseguir remover, que é exatamente o mundo de antes desta função.
   try {
+    const supabase = cliente();
     const { error } = await supabase
       .from("messages")
       .delete()
@@ -430,7 +432,7 @@ function conversaNaoEncontrada(ctx: HandlerCtx): ApiError {
 
 async function conferirConversaDoHistorico(
   supabase: SB, ctx: HandlerCtx, conversationId: string, confirmarConversa: boolean,
-) {
+): Promise<boolean> {
   // Pessoal não é alcançável pelo histórico de QUEM NÃO É DONO (spec 21, etapa
   // 7): a conversa sumiu da lista e o link direto dá 404, então o histórico
   // recusa junto — defesa em profundidade, com o mesmo 404 mudo para não
@@ -440,42 +442,27 @@ async function conferirConversaDoHistorico(
   // metade — a conversa abriria no cabeçalho e a thread viria vazia, que é pior
   // que o 404, porque parece que as mensagens sumiram.
   //
-  // Duas consultas planas (sem embed, sem `maybeSingle`): o dublê do invariante
-  // de paginação traduz a cadeia em SQL literal e só modela esses métodos.
-  const { data: donas, error: erroDaConversa } = await supabase
+  // A marca vem na própria linha da conversa (campos calculados, `COLUNAS_DA_MARCA`):
+  // responde também a quem alcança a conversa sem enxergar a ficha do contato. Sem a
+  // linha não há histórico a ler. Falha de leitura é 500: sem saber a marca não há resposta.
+  //
+  // Consulta plana (sem embed, sem `maybeSingle`): o dublê do invariante de paginação
+  // traduz a cadeia em SQL literal e só modela esses métodos.
+  const { data: conversas, error } = await supabase
     .from("conversations")
-    .select("contact_id")
+    .select(COLUNAS_DA_MARCA)
     .eq("id", conversationId)
     .eq("organization_id", ctx.organization_id)
     .limit(1);
-  if (confirmarConversa && erroDaConversa) {
-    throw new ApiError(500, "internal_error", undefined, ctx.requestId, erroDaConversa.message);
+  if (error) {
+    throw new ApiError(500, "internal_error", undefined, ctx.requestId, error.message);
   }
-  if (confirmarConversa && !donas?.length) {
-    throw conversaNaoEncontrada(ctx);
+  if (!conversas?.length) {
+    if (confirmarConversa) throw conversaNaoEncontrada(ctx);
+    return false;
   }
-  const contatoId = ((donas ?? []) as Array<{ contact_id?: string | null }>)[0]?.contact_id ?? null;
-  let contatoDaConversa: { is_personal?: boolean; personal_owner_user_id?: string | null } | null =
-    null;
-  if (contatoId) {
-    const { data: contato, error: erroDoContato } = await supabase
-      .from("contacts")
-      .select("is_personal, personal_owner_user_id")
-      .eq("id", contatoId)
-      .eq("organization_id", ctx.organization_id)
-      .limit(1);
-    if (confirmarConversa && erroDoContato) {
-      throw new ApiError(500, "internal_error", undefined, ctx.requestId, erroDoContato.message);
-    }
-    contatoDaConversa =
-      ((contato ?? []) as Array<{
-        is_personal?: boolean;
-        personal_owner_user_id?: string | null;
-      }>)[0] ?? null;
-  }
-  if (!podeVerPessoal(ctx.actor, contatoDaConversa)) {
-    throw conversaNaoEncontrada(ctx);
-  }
+  if (!marcaPermite(ctx.actor, conversas[0])) throw conversaNaoEncontrada(ctx);
+  return true;
 }
 
 export async function listMessagesHandler(
@@ -485,7 +472,9 @@ export async function listMessagesHandler(
   q: ListMessagesQuery,
   { confirmarConversa = false }: { confirmarConversa?: boolean } = {},
 ): Promise<ListMessagesResult> {
-  await conferirConversaDoHistorico(supabase, ctx, conversationId, confirmarConversa);
+  if (!(await conferirConversaDoHistorico(supabase, ctx, conversationId, confirmarConversa))) {
+    return { messages: [], cursor: null, has_more: false };
+  }
 
   // A CONSULTA VAI DO MAIS NOVO PARA O MAIS VELHO — de propósito.
   //
@@ -608,9 +597,12 @@ export function previewFrom(input: {
   media_url?: string;
   media_storage_path?: string;
   type?: string;
+  /** Da cobrança: a prévia chega a modelos sem o ponteiro da mensagem, então nasce sem o link. */
+  cobrancaId?: string;
 }): string {
   if (!input.body && !input.media_url && !input.media_storage_path) return "";
-  return previaDaMensagem(input.body ?? null, input.type ?? "media");
+  const body = input.body ? semLinkNemCodigo(input.body, { [CHAVE_DA_COBRANCA]: input.cobrancaId }) : null;
+  return previaDaMensagem(body, input.type ?? "media");
 }
 
 const SEGUNDOS_DA_URL_ASSINADA = 600;
@@ -966,7 +958,7 @@ export async function sendMessageHandler(
     if (numero.leitura === "indisponivel") {
       // Falha FECHADA: um erro transitório não pode reabrir o vazamento em
       // silêncio, e nada foi enviado.
-      throw new ApiError(
+      throw new FalhaExplicada(
         503,
         "numero_do_atendente_indisponivel",
         undefined,
@@ -1413,15 +1405,22 @@ export async function sendMessageHandler(
   // `mentions`, e fora dele a lista é ignorada — nunca motivo de recusa (a
   // menção é enfeite, como a citação). JID malformado já foi barrado no schema;
   // `jidsDeMencao` só tira repetição. O nome de cada um é resolvido AQUI, pela
-  // mesma régua da menção recebida (`rotularParticipantes`), para a bolha da
-  // enviada e a da recebida mostrarem o mesmo nome para a mesma pessoa.
+  // mesma régua da menção recebida — o contato do CRM (`rotularParticipantes`)
+  // e, para quem não é contato, o nome com que a pessoa já escreveu NESTE grupo
+  // (`completarPeloQueOGrupoJaViu`, #6944) —, para a bolha da enviada e a da
+  // recebida mostrarem o mesmo nome para a mesma pessoa.
   const jidsMencionados = c.is_group && input.type === "text" ? jidsDeMencao(input.mentions) : [];
   const mencoesDoEnvio: RemetenteDeGrupo[] =
     jidsMencionados.length > 0
-      ? await rotularParticipantes(
+      ? await completarPeloQueOGrupoJaViu(
           supabase,
           ctx.organization_id,
-          jidsMencionados.map(participanteDoJid).filter((m): m is RemetenteDeGrupo => m !== null),
+          c.id,
+          await rotularParticipantes(
+            supabase,
+            ctx.organization_id,
+            jidsMencionados.map(participanteDoJid).filter((m): m is RemetenteDeGrupo => m !== null),
+          ),
         )
       : [];
 
@@ -1521,6 +1520,8 @@ export async function sendMessageHandler(
     // `input.sem_assinatura` com ator humano. Forjada no `metadata`, faria a
     // edição e os reenvios pularem a assinatura de uma mensagem que saiu assinada.
     [CHAVE_SEM_ASSINATURA]: _semAssinaturaDoCliente,
+    // O ponteiro da cobrança é do SERVIDOR: `ctx.cobrancaId`, posto pelo serviço de pagamentos.
+    [CHAVE_DA_COBRANCA]: _cobrancaDoCliente,
     ...metadataDeEntrada
   } = input.metadata ?? {};
   // QUEM ENVIOU, quando foi um sistema de fora por token de API: o id do token
@@ -1589,7 +1590,8 @@ export async function sendMessageHandler(
     // (a mensagem recebida já estava aqui antes).
     abre_conversa: abreConversa,
     body: input.body ?? null,
-    media_url: input.media_url ?? null,
+    // Com arquivo próprio, o endereço é o dele: a linha guarda um só.
+    media_url: input.media_storage_path ? null : (input.media_url ?? null),
     media_mime: input.media_mime ?? null,
     media_storage_path: input.media_storage_path ?? null,
     media_size_bytes: input.media_size_bytes ?? null,
@@ -1635,6 +1637,7 @@ export async function sendMessageHandler(
       // O MESMO formato da menção recebida (`lib/messaging/mencoes-de-grupo.ts`):
       // a bolha resolve as duas pela mesma função, sem caminho novo (#5879).
       ...(mencoesDoEnvio.length > 0 ? { [CHAVE_DAS_MENCOES]: mencoesDoEnvio } : {}),
+      ...(ctx.cobrancaId ? { [CHAVE_DA_COBRANCA]: ctx.cobrancaId } : {}),
       ...(botoesDoModeloEnviado.length > 0 ? { [CHAVE_DOS_BOTOES_DO_MODELO]: botoesDoModeloEnviado } : {}),
       ...(envioPorToken ? { [CHAVE_DO_ENVIO_POR_TOKEN]: envioPorToken } : {}),
       // Os dois nomes viajam GRAVADOS porque o balão não faz join: "Fulano ·
@@ -1653,10 +1656,18 @@ export async function sendMessageHandler(
     },
   };
 
+  // O endereço da mídia é gravado pelo SERVIDOR (migration 9788): a sessão cria a
+  // linha de texto, e a de mídia nasce aqui, depois de a posse do arquivo e a URL
+  // terem sido conferidas acima. A organização é a da autenticação — a mesma que
+  // filtrou a leitura da conversa —, porque este cliente não passa pela RLS.
+  const gravador =
+    ctx.actor.type === "user" && (insertRow.media_url || insertRow.media_storage_path)
+      ? createAdminClient()
+      : supabase;
   await guardServiceEffect();
-  let { data: created, error: insErr } = await supabase
+  let { data: created, error: insErr } = await gravador
     .from("messages")
-    .insert(insertRow)
+    .insert({ ...insertRow, organization_id: ctx.organization_id })
     .select(MSG_COLS)
     .single();
 
@@ -2156,8 +2167,13 @@ export async function sendMessageHandler(
       const candidatosDoEco = externalId
         ? (adapter.echoExternalIds?.({ externalId, recipient: chatId }) ?? [externalId])
         : [];
+      // Mensagem é apagada só pelo servidor (migration 9792). O escopo é o da função: a
+      // organização da autenticação e a conversa que a leitura acima já autorizou.
       const limparEco = () =>
-        removerEcoDoProprioEnvio(supabase, ctx.organization_id, c.id, message.id, externalId, candidatosDoEco);
+        removerEcoDoProprioEnvio(
+          () => (ctx.actor.type === "user" ? createAdminClient() : supabase),
+          ctx.organization_id, c.id, message.id, externalId, candidatosDoEco,
+        );
       // A FORMA GRAVADA É A CANÔNICA DO CANAL (`adapter.canonicalExternalId`),
       // não o id cru que o adapter devolveu: é a string que o eco do webhook
       // grava (a cauda na conversa individual, desde o #1855; o id intacto em
@@ -2166,8 +2182,8 @@ export async function sendMessageHandler(
       // dele que vem a rede de segurança contra a corrida entre a limpeza e
       // este UPDATE.
       //
-      // No NOWEB nada muda: a resposta de envio já é a cauda (`3EB0…`) e a
-      // regra canônica a devolve intacta. No WEBJS ela vem como `_serialized`
+      // No NOWEB a resposta pode ser só a cauda (`3EB0…`). Em grupo, o canal
+      // precisa do destino para reconstruir o id do eco. No WEBJS ela vem como `_serialized`
       // (`true_<chat>_3EB0…`); gravada aqui, nunca colidia com a cauda do eco,
       // o `23505` não disparava e o eco que entrava nesse intervalo nascia como
       // segunda linha com a mesma frase (#196).
@@ -2181,7 +2197,7 @@ export async function sendMessageHandler(
       // Canais que não implementam o método (id simétrico) gravam exatamente o
       // que o envio devolveu.
       const idCanonico =
-        externalId !== null ? (adapter.canonicalExternalId?.(externalId) ?? externalId) : null;
+        externalId !== null ? (adapter.canonicalExternalId?.(externalId, chatId) ?? externalId) : null;
       const marcarEnviada = (comId: boolean) =>
         supabase
           .from("messages")
@@ -2480,6 +2496,7 @@ export async function sendMessageHandler(
       media_url: input.media_url,
       media_storage_path: input.media_storage_path,
       type: input.type,
+      cobrancaId: ctx.cobrancaId,
     }),
     // Resposta humana/CRM zera pendências — espelha fn_mark_conversation_message
     // outbound, que o envio pelo CRM não chama (só atualiza colunas à mão).

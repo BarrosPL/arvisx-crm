@@ -84,6 +84,8 @@ export const BLOCO_DA_TELA: Readonly<Partial<Record<NavDestinationId, BlocoId>>>
   "/app/proposals": "vender",
   "/app/products": "vender",
   "/app/comandas": "vender",
+  "/app/pagamentos": "vender", // 1.180, módulo opcional
+  "/app/settings/pagamentos": "vender", // 1.180, módulo opcional
   "/app/campaigns": "vender",
   "/app/settings/tenant/proposals": "vender",
   "/app/settings/tenant/proposals/modelos": "vender",

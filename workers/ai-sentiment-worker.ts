@@ -53,6 +53,7 @@ import { logger } from "@/lib/logger";
 import { aiDispatchModeSchema } from "@/lib/schemas/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { aConversaAgora, perguntarOsPedidosDoCliente } from "@/workers/ai-sentiment-worker.pedidos";
+import { semLinkNemCodigo } from "@/lib/messaging/ponteiro-da-cobranca";
 
 const SENTIMENT_MODEL = DEFAULT_CLASSIFIER_MODEL; // "anthropic/claude-haiku-4-5"
 const CLASSIFY_TIMEOUT_MS = 5_000;
@@ -743,7 +744,7 @@ async function lerUltimaFalaDaEquipe(
   try {
     const { data, error } = await admin
       .from("messages")
-      .select("body")
+      .select("body, metadata")
       .eq("organization_id", onde.organizationId)
       .eq("conversation_id", onde.conversationId)
       .eq("direction", "outbound")
@@ -752,8 +753,8 @@ async function lerUltimaFalaDaEquipe(
       .limit(1)
       .maybeSingle();
     if (error) return null;
-    const corpo = (data as { body?: string | null } | null)?.body ?? null;
-    return corpo && corpo.trim() ? corpo : null;
+    const linha = data as { body?: string | null; metadata?: unknown } | null;
+    return linha?.body?.trim() ? semLinkNemCodigo(linha.body, linha.metadata) : null;
   } catch {
     return null;
   }

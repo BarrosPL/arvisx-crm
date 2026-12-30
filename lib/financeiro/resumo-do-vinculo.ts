@@ -94,10 +94,14 @@ export function parametrosDoVinculo(vinculo: VinculoFinanceiro): string {
     : `crm_lead_id=${encodeURIComponent(vinculo.crm_lead_id)}`;
 }
 
-/** O Faturamento filtrado pelo vínculo (e, opcional, só os vencidos). */
+/**
+ * Financeiro › A receber filtrado pelo vínculo: todas as situações, ou só os
+ * vencidos. Era o Faturamento até a fase 1 do Módulo Financeiro (30/12/2026);
+ * o endereço antigo redireciona para cá com a mesma query.
+ */
 export function hrefDoFaturamento(vinculo: VinculoFinanceiro, opcoes: { vencidos?: boolean } = {}): string {
-  const base = `/app/faturamento?${parametrosDoVinculo(vinculo)}`;
-  return opcoes.vencidos ? `${base}&situacao=vencidos` : base;
+  const base = `/app/financeiro/a-receber?${parametrosDoVinculo(vinculo)}`;
+  return `${base}&situacao=${opcoes.vencidos ? "vencidos" : "todos"}`;
 }
 
 /**

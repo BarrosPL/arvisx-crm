@@ -149,6 +149,16 @@ const schema = z.object({
   // por `urlDoEco()` direto do process.env, no clique; declarado aqui para
   // constar do contrato de env.
   PROXY_ECHO_URL: z.string().optional().default(""),
+  // Verificação humana do chat no site (Cloudflare Turnstile). Só liga com as DUAS preenchidas.
+  TURNSTILE_SITE_KEY: z.string().optional().default(""),
+  TURNSTILE_SECRET_KEY: z.string().optional().default(""),
+  // Tetos diários (e o de 60/min por IP) do chat no site. Só "true" liga; em branco = desligado,
+  // sem derrubar o boot como um `z.enum` faria com a linha vazia do `.env.example`.
+  WEBCHAT_LIMITES_DIARIOS: z
+    .string()
+    .optional()
+    .default("")
+    .transform((v) => v.trim().toLowerCase() === "true"),
 
   /**
    * Retenção do arquivo do corpo cru dos webhooks (`webhook_events_log`).
@@ -402,6 +412,9 @@ const schema = z.object({
   // só a aceita em loopback E com o próprio app em loopback: numa VPS ela é
   // ignorada, com log. Vazio = as URLs oficiais do provedor.
   COBRANCA_API_BASE_URL_TESTE: z.string().optional().default(""),
+  // O mesmo, para a conta de recebimento da EMPRESA (lib/pagamentos/instalacao.ts):
+  // outra variável porque são duas credenciais e dois dublês.
+  PAGAMENTOS_API_BASE_URL_TESTE: z.string().optional().default(""),
   // Destinos internos que o DONO DA INSTALAÇÃO autoriza (decisão 22-d, #1004):
   // IPv4 e faixas CIDR IPv4 que a saída pode alcançar mesmo sendo rede interna,
   // e só para destinos que a própria INSTALAÇÃO configura (nunca o endereço que
@@ -630,6 +643,11 @@ const schema = z.object({
    * irmãs — quem interpreta é `lib/retencao/politica.ts`. Padrão 90, piso 7.
    */
   HOTELARIA_RECEBIMENTOS_RETENCAO_DIAS: z.string().optional().default(""),
+  /**
+   * Tarefas e relatórios do Trabalhadores (módulo opcional, migration 9884).
+   * `z.string()` pela MESMA razão das irmãs. Padrão 365, piso 90.
+   */
+  TRABALHADORES_RETENCAO_DIAS: z.string().optional().default(""),
 
   // LGPD export (S-08.04)
   LGPD_SIGNING_KEY: z.string().optional().default(""),
@@ -781,6 +799,23 @@ const schema = z.object({
    * pessoa, com teto `manager`. Instalação fresca não precisa dela. Nunca vai a log.
    */
   MODULE_JWT_PRIVATE_KEY: z.string().optional().default(""),
+
+  /**
+   * Canal de recados (`lib/recados/`). Vazio ou `ligado` deixam a decisão com a
+   * tela — um `ligado` aqui nunca religa o que alguém desligou por lá. Qualquer
+   * outro valor desliga e trava (`lib/recados/preferencias.ts`): a chave de
+   * privacidade falha para o lado de desligar, não para o de buscar.
+   */
+  RECADOS_GERAL: z.string().optional().default(""),
+  RECADOS_AVISOS: z.string().optional().default(""),
+  RECADOS_OPORTUNIDADES: z.string().optional().default(""),
+  /**
+   * Origem e chave pública (SPKI DER em base64, Ed25519) de outro canal — o e2e
+   * e um fork com canal próprio. A chave daqui SUBSTITUI as embutidas, não soma:
+   * uma origem trocada sem a chave dela não mostra nada. Vazio = o canal oficial.
+   */
+  RECADOS_ORIGEM: z.string().optional().default(""),
+  RECADOS_CHAVE_PUBLICA: z.string().optional().default(""),
 });
 
 let parsed = schema.safeParse(process.env);

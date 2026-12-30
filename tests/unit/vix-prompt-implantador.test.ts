@@ -40,9 +40,13 @@ describe("o Vix nunca diz que fez antes da ferramenta rodar", () => {
 
   it("ensinar o agente é material, não ficha (impl-07 do Haiku guardou na ficha)", () => {
     const p = montarPrompt(dados);
-    expect(p).toMatch(/Os agentes que atendem os clientes NÃO leem a ficha/);
+    // PR-B: a ficha chega à Equipe pronta só por versão nova; resposta exata segue sendo material.
+    expect(p).toMatch(/A ficha chega aos agentes da EQUIPE PRONTA, mas só por versão nova/);
+    expect(p).toMatch(/Agentes fora da Equipe pronta NÃO leem a ficha/);
+    expect(p).toMatch(/o caminho é o material de perguntas e respostas \(`conhecimento_criar_perguntas`\), não a ficha/);
     expect(descricao("conhecimento_criar_perguntas")).toMatch(/É O jeito de ensinar o agente/);
-    expect(descricao("ficha_atualizar")).toMatch(/NÃO a leem/);
+    expect(descricao("ficha_atualizar")).toMatch(/SÓ depois de equipe_atualizar/);
+    expect(descricao("ficha_atualizar")).toMatch(/fora da Equipe pronta NÃO a leem/);
   });
 
   it("etapa em outra posição: propõe mesmo assim e aponta o arrastar (acao-03)", () => {

@@ -31,6 +31,7 @@ import { filtrarListaProtegida, useRecuperacaoDaConversa } from "@/hooks/inbox/u
 import { useTrocaDeOrganizacaoDaConversa } from "@/hooks/inbox/useTrocaDeOrganizacaoDaConversa";
 import { ConversationList } from "./ConversationList";
 import { CoresDosCanaisProvider } from "@/hooks/channels/useCoresDosCanais";
+import { AvisoDeCanalPausado } from "./AvisoDeCanalPausado";
 import { BarraDeAcoesEmLote } from "./BarraDeAcoesEmLote";
 import { EtiquetarConversasEmLote } from "./EtiquetarConversasEmLote";
 import { InboxFilters, type InboxFiltersValue, type InboxTab } from "./InboxFilters";
@@ -963,6 +964,11 @@ function InboxNoEscopo({
     const query = params.toString();
     // Voltar pela história deixa a troca para o `popstate` (efeito de `idNaUrl`).
     if (navegarNoInbox(query ? `${pathname}?${query}` : pathname, selectedId, id) === "trocou") {
+      // A URL já é a de `id`: a marca acompanha, sem esperar o `useSearchParams`
+      // (que só alcança numa transição). Sem isto, voltar logo depois de abrir
+      // achava a marca ainda `null`, igual ao destino, e o `popstate` saía sem
+      // fechar — a conversa ficava presa com a URL da lista (e2e A-3/A-5).
+      ultimoIdNaUrl.current = id;
       trocarSelecao(id);
     }
   }, [selectedId, searchParams, pathname, linhaPermitida, trocarSelecao, conversasDaLista, filters.search]);
@@ -1458,6 +1464,8 @@ function InboxNoEscopo({
             }
           />
         </div>
+        {/* #6216: a lista tira as conversas de canal pausado, e é aqui que ela diz isso. */}
+        <AvisoDeCanalPausado />
         {/* O "Nova conversa" do celular: o botão flutuante (#5465). No
             computador ele fica no cabeçalho acima, como "Nova". */}
         <div className="md:hidden">

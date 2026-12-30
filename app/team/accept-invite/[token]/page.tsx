@@ -175,6 +175,9 @@ export default async function AcceptInvitePage({ params }: PageProps) {
         planLimitLabel={t(
           "A empresa que te convidou atingiu o limite de pessoas do plano. Avise quem te convidou.",
         )}
+        suspendedLabel={t(
+          "A empresa que te convidou está com a conta suspensa. Um novo link não resolve: fale com quem te convidou.",
+        )}
       />
     </Shell>
   );

@@ -48,7 +48,7 @@ export async function lerVendasDoPeriodo(
     const { data, error, count } = await db
       .from("crm_leads")
       .select(
-        "id, status, closed_at, value_cents, currency, pipeline_id, tags, contact_id, title, owner_user_id, vendas_registradas(id)",
+        "id, status, closed_at, value_cents, currency, pipeline_id, tags, contact_id, title, owner_user_id, lost_reason, vendas_registradas(id)",
         contar ? { count: "exact" } : undefined,
       )
       .eq("organization_id", p.orgId)

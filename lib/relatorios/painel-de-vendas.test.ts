@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { MOTIVO_DA_TRANSFERENCIA } from "@/lib/leads/motivo-da-perda";
+
 import { janelaDoRelatorio } from "./janela";
 import {
   DIAS_DA_SERIE_DIARIA,
@@ -50,12 +52,64 @@ describe("montarPainelDeVendas — os cartões", () => {
     expect(painel.ticket_medio_centavos).toBeNull();
   });
 
+  /**
+   * A troca de funil fecha a ORIGEM como `lost` e abre uma cópia no destino. O
+   * mesmo cliente, levado da Qualificação para Vendas e ganho lá, são duas
+   * linhas fechadas: uma "perdida" que ninguém perdeu e uma ganha.
+   */
+  it("levado para outro funil não é perda: nem no total, nem no recorte do funil de origem", () => {
+    const negocios: NegocioDoPainel[] = [
+      { ...perdido("2026-11-04T15:00:00Z"), pipeline_id: "qualificacao", lost_reason: MOTIVO_DA_TRANSFERENCIA },
+      { ...ganho("2026-11-10T15:00:00Z", 30_000), pipeline_id: "vendas" },
+      { ...perdido("2026-11-11T15:00:00Z"), pipeline_id: "vendas", lost_reason: "preco" },
+      // Perda sem motivo gravado continua sendo perda.
+      { ...perdido("2026-11-12T15:00:00Z"), pipeline_id: "vendas", lost_reason: null },
+    ];
+    // 1 ganho e 2 perdas de verdade: 1/3, e não 1/4.
+    expect(montar(negocios)).toMatchObject({ negocios_ganhos: 1, perdidos: 2, conversao: 1 / 3 });
+
+    // Na origem nada foi ganho nem perdido: sem base, `null`, e não 0%.
+    const origem = montarPainelDeVendas({
+      negocios,
+      janela: NOVEMBRO,
+      moedaDaOrganizacao: "BRL",
+      filtro: { pipeline_id: "qualificacao", tag: null },
+    });
+    expect(origem).toMatchObject({ negocios_ganhos: 0, perdidos: 0, conversao: null });
+  });
+
   it("venda em outra moeda conta como venda, mas fica fora da soma — e é declarada", () => {
     const painel = montar([ganho("2026-11-03T15:00:00Z", 10_000), ganho("2026-11-03T16:00:00Z", 99_999, "USD")]);
 
     expect(painel.vendas).toBe(2);
     expect(painel.vendido_centavos).toBe(10_000);
     expect(painel.excluidos.outra_moeda).toBe(1);
+  });
+
+  it("o vendido em cada outra moeda sai à parte, sem conversão, do maior para o menor", () => {
+    const painel = montarPainelDeVendas({
+      negocios: [ganho("2026-11-03T15:00:00Z", 10_000), ganho("2026-11-04T15:00:00Z", 5_000, "usd")],
+      janela: NOVEMBRO,
+      moedaDaOrganizacao: "BRL",
+      vendasRegistradas: [
+        { id: "e1", lead_id: null, contact_id: "c1", valor_cents: 70_000, currency: "EUR", data: "2026-11-05", tags: [] },
+        { id: "e2", lead_id: null, contact_id: "c2", valor_cents: 90_000, currency: "EUR", data: "2026-11-06", tags: [] },
+        { id: "b1", lead_id: null, contact_id: "c3", valor_cents: 1_000, currency: "BRL", data: "2026-11-06", tags: [] },
+      ],
+    });
+
+    expect(painel.vendido_centavos).toBe(11_000);
+    expect(painel.excluidos.outra_moeda).toBe(3);
+    expect(painel.vendido_em_outras_moedas).toEqual([
+      { moeda: "EUR", vendas: 2, centavos: 160_000 },
+      { moeda: "USD", vendas: 1, centavos: 5_000 },
+    ]);
+    expect(painel.lista.find((v) => v.id === "e1")?.outra_moeda).toEqual({ moeda: "EUR", centavos: 70_000 });
+    expect(painel.lista.find((v) => v.id === "b1")?.outra_moeda).toBeUndefined();
+  });
+
+  it("tudo na moeda da organização: nenhuma outra moeda", () => {
+    expect(montar([ganho("2026-11-03T15:00:00Z", 10_000)]).vendido_em_outras_moedas).toEqual([]);
   });
 
   it("negócio fora da janela, sem data ou em outro status não entra", () => {
