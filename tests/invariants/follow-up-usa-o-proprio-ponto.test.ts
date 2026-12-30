@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import pg from "pg";
+import { MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES } from "@/lib/ai/modelo-da-chave-da-plataforma";
 
 import type * as InboundTurn from "@/lib/agent-engine/agent/inbound-turn";
 import type * as FollowupTurn from "@/lib/agent-engine/agent/followup-turn";
@@ -57,7 +58,10 @@ const CONV = "eeeeeeee-0000-4000-8000-0000000000f4";
 const AGENT = "eeeeeeee-0000-4000-8000-0000000000f5";
 const VERSION = "eeeeeeee-0000-4000-8000-0000000000f6";
 
-const MODELO_DO_AGENTE = "claude-do-agente-publicado";
+// A versão roda pela chave da INSTALAÇÃO (sem credencial da empresa), e o agente
+// pago por ela roda só no modelo da chave da plataforma (decisão de 27/12/2026,
+// `lib/ai/modelo-da-chave-da-plataforma.ts`) — é com ele que a versão é publicada.
+const MODELO_DO_AGENTE = MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.model;
 const MODELO_DO_FOLLOWUP = "claude-barato-do-follow-up";
 
 /** Sexta, 14:30 em São Paulo — dentro da janela anti-ban de disparo (7h-22h). */

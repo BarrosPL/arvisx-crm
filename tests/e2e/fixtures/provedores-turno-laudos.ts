@@ -6,10 +6,15 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { z } from "zod";
 
 import type { ProviderRegistry } from "../../../lib/agent-engine/edge/llm/providers";
+import { MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES } from "../../../lib/ai/modelo-da-chave-da-plataforma";
 
 export type ProvedorDoTurnoLaudos = "anthropic" | "openai";
+// A conversa em Anthropic roda pela chave da INSTALAÇÃO, e o agente pago por ela
+// roda só no modelo da chave da plataforma (decisão de 27/12/2026,
+// `lib/ai/modelo-da-chave-da-plataforma.ts`). A em OpenAI usa a chave da
+// EMPRESA (`fixtures/turno-laudos.ts`), onde a escolha do modelo é livre.
 export const MODELOS_DO_TURNO = {
-  anthropic: "claude-sonnet-4-6",
+  anthropic: MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.model,
   openai: "gpt-4o-mini",
 } as const;
 export const RESPOSTA_DA_IA = "Resposta sintética da IA.";
