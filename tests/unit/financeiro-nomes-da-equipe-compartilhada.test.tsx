@@ -1,13 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@/lib/api/client", () => ({ apiClient: { get } }));
 
-import { Faturamento } from "@/app/app/faturamento/_client";
-import { CatalogoFinanceiro } from "@/app/app/settings/tenant/financeiro/_client";
+import { ResumoDoPeriodo } from "@/app/app/financeiro/relatorios/_resumo";
+import { AjustesDoFinanceiro } from "@/app/app/financeiro/ajustes/_catalogo";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 
 // O contrato real não oferece e-mail: o nome permitido vem em full_name.
@@ -48,7 +48,7 @@ beforeEach(() => {
             percent: 10,
           })),
       };
-    // Os rankings de negócios ganhos (#4280) moram na tela de Faturamento; aqui, sem venda.
+    // Os rankings de negócios ganhos (#4280) moram em Relatórios › Resumo do período; aqui, sem venda.
     if (url.startsWith("/api/v1/reports/comercial")) return { data: { sem_dados: true } };
     if (url.startsWith("/api/v1/reports/financeiro?"))
       return {
@@ -79,7 +79,17 @@ beforeEach(() => {
 describe("nomes financeiros no contrato compartilhado com o atendimento", () => {
   it("Comissão mostra full_name nas opções e regras, com a régua única para quem não tem nome (#3023)", async () => {
     const view = await atendimentoNoMesmoCache();
-    view.rerender(<CatalogoFinanceiro podeEditar comissaoDisponivel />);
+    view.rerender(<AjustesDoFinanceiro secao="comissao" podeEditar comissaoDisponivel />);
+    // Financeiro › Ajustes › Comissão (fase 1): a lista é a tabela, e o
+    // formulário abre num modal pelo "Adicionar regra".
+    const tabela = await screen.findByTestId("tabela-do-catalogo");
+    expect(await within(tabela).findByText("Técnica Azul")).toBeVisible();
+    // A regra da pessoa sem nome mostra o rótulo do helper; só o id DESCONHECIDO
+    // (que não está na equipe) cai em "alguém".
+    expect(within(tabela).getAllByText("alguém")).toHaveLength(1);
+    expect(within(tabela).getAllByText("Atendente CIHS")).toHaveLength(1);
+
+    fireEvent.click(screen.getByTestId("abrir-adicionar"));
     const pessoas = await screen.findByRole("combobox", { name: "Pessoa" });
     expect(await within(pessoas).findByRole("option", { name: "Técnica Azul" })).toHaveValue(
       "pessoa-azul",
@@ -89,20 +99,11 @@ describe("nomes financeiros no contrato compartilhado com o atendimento", () => 
     expect(within(pessoas).getByRole("option", { name: "Atendente CIHS" })).toHaveValue(
       "pessoa-sem-nome",
     );
-    const titulo = screen.getByRole("heading", { name: "Comissão", level: 2 });
-    const secao = titulo.closest("section")!;
-    expect(
-      await within(secao).findByText("Técnica Azul · 10%", { selector: "span" }),
-    ).toBeVisible();
-    // A regra da pessoa sem nome mostra o rótulo do helper; só o id DESCONHECIDO
-    // (que não está na equipe) cai em "alguém".
-    expect(within(secao).getAllByText("alguém · 10%")).toHaveLength(1);
-    expect(within(secao).getAllByText("Atendente CIHS · 10%")).toHaveLength(1);
   });
 
-  it("Faturamento nomeia a pessoa pelo full_name; null e desconhecido seguem «Sem responsável»", async () => {
+  it("Relatórios › Resumo do período nomeia a pessoa pelo full_name; null e desconhecido seguem «Sem responsável»", async () => {
     const view = await atendimentoNoMesmoCache();
-    view.rerender(<Faturamento podeLancar={false} moedaDaOrg="BRL" />);
+    view.rerender(<ResumoDoPeriodo moedaDaOrg="BRL" />);
     // Comissão por pessoa é a lista de barras do protótipo (`.bars`): nome,
     // barra e valor em cada item.
     const nome = await screen.findByText("Técnica Azul", { selector: "span" });

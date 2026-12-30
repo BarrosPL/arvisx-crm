@@ -16,7 +16,7 @@
  *    lado) e o título, que é o link, tem 44px.
  * 5. Detalhe da proposta enviada: aceitar, recusar e revisar ficam na tela.
  * 6. Meta Ads: o `-m-6` acompanha o `p-4` do `<main>` e a página não alarga.
- * 7. Faturamento: "Pagar" e "×" são dois alvos de 44px que não se cobrem, e no
+ * 7. A pagar (era o Faturamento): "Pagar" e "…" são dois alvos de 44px que não se cobrem, e no
  *    computador voltam ao tamanho de sempre.
  *
  * Por que cada tabela tem asserção própria: a tabela base envolve tudo num
@@ -372,33 +372,36 @@ test.describe("vendas e dinheiro no celular", () => {
     await semRolagemNoMain(page, "Meta Ads");
     await foto("06-meta-ads");
 
-    // 7. Faturamento: Pagar e × lado a lado, cada um com 44px, sem se cobrir.
-    await page.goto("/app/faturamento");
-    const pagar = page.getByTestId(`pagar-${ids.lancamento}`);
+    // 7. Financeiro › A pagar (era o Faturamento): "Pagar" e o "…" lado a lado,
+    // cada um com 44px, sem se cobrir. No celular a linha vira cartão.
+    await page.goto("/app/financeiro/a-pagar");
+    const pagar = page.getByTestId(`pagar-celular-${ids.lancamento}`);
     await expect(pagar).toBeVisible({ timeout: 30_000 });
-    const linha = page.locator("tr").filter({ has: pagar });
-    expect(await linha.evaluate((el) => getComputedStyle(el).display)).toBe("flex");
-    const remover = linha.getByRole("button", { name: "Remover lançamento" });
+    const mais = page.getByTestId(`mais-celular-${ids.lancamento}`);
     const p = await medir(pagar);
-    const x = await medir(remover);
-    for (const [rotulo, caixaDoBotao] of [["Pagar", p], ["×", x]] as const) {
+    const x = await medir(mais);
+    for (const [rotulo, caixaDoBotao] of [["Pagar", p], ["…", x]] as const) {
       expect(caixaDoBotao.height, `${rotulo}: altura`).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
       expect(caixaDoBotao.width, `${rotulo}: largura`).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
       expect(caixaDoBotao.right, `${rotulo}: fora da tela`).toBeLessThanOrEqual(BORDA_DIREITA);
     }
-    expect(p.right, "Pagar invade o ×").toBeLessThanOrEqual(x.left);
-    // O filtro "Todos | Vencidos" (spec do financeiro, item 3): 44px e dentro da tela.
+    expect(p.right, "Pagar invade o …").toBeLessThanOrEqual(x.left);
+    // O filtro de situação (spec do financeiro, item 3): 44px e dentro da tela.
     for (const id of ["filtro-todos", "filtro-vencidos"]) {
-      const caixa = await medir(page.getByTestId(id));
+      const caixa = await medir(page.getByTestId(id).filter({ visible: true }));
       expect(caixa.height, `${id}: altura`).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
       expect(caixa.right, `${id}: fora da tela`).toBeLessThanOrEqual(BORDA_DIREITA);
     }
-    await semRolagemNoMain(page, "Faturamento");
+    await semRolagemNoMain(page, "A pagar");
     await foto("07-faturamento");
 
-    // Controle: no computador, a linha é a de sempre e os botões voltam a texto.
+    // Controle: no computador, a tabela volta, com o botão na altura de mesa.
     await page.setViewportSize({ width: 1280, height: 800 });
-    expect(await linha.evaluate((el) => getComputedStyle(el).display)).toBe("table-row");
-    expect((await medir(pagar)).height, "Pagar no computador").toBeLessThan(PISO_DE_TOQUE);
+    const pagarNaMesa = page.getByTestId(`pagar-${ids.lancamento}`);
+    await expect(pagarNaMesa).toBeVisible();
+    expect(await page.locator("tr").filter({ has: pagarNaMesa }).evaluate((el) => getComputedStyle(el).display)).toBe(
+      "table-row",
+    );
+    expect((await medir(pagarNaMesa)).height, "Pagar no computador").toBeLessThan(PISO_DE_TOQUE);
   });
 });

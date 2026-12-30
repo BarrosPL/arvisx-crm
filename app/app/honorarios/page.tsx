@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 
+import { NavegacaoDoFinanceiro } from "@/components/financeiro/NavegacaoDoFinanceiro";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -32,6 +33,8 @@ export default async function Page() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {/* Honorários é uma das telas do Financeiro (decisão de 30/12/2026): as abas dele no topo. */}
+      <NavegacaoDoFinanceiro />
       <Honorarios
         podeGerenciar={ROLE_RANK[org.role] >= ROLE_RANK.manager}
         titulo={t("Honorários")}

@@ -1034,9 +1034,9 @@ const DADO_DO_OPERADOR_CONGELADO: { arquivo: string; expressao: string; motivo: 
     motivo: "par do array as const literal declarado nas linhas 636-639",
   },
   {
-    arquivo: "app/app/settings/tenant/financeiro/_client.tsx",
+    arquivo: "app/app/financeiro/ajustes/_catalogo.tsx",
     expressao: "r",
-    motivo: "valor de Object.entries(TIPO_DE_CONTA), tabela fechada do módulo iterada na linha 115",
+    motivo: "valor de Object.entries(TIPO_DE_CONTA), tabela fechada do módulo iterada no modal da conta",
   },
   {
     arquivo: "app/onboarding/done/_client.tsx",

@@ -90,9 +90,9 @@ describe("links", () => {
   it("monta o filtro do GET e o Faturamento filtrado", () => {
     expect(parametrosDoVinculo({ contact_id: "c1" })).toBe("contact_id=c1");
     expect(parametrosDoVinculo({ crm_lead_id: "n1" })).toBe("crm_lead_id=n1");
-    expect(hrefDoFaturamento({ crm_lead_id: "n1" })).toBe("/app/faturamento?crm_lead_id=n1");
+    expect(hrefDoFaturamento({ crm_lead_id: "n1" })).toBe("/app/financeiro/a-receber?crm_lead_id=n1&situacao=todos");
     expect(hrefDoFaturamento({ contact_id: "c1" }, { vencidos: true })).toBe(
-      "/app/faturamento?contact_id=c1&situacao=vencidos",
+      "/app/financeiro/a-receber?contact_id=c1&situacao=vencidos",
     );
   });
 });

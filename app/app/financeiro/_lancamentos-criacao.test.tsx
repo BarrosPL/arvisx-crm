@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { apiClient } from "@/lib/api/client";
-import { Faturamento } from "./_client";
+import { TitulosDoFinanceiro } from "./_titulos";
 
 vi.mock("@/lib/api/client", () => ({
   apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
@@ -15,6 +15,9 @@ vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(apiClient.get).mockImplementation(async (url) => {
+    if (url.startsWith("/api/v1/financeiro/lancamentos/totais"))
+      return { data: { hoje: "2026-12-29", de: null, ate: null, por_moeda: [] } };
+    if (url.startsWith("/api/v1/financeiro/lancamentos")) return { data: [], meta: { total: 0 } };
     if (url.startsWith("/api/v1/reports/comercial")) return { data: { sem_dados: true } };
     if (url === "/api/v1/financeiro/catalogo/contas") return { data: [{ id: "account-1", name: "Caixa" }] };
     if (url.startsWith("/api/v1/reports/financeiro")) return { data: null };
@@ -23,8 +26,8 @@ beforeEach(() => {
   vi.mocked(apiClient.post).mockReset();
 });
 
-// ArvisX: no visual Órbita o formulário mora no modal "Novo lançamento"
-// (`NovoLancamento`), aberto pelo "Lançar" do cabeçalho (`abrir-lancamento`).
+// ArvisX: o formulário mora no modal "Novo a pagar" (`NovoLancamento`) de
+// Financeiro › A pagar, aberto pelo botão do cabeçalho (`abrir-lancamento`).
 // Ao salvar com sucesso o modal fecha; o rascunho limpo se confere reabrindo.
 async function abrirLancamento() {
   fireEvent.click(await screen.findByTestId("abrir-lancamento"));
@@ -38,7 +41,11 @@ async function reabrirLancamento() {
 
 async function enterExpense() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}><Faturamento podeLancar moedaDaOrg="BRL" /></QueryClientProvider>);
+  render(
+    <QueryClientProvider client={client}>
+      <TitulosDoFinanceiro direcao="out" podeLancar moedaDaOrg="BRL" situacaoInicial="aberto" vinculoInicial={null} />
+    </QueryClientProvider>,
+  );
   await abrirLancamento();
   fireEvent.change(screen.getByTestId("lancamento-conta"), { target: { value: "account-1" } });
   fireEvent.change(screen.getByTestId("lancamento-descricao"), { target: { value: "Office rent" } });

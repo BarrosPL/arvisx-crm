@@ -66,6 +66,8 @@ const REDIRECIONAMENTOS: Record<string, string> = {
   "app/app/settings/canal-oficial/page.tsx": "conectar canal vive em Conexões",
   "app/app/settings/templates/page.tsx": "template é sub-aba do canal oficial",
   "app/app/settings/tenant/whatsapp/page.tsx": "gestão de conexões vive em Conexões",
+  "app/app/settings/tenant/financeiro/page.tsx":
+    "o catálogo financeiro vive em Financeiro › Ajustes (fase 1 do Módulo Financeiro)",
 };
 
 /** Todos os `page.tsx` sob as Configurações, em caminho relativo à raiz. */
