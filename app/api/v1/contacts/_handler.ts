@@ -1165,7 +1165,10 @@ export async function patchContactHandler(
   //    pedido é gravado de novo sem o número;
   //  - extra de OUTRA ficha: 409 com o id de quem tem o número, nada gravado.
   let principalPromovido: { antes: string | null; depois: string } | null = null;
-  if (updErr?.code === "23505" && typeof patch.phone_number === "string") {
+  // A recusa do gatilho se reconhece pela mensagem dele (`telefone_de_outra_ficha`).
+  const recusaDoGatilhoDeTelefone = (e: { code?: string; message?: string } | null) =>
+    e?.code === "23505" && /telefone_de_outra_ficha/.test(e.message ?? "");
+  if (recusaDoGatilhoDeTelefone(updErr) && typeof patch.phone_number === "string") {
     const numero = patch.phone_number;
     const { data: extras, error: errExtras } = await supabase
       .from("contact_phones")
@@ -1232,20 +1235,16 @@ export async function patchContactHandler(
     // dado; qualquer outro conflito segue no 500 de sempre.
     const conflito = await erroDeConflitoUnico(supabase, ctx, patch, updErr, contactId);
     if (conflito) throw conflito;
-    // Conflito de unicidade que a releitura não explicou (o número é extra de uma
-    // ficha fora da vista, por exemplo): continua sendo conflito, nunca 500.
-    if (updErr.code === "23505") {
+    // A recusa do gatilho "um número, uma ficha" que a releitura não explicou (o
+    // número é extra de uma ficha fora da vista, por exemplo) é conflito, nunca 500.
+    // 23505 de outra origem segue no 500 de sempre.
+    if (recusaDoGatilhoDeTelefone(updErr)) {
       throw new ApiError(
         409,
-        patch.phone_number !== undefined ? "phone_in_use" : "state_conflict",
+        "phone_in_use",
         undefined,
         ctx.requestId,
-        traduzir(
-          patch.phone_number !== undefined
-            ? "Este número já está em outra ficha."
-            : "Outro contato já tem este dado.",
-          ctx.idioma ?? "pt-BR",
-        ),
+        traduzir("Este número já está em outra ficha.", ctx.idioma ?? "pt-BR"),
       );
     }
     throw new ApiError(500, "internal_error", undefined, ctx.requestId, updErr.message);
