@@ -10,11 +10,13 @@
  */
 import { seguirNoRoteiro } from "./_seguir";
 
+import { rascunhoDeQuadro } from "@/lib/assistente-gerencial/configurar-funil";
 import { audit } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { gravarQuadroAprovado } from "@/lib/onboarding/aplicar-quadro";
 import { normalizarProposta, validarProposta, type PropostaDeFunil } from "@/lib/onboarding/proposta-de-funil";
-import { requireOnboardingCtx, patchOnboardingState, recusaEmTexto, OnboardingError } from "./_shared";
+import { carregarQuadroAtual } from "@/lib/onboarding/quadro-do-passo";
+import { requireOnboardingCtx, loadOnboardingState, patchOnboardingState, recusaEmTexto, OnboardingError } from "./_shared";
 
 /**
  * ⚠️ O lado da LEITURA deste passo NÃO mora aqui. Todo export de módulo
@@ -46,9 +48,18 @@ export type ResultadoDoQuadro =
  * diferente a cada clique.
  */
 export async function aplicarQuadro(formData: FormData): Promise<ResultadoDoQuadro> {
+  const quadroDaAba = formData.get("quadro_da_aba");
   let ctx;
   try {
     ctx = await requireOnboardingCtx();
+    const orgDaAba = formData.get("organizacao_da_aba");
+    const usuarioDaAba = formData.get("usuario_da_aba");
+    if (quadroDaAba !== null || orgDaAba !== null || usuarioDaAba !== null) {
+      if (orgDaAba !== ctx.orgId || usuarioDaAba !== ctx.userId || typeof quadroDaAba !== "string")
+        return { ok: false, erro: "A organização mudou. Reabra a tela." };
+      if ((await loadOnboardingState(ctx.orgId)).onboardedAt)
+        return { ok: false, erro: "O primeiro acesso já foi concluído. Abra o funil no CRM." };
+    }
   } catch (err) {
     if (err instanceof OnboardingError) return { ok: false, erro: recusaEmTexto(err, "Sua sessão expirou. Entre de novo.") };
     throw err;
@@ -66,9 +77,21 @@ export async function aplicarQuadro(formData: FormData): Promise<ResultadoDoQuad
   const proposta: PropostaDeFunil = normalizarProposta(
     (bruta ?? {}) as { nome?: unknown; etapas?: unknown },
   );
+  if (quadroDaAba !== null) {
+    const enviado = rascunhoDeQuadro.safeParse(bruta);
+    if (!enviado.success || proposta.etapas.length !== enviado.data.etapas.length)
+      return { ok: false, erro: "Dê a cada coluna um nome diferente." };
+  }
   const veredito = validarProposta(proposta);
   if (!veredito.ok) return { ok: false, erro: veredito.erros.join(" ") };
 
+  // O alvo vem da sessão. A cópia da aba serve apenas para recusar um quadro que mudou.
+  if (quadroDaAba !== null) {
+    const atual = await carregarQuadroAtual(createAdminClient(), ctx.orgId);
+    if (!atual) return { ok: false, erro: "Não encontrei o quadro desta empresa." };
+    if (quadroDaAba !== JSON.stringify(atual))
+      return { ok: false, erro: "O quadro mudou. Reabra o passo antes de confirmar." };
+  }
   const origem = String(formData.get("origem") ?? "pacote") === "ia" ? "ia" : "pacote";
   // A gravação e o registro do passo são os mesmos do Vix (`lib/onboarding/aplicar-quadro.ts`).
   const gravado = await gravarQuadroAprovado(createAdminClient(), { orgId: ctx.orgId, proposta, origem });

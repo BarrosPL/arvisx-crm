@@ -28,7 +28,7 @@ import type { ChannelProvider } from "@/lib/channels/capabilities";
 import { usePacingKnobs } from "@/hooks/channels/usePacingKnobs";
 import { AntiBanSheet } from "./AntiBanSheet";
 import { GruposSheet } from "./GruposSheet";
-import { PairingOptions } from "./PairingOptions";
+import { CodigoVencido, PairingOptions } from "./PairingOptions";
 import { ChannelAcervo } from "./ChannelAcervo";
 import { ProxyDoNumero } from "./ProxyDoNumero";
 import { ProxyPadraoDaEmpresa } from "./ProxyPadraoDaEmpresa";
@@ -464,6 +464,21 @@ export function ConnectionsClient({
       invalidate();
     },
     [invalidate],
+  );
+
+  // Outro código para quem deixou o anterior vencer. O intento vencido de quem nunca
+  // pareou já foi ARQUIVADO (#3416) e reconectar um arquivado é recusado (409): ali
+  // o caminho é começar uma conexão nova, no mesmo diálogo.
+  const gerarOutroCodigo = useCallback(
+    async (sessionId: string) => {
+      try {
+        await forcePair(sessionId);
+      } catch (err) {
+        if (!(err instanceof ApiError) || err.code !== "channel_archived") throw err;
+        await handleConnectNew();
+      }
+    },
+    [forcePair, handleConnectNew],
   );
 
   // Gera um QR NOVO para um número que NUNCA foi pareado. O caminho suave
@@ -1103,7 +1118,7 @@ export function ConnectionsClient({
           aceiteDoRiscoNoQr={aceiteDoRiscoNoQr}
           onClose={fecharQr}
           onConnected={handleConnected}
-          onForcePair={forcePair}
+          onForcePair={gerarOutroCodigo}
         />
       )}
 
@@ -1335,6 +1350,8 @@ function QrDialog({
   // A confirmação vale para a espera em que foi pedida: com a mesma chave do
   // prazo, ela some sozinha quando o status muda ou outra tentativa começa.
   const [chaveConfirmando, setChaveConfirmando] = useState<string | null>(null);
+  const [mostrouCodigo, setMostrouCodigo] = useState(false);
+  const [telefone, setTelefone] = useState("");
   const done = useRef(false);
 
   // O prazo é por espera, não por visita à janela: a chave muda quando o status
@@ -1363,6 +1380,7 @@ function QrDialog({
         if (cancelled) return;
         const s = res.data.status;
         setStatus(s);
+        if (s === "SCAN_QR_CODE") setMostrouCodigo(true);
         if (s === "WORKING" && !done.current) {
           done.current = true;
           onConnected();
@@ -1437,7 +1455,7 @@ function QrDialog({
         </DialogHeader>
         <div className="flex min-h-[16rem] flex-col items-center justify-center gap-3 py-2">
           {status === "SCAN_QR_CODE" ? (
-            <PairingOptions key={sessionId} sessionId={sessionId} aceiteDoRiscoNoQr={aceiteDoRiscoNoQr} onCancelar={onClose} qr={
+            <PairingOptions key={sessionId} sessionId={sessionId} telefoneInicial={telefone} aoDigitarTelefone={setTelefone} aceiteDoRiscoNoQr={aceiteDoRiscoNoQr} onCancelar={onClose} qr={
             // Sem `key={tick}`: trocar só o src reaproveita o mesmo <img>, e o
             // browser segura o frame anterior até decodificar o novo. Remontar o
             // elemento a cada refresh é o que causaria o flash branco.
@@ -1453,6 +1471,9 @@ function QrDialog({
               <CheckCircle size={28} weight="fill" aria-hidden />
               {t("Conectado!")}
             </div>
+          ) : mostrouCodigo && (status === "FAILED" || status === "STOPPED") ? (
+            // O código apareceu AQUI e a sessão caiu: venceu, ninguém desvinculou nada.
+            <CodigoVencido gerando={pairing} aoGerar={() => void gerarOutro()} />
           ) : status === "FAILED" || status === "STOPPED" ? (
             // Chegar aqui quase sempre significa credencial revogada: o número
             // foi desvinculado pelo celular e o engine não tem como voltar

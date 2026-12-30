@@ -2145,6 +2145,10 @@ export const AUDIT_ACTIONS = [
   // cron ou pelo botão "Gerar agora") ou a configuração mudou.
   "relatorio_mensal.gerado",
   "relatorio_mensal.configurado",
+  // O admin da plataforma reenviou o convite do dono pela página da empresa em
+  // `/admin` (#7208). `metadata`: `invite_id`, `email`, `email_dispatched`,
+  // `email_changed` e `revoked_invites`. A emissão segue em `member.invited`.
+  "tenant.owner_invite_resent",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */
