@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Módulo Financeiro — protótipo</title>
+<!--
+  Protótipo clicável do Módulo Financeiro (design em
+  docs/superpowers/specs/2026-12-29-modulo-financeiro-design.md).
+  Estático, sem build. Visual Órbita, paleta "Cinza claro" (tokens copiados de app/globals.css :root).
+  TODOS OS DADOS SÃO DE DEMONSTRAÇÃO: empresa fictícia de serviços, nomes e valores inventados.
+
+  Endereço do protótipo (estado na hash, cada tela tem o seu):
+    #tela=visao|receber|pagar|vendas|honorarios|relatorios|cadastros|extrato
+    &sub=resumo|dre|fluxo (relatórios) · contas|formas|plano|comissao|recorrencias|fornecedores (cadastros)
+    &visor=desk|cel  &estado=dados|carregando|vazio  &fase=1|2
+    &modal=novo|baixa|extrato|titulos|conta|fornecedor|fornecedor-editar|menu  &sit=aberto|vencidos|pagos|todos
+  Menu lateral: UM item "Financeiro" (decisão de 30/12). A troca entre as sete telas fica dentro do
+  Financeiro: abas no topo da área de conteúdo no computador; no celular, o seletor no cabeçalho
+  abre a folha com as sete telas.
+  ?shot=1 esconde a barra do protótipo (para os prints).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Familjen+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<style>
+:root{
+  --bg:#eff0f2; --surface:#fff; --elev:#e7e9ec; --s3:#dde0e4;
+  --text:#1a1d21; --muted:#474c54; --subtle:#5e636b;
+  --border:#dcdfe3; --strong:#c4c8ce; --control:#7c8189;
+  --cta:#3d434b; --cta-hover:#2e333a; --cta-leve:#e7e9ec;
+  --ouro:#2e9b6e; --ouro-texto:#1c6e4d; --ouro-fundo:#e7f5ee; --ouro-linha:#bde2cf;
+  --ok:#1b7650; --ok-bg:#eaf6ef; --ok-fg:#14593c;
+  --warn:#9a5e0c; --warn-bg:#fdf4e6; --warn-fg:#6f4409;
+  --err:#b42f2f; --err-bg:#fcedeb; --err-fg:#8a2222;
+  --info:#2860c0; --info-bg:#edf2fc; --info-fg:#1d4790;
+  --g1:#2e9b6e; --g2:#2a78d6; --g3:#eb6834; --g4:#6250d6; --g5:#eda100; --gant:#b8bcc3; --grade:#e9ebee;
+  --r-sm:6px; --r-md:10px; --r-lg:14px;
+  --sh-sm:0 1px 2px rgba(0,0,0,.05),0 1px 1px rgba(0,0,0,.03);
+  --sh-lg:0 18px 44px rgba(0,0,0,.12),0 4px 10px rgba(0,0,0,.05);
+  --f-text:"Onest",system-ui,sans-serif; --f-disp:"Familjen Grotesk","Onest",sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font:400 14px/1.5 var(--f-text);color:var(--text);background:#d9dce0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+input,select{font:inherit;color:var(--text)}
+.num{font-family:var(--f-disp);font-variant-numeric:tabular-nums}
+.mono{font-family:var(--f-mono);font-size:12px}
+
+/* ── barra do protótipo ── */
+.proto{position:sticky;top:0;z-index:50;background:#1a1d21;color:#e7e9ec;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:8px 14px;font-size:12px}
+.proto b{font-weight:600;color:#fff}
+.proto .demo{background:#eda100;color:#1a1d21;border-radius:4px;padding:2px 6px;font-weight:700;letter-spacing:.04em;font-size:10px}
+.proto select{background:#2c3036;color:#fff;border:1px solid #474c54;border-radius:6px;padding:4px 6px;font-size:12px}
+.seg{display:inline-flex;background:#2c3036;border-radius:999px;padding:2px}
+.seg button{padding:4px 10px;border-radius:999px;color:#bcc0c6;font-size:12px}
+.seg button[aria-pressed=true]{background:#e7e9ec;color:#1a1d21}
+.proto .url{font-family:var(--f-mono);font-size:11px;color:#86bea1;margin-left:auto}
+body.shot .proto{display:none}
+
+/* ── palco ── */
+.palco{min-height:calc(100vh - 44px)}
+body.shot .palco{min-height:100vh}
+.visor-cel .palco{display:flex;justify-content:center;align-items:flex-start;padding:20px 0}
+.visor-cel .app{width:390px;height:844px;border-radius:28px;border:8px solid #1a1d21;overflow:hidden;box-shadow:var(--sh-lg)}
+body.shot.visor-cel .palco{padding:0;display:block}
+body.shot.visor-cel .app{width:100%;height:auto;min-height:100vh;border:0;border-radius:0;box-shadow:none}
+
+/* ── app ── */
+.app{background:var(--bg);display:flex;position:relative}
+.visor-desk .app{min-height:calc(100vh - 44px)}
+body.shot.visor-desk .app{min-height:100vh}
+.lateral{width:264px;flex:none;background:var(--surface);border-right:1px solid var(--border);padding:16px 12px;display:flex;flex-direction:column;gap:4px}
+.marca{display:flex;align-items:center;gap:8px;padding:4px 8px 12px;font-family:var(--f-disp);font-weight:700;font-size:17px}
+.marca i{width:28px;height:28px;border-radius:8px;background:var(--cta);color:#fff;display:grid;place-items:center;font-size:16px}
+.empresa{border:1px solid var(--border);border-radius:var(--r-md);padding:8px 10px;display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.empresa .av{width:30px;height:30px;border-radius:50%;background:#2f6b5e;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:600;flex:none}
+.empresa b{font-size:13px;font-weight:600;display:block;line-height:1.2}
+.empresa small{font-size:11px;color:var(--subtle)}
+.grupo-menu{margin-top:8px}
+.grupo-menu h4{font:500 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--subtle);padding:6px 8px;display:flex;justify-content:space-between;align-items:center}
+.item{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:var(--r-sm);color:var(--muted);font-size:14px}
+.item:hover{background:var(--elev)}
+.item i{font-size:18px}
+.item.ativo{background:var(--ouro-fundo);color:var(--text);font-weight:600;box-shadow:inset 3px 0 0 var(--ouro)}
+.item.ativo i{color:var(--ouro-texto)}
+.item .cont{margin-left:auto;background:var(--err);color:#fff;border-radius:999px;font-size:11px;font-weight:600;padding:0 6px;line-height:18px}
+.item .tag2{margin-left:auto;font-size:10px;color:var(--subtle);border:1px solid var(--border);border-radius:4px;padding:0 4px}
+.fechado{opacity:.85}
+
+.principal{flex:1;min-width:0;padding:32px 40px 48px;display:flex;flex-direction:column;gap:20px}
+/* navegação interna do Financeiro (um item no menu; as sete telas aqui dentro, cada uma com endereço) */
+.fin-nav{margin:-32px -40px 4px;padding:0 40px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:stretch;gap:2px}
+.fin-nav .rotulo{font:500 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--subtle);display:flex;align-items:center;padding-right:14px;margin-right:6px;border-right:1px solid var(--border)}
+.fin-nav a{display:flex;align-items:center;gap:6px;height:48px;padding:0 12px;color:var(--muted);font-weight:500;font-size:14px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.fin-nav a:hover{color:var(--text);background:var(--elev)}
+.fin-nav a i{font-size:17px}
+.fin-nav a.ativa{color:var(--text);font-weight:600;border-bottom-color:var(--ouro)}
+.fin-nav a.ativa i{color:var(--ouro-texto)}
+.fin-nav .cont{background:var(--err);color:#fff;border-radius:999px;font-size:11px;font-weight:600;padding:0 6px;line-height:18px}
+.fin-nav .tag2{font-size:10px;color:var(--subtle);border:1px solid var(--border);border-radius:4px;padding:0 4px}
+.visor-cel .fin-nav{display:none}
+.cab{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.cab .tt{flex:1;min-width:0}
+.migalha{font-size:12px;color:var(--subtle);margin-bottom:4px;display:flex;gap:6px;align-items:center}
+.migalha a:hover{text-decoration:underline}
+h1{font:650 36px/1.05 var(--f-disp);letter-spacing:-.03em}
+.sub{color:var(--muted);margin-top:6px}
+.acoes{display:flex;gap:8px;flex-wrap:wrap}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 14px;border-radius:var(--r-sm);background:var(--cta);color:#fff;font-weight:600;font-size:14px;white-space:nowrap}
+.btn:hover{background:var(--cta-hover)}
+.btn.sec{background:var(--surface);color:var(--text);border:1px solid var(--strong)}
+.btn.sec:hover{background:var(--elev)}
+.btn.fant{background:none;color:var(--text);padding:0 8px}
+.btn.fant:hover{background:var(--elev)}
+.btn.peq{height:32px;padding:0 10px;font-size:13px}
+.btn i{font-size:16px}
+.btn .spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+
+.cartao{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;box-shadow:var(--sh-sm)}
+.cartao h3{font:600 16px var(--f-disp);display:flex;align-items:center;gap:8px}
+.cartao .h-sub{font-size:13px;color:var(--subtle);margin-top:2px}
+.cartao .rodape{font-size:12px;color:var(--subtle);margin-top:14px;border-top:1px solid var(--border);padding-top:10px}
+.cartao-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.grade{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.g-5-7{grid-template-columns:5fr 7fr}.g-7-5{grid-template-columns:7fr 5fr}
+
+.numero{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;box-shadow:var(--sh-sm);display:block;min-width:0}
+a.numero:hover{border-color:var(--strong)}
+.numero .rot{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.numero .val{font:650 26px/1.15 var(--f-disp);letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums}
+.numero .val2{font:600 15px var(--f-disp);color:var(--muted);font-variant-numeric:tabular-nums}
+.numero .nota{font-size:12px;color:var(--subtle);margin-top:4px}
+.numero.destaque{background:var(--ouro-fundo);border-color:var(--ouro-linha)}
+.numero.perigo .val{color:var(--err)}
+.numero.perigo .rot i{color:var(--err)}
+
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px;line-height:20px;white-space:nowrap}
+.b-ok{background:var(--ok-bg);color:var(--ok-fg)}.b-err{background:var(--err-bg);color:var(--err-fg)}.b-warn{background:var(--warn-bg);color:var(--warn-fg)}.b-info{background:var(--info-bg);color:var(--info-fg)}.b-neu{background:var(--elev);color:var(--muted)}
+.fase2{background:var(--ouro-fundo);color:var(--ouro-texto);border:1px solid var(--ouro-linha);font-size:10px;font-weight:700;letter-spacing:.04em;border-radius:4px;padding:0 5px;line-height:16px;text-transform:uppercase}
+
+/* filtros */
+.filtros{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.campo{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--muted);min-width:0}
+.ctrl{height:38px;border:1px solid var(--control);border-radius:var(--r-sm);background:var(--surface);padding:0 10px;font-size:14px;font-weight:400;display:flex;align-items:center;gap:6px;min-width:0}
+.ctrl i{color:var(--subtle)}
+.ctrl.larga{min-width:130px}
+.segm{display:inline-flex;border:1px solid var(--strong);border-radius:var(--r-sm);background:var(--elev);padding:2px;gap:2px}
+.segm button{height:32px;padding:0 12px;border-radius:4px;font-size:13px;color:var(--muted);font-weight:500;white-space:nowrap}
+.segm button[aria-pressed=true]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--sh-sm)}
+.segm .c{font-size:11px;color:var(--subtle);margin-left:4px}
+
+/* tabela */
+.tabela-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--sh-sm)}
+.tabela-top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border)}
+.tabela-top h3{font:600 16px var(--f-disp)}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:var(--subtle);text-align:left;padding:10px 16px;border-bottom:1px solid var(--border);background:#fafbfb;white-space:nowrap}
+td{padding:12px 16px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.dir,th.dir{text-align:right}
+td.num{white-space:nowrap}
+td .sec2{font-size:12px;color:var(--subtle)}
+.linha-venc td:first-child{box-shadow:inset 3px 0 0 var(--err)}
+.pag{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
+
+/* barras */
+.barras{display:grid;gap:10px}
+.barra{display:grid;grid-template-columns:120px 1fr auto;gap:12px;align-items:center;font-size:13px}
+.barra .trilho{height:10px;background:var(--grade);border-radius:999px;overflow:hidden}
+.barra .trilho i{display:block;height:100%;border-radius:999px}
+.barra .v{font:600 13px var(--f-disp);font-variant-numeric:tabular-nums;min-width:96px;text-align:right}
+
+.lista-mini{display:grid}
+.lista-mini a,.lista-mini div.l{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.lista-mini a:last-child{border-bottom:0}
+.lista-mini .q{color:var(--subtle);font-size:12px}
+.link{color:var(--ouro-texto);font-weight:600;font-size:13px;display:inline-flex;gap:4px;align-items:center}
+.link:hover{text-decoration:underline}
+.aviso{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.abas{display:flex;gap:4px;border-bottom:1px solid var(--border)}
+.abas a{padding:10px 14px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.abas a.ativa{color:var(--text);font-weight:600;border-bottom-color:var(--ouro)}
+
+/* dre */
+.dre td{padding:9px 16px}
+.dre .grp td{font-weight:600;background:#fafbfb}
+.dre .tot td{font-weight:700;background:var(--ouro-fundo);font-family:var(--f-disp)}
+.dre .cat td:first-child{padding-left:32px;color:var(--muted)}
+.dre td.dir{font-variant-numeric:tabular-nums;font-family:var(--f-disp)}
+.neg{color:var(--err-fg)}
+
+/* esqueleto */
+.esq{background:linear-gradient(90deg,var(--elev) 0%,#f3f4f6 50%,var(--elev) 100%);background-size:200% 100%;animation:brilho 1.4s infinite;border-radius:var(--r-sm)}
+@keyframes brilho{to{background-position:-200% 0}}
+.vazio{display:grid;place-items:center;text-align:center;gap:10px;padding:40px 20px;color:var(--muted)}
+.vazio i.ic{font-size:36px;color:var(--strong)}
+.vazio b{color:var(--text);font-size:15px}
+
+/* modal */
+.veu{position:absolute;inset:0;background:rgba(15,18,22,.36);z-index:20;display:grid;place-items:center;padding:20px}
+.visor-desk .veu{position:fixed}
+.modal{background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--sh-lg);width:440px;max-width:100%;max-height:calc(100% - 20px);display:flex;flex-direction:column}
+.modal.media{width:560px}
+.modal header{padding:18px 20px 6px;display:flex;justify-content:space-between;gap:10px}
+.modal header h2{font:650 19px var(--f-disp)}
+.modal header p{font-size:13px;color:var(--subtle);margin-top:2px}
+.modal .corpo{padding:10px 20px;overflow:auto;display:grid;gap:12px}
+.modal footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.modal .ctrl{width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tres{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.resumo-baixa{background:var(--elev);border-radius:var(--r-md);padding:12px;font-size:13px;display:grid;gap:4px}
+.resumo-baixa div{display:flex;justify-content:space-between}
+.resumo-baixa b{font-family:var(--f-disp)}
+.passos{display:flex;gap:6px;font-size:12px;color:var(--subtle);padding:0 20px}
+.passos span{flex:1;border-top:3px solid var(--elev);padding-top:6px}
+.passos span.ok{border-color:var(--ouro);color:var(--text);font-weight:600}
+.solta{border:1.5px dashed var(--strong);border-radius:var(--r-md);padding:20px;text-align:center;color:var(--muted);font-size:13px;display:grid;gap:6px;place-items:center}
+.solta i{font-size:28px;color:var(--subtle)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:400;color:var(--text)}
+.chk i{font-size:20px;color:var(--ouro)}
+
+/* ── celular ── */
+.cel-cab,.cel-barra{display:none}
+.visor-cel .lateral{display:none}
+.visor-cel .app{flex-direction:column}
+.visor-cel .cel-cab{display:flex;align-items:center;gap:8px;height:56px;padding:0 12px 0 16px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5;flex:none}
+.cel-cab .troca{display:flex;align-items:center;gap:4px;font:650 18px var(--f-disp);min-width:0}
+.cel-cab .troca small{font:500 11px var(--f-text);color:var(--subtle);display:block}
+.cel-cab .orbe{width:32px;height:32px;border-radius:50%;margin-left:auto;background:radial-gradient(circle,#1c6e4d 0 28%,#e7f5ee 30% 46%,transparent 48%),conic-gradient(var(--ouro) 0 30%,#d0d4d9 30% 100%);flex:none}
+.visor-cel .principal{padding:16px 16px 88px;gap:14px;overflow-y:auto;flex:1}
+body.shot.visor-cel .principal{overflow:visible}
+.visor-cel .cel-barra{display:flex;position:absolute;left:0;right:0;bottom:0;height:64px;background:var(--surface);border-top:1px solid var(--border);z-index:6}
+body.shot.visor-cel .cel-barra{position:sticky;bottom:0}
+body.shot.visor-cel .principal{padding-bottom:24px}
+.visor-cel .grade.numeros{grid-template-columns:1fr 1fr}
+body.shot.visor-cel .veu{position:fixed}
+.visor-cel .numeros>:first-child{grid-column:1/-1}
+.cel-barra a{flex:1;display:grid;place-items:center;align-content:center;gap:2px;font-size:11px;color:var(--subtle);font-weight:500;position:relative}
+.cel-barra a i{font-size:22px}
+.cel-barra a.ativo{color:var(--text);font-weight:600}
+.cel-barra a.ativo::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--ouro)}
+.cel-barra .bd{position:absolute;top:6px;left:55%;background:var(--err);color:#fff;border-radius:999px;font-size:10px;padding:0 5px;line-height:16px}
+.visor-cel h1{font-size:26px}
+.visor-cel .cab .tt{display:none}
+.visor-cel .cab{align-items:stretch}
+.visor-cel .acoes{width:100%}
+.visor-cel .acoes .btn{flex:1;height:44px}
+.visor-cel .g2,.visor-cel .g3,.visor-cel .g-5-7,.visor-cel .g-7-5{grid-template-columns:minmax(0,1fr)}
+.visor-cel .g4,.visor-cel .g5{grid-template-columns:repeat(2,minmax(0,1fr))}
+.visor-cel .numero .val{font-size:20px}
+.visor-cel .cartao{padding:16px}
+.visor-cel .barra{grid-template-columns:84px 1fr auto}
+.visor-cel .barra .v{min-width:0}
+.visor-cel .so-desk{display:none!important}
+.so-cel{display:none!important}
+.visor-cel .so-cel{display:flex!important}
+.visor-cel .segm{display:flex;width:100%}
+.visor-cel .segm button{flex:1;padding:0 4px;height:36px}
+.visor-cel .segm .c{display:none}
+.visor-cel .abas{overflow:visible;flex-wrap:wrap;border:0;gap:6px}
+.visor-cel .abas a{border:1px solid var(--strong);border-radius:999px;padding:6px 12px;margin:0;font-size:13px}
+.visor-cel .abas a.ativa{background:var(--ouro-fundo);border-color:var(--ouro-linha)}
+.cartoes-lista{display:grid;gap:10px}
+.c-tit{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 14px;display:grid;gap:6px;box-shadow:var(--sh-sm)}
+.c-tit.venc{box-shadow:inset 3px 0 0 var(--err),var(--sh-sm)}
+.c-tit .l1{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.c-tit .l1 b{font-weight:600;font-size:14px;line-height:1.3}
+.c-tit .vv{font:650 16px var(--f-disp);white-space:nowrap;font-variant-numeric:tabular-nums}
+.c-tit .l2{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--subtle)}
+.c-tit .l3{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.visor-cel .veu{place-items:end stretch;padding:0}
+.visor-cel .modal,.visor-cel .modal.media{width:100%;border-radius:18px 18px 0 0;max-height:92%}
+.visor-cel .modal footer .btn{flex:1;height:44px}
+.visor-cel .duas,.visor-cel .tres{grid-template-columns:1fr 1fr}
+.visor-cel .tabela-wrap.rolavel{overflow-x:auto}
+.visor-cel .dre td{padding:9px 10px}
+.visor-cel .dre .cat td:first-child{padding-left:20px}
+.folha-menu a{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--border);font-size:15px}
+.folha-menu a i{font-size:20px;color:var(--subtle)}
+.folha-menu a.ativo{font-weight:600}
+.folha-menu a.ativo i{color:var(--ouro-texto)}
+</style>
+</head>
+<body>
+<div class="proto" id="proto"></div>
+<div class="palco"><div class="app" id="app"></div></div>
+
+<script>
+/* ═════════════ DADOS DE DEMONSTRAÇÃO (empresa fictícia) ═════════════ */
+const HOJE = "2026-12-29";
+const EMPRESA = { nome: "Oficina Exemplo Serviços", plano: "Plano Profissional · demonstração", sigla: "OE" };
+const CONTAS = [
+  { id: "c1", nome: "Banco principal", tipo: "Banco", moeda: "BRL", inicial: 2000000, saldo: 4832015 },
+  { id: "c2", nome: "Caixa da loja", tipo: "Caixa", moeda: "BRL", inicial: 50000, saldo: 124000 },
+  { id: "c3", nome: "Maquininha de cartão", tipo: "Outra", moeda: "BRL", inicial: 0, saldo: 390540 },
+  { id: "c4", nome: "Conta em euro", tipo: "Banco", moeda: "EUR", inicial: 300000, saldo: 641000 },
+];
+const RECEBER = [
+  { v: "2026-12-10", d: "Manutenção mensal — dezembro", p: "Ana Ribeiro", n: "Contrato de manutenção", c: "Banco principal", cat: "Prestação de serviços", s: "venc", val: 135000, m: "BRL", parc: null },
+  { v: "2026-12-18", d: "Projeto de instalação", p: "Bruno Teixeira", n: "Instalação sala comercial", c: "Banco principal", cat: "Prestação de serviços", s: "venc", val: 120000, m: "BRL", parc: "2/4" },
+  { v: "2026-12-22", d: "Visita técnica", p: "Carla Mendes", n: "—", c: "Caixa da loja", cat: "Prestação de serviços", s: "venc", val: 60000, m: "BRL", parc: null },
+  { v: "2026-12-30", d: "Consultoria técnica", p: "Diego Alves", n: "Diagnóstico de rede", c: "Banco principal", cat: "Consultoria", s: "aberto", val: 280000, m: "BRL", parc: null },
+  { v: "2027-01-05", d: "Contrato anual", p: "Eduarda Lima", n: "Suporte anual 2027", c: "Banco principal", cat: "Prestação de serviços", s: "aberto", val: 95000, m: "BRL", parc: "1/12" },
+  { v: "2027-01-08", d: "Serviço para cliente em Portugal", p: "Fábio Nunes", n: "Projeto Lisboa", c: "Conta em euro", cat: "Prestação de serviços", s: "aberto", val: 120000, m: "EUR", parc: null },
+  { v: "2027-01-10", d: "Projeto de instalação", p: "Bruno Teixeira", n: "Instalação sala comercial", c: "Banco principal", cat: "Prestação de serviços", s: "aberto", val: 120000, m: "BRL", parc: "3/4" },
+  { v: "2027-01-15", d: "Venda de peças", p: "Gabriela Rocha", n: "Troca de equipamento", c: "Maquininha de cartão", cat: "Venda de peças", s: "aberto", val: 489000, m: "BRL", parc: null },
+  { v: "2027-01-20", d: "Manutenção mensal — janeiro", p: "Ana Ribeiro", n: "Contrato de manutenção", c: "Banco principal", cat: "Prestação de serviços", s: "aberto", val: 135000, m: "BRL", parc: null },
+  { v: "2026-12-05", d: "Comanda #1042", p: "Henrique Dias", n: "—", c: "Maquininha de cartão", cat: "Venda de peças", s: "pago", val: 38000, m: "BRL", parc: null, comanda: true },
+  { v: "2026-12-12", d: "Laudo técnico", p: "Isabela Pires", n: "Laudo do condomínio", c: "Banco principal", cat: "Consultoria", s: "pago", val: 210000, m: "BRL", parc: null },
+];
+const PAGAR = [
+  { v: "2026-12-20", d: "Internet e telefone — dezembro", p: "Operadora Exemplo", n: "—", c: "Banco principal", cat: "Internet e telefone", s: "venc", val: 42000, m: "BRL", parc: null },
+  { v: "2026-12-30", d: "Contador — dezembro", p: "Escritório Contábil Modelo", n: "—", c: "Banco principal", cat: "Contabilidade", s: "aberto", val: 90000, m: "BRL", parc: null },
+  { v: "2027-01-05", d: "Aluguel da sala — janeiro", p: "Imobiliária Exemplo", n: "—", c: "Banco principal", cat: "Aluguel", s: "aberto", val: 380000, m: "BRL", parc: null },
+  { v: "2027-01-07", d: "Peças para estoque", p: "Distribuidora Modelo", n: "Troca de equipamento", c: "Banco principal", cat: "Peças e materiais", s: "aberto", val: 254590, m: "BRL", parc: null },
+  { v: "2027-01-10", d: "Ferramentas (cartão)", p: "Loja de Ferramentas Exemplo", n: "—", c: "Banco principal", cat: "Ferramentas", s: "aberto", val: 31000, m: "BRL", parc: "3/6" },
+  { v: "2027-01-12", d: "Software de gestão", p: "Fornecedor de Software", n: "—", c: "Conta em euro", cat: "Software", s: "aberto", val: 4900, m: "EUR", parc: null },
+  { v: "2027-01-20", d: "Imposto mensal", p: "—", n: "—", c: "Banco principal", cat: "Impostos sobre vendas", s: "aberto", val: 312000, m: "BRL", parc: null },
+  { v: "2026-12-05", d: "Aluguel da sala — dezembro", p: "Imobiliária Exemplo", n: "—", c: "Banco principal", cat: "Aluguel", s: "pago", val: 380000, m: "BRL", parc: null },
+];
+
+// Cadastro próprio de fornecedores (decisão de 30/12): A pagar escolhe daqui, não dos contatos do CRM.
+const FORNECEDORES = [
+  { nome: "Imobiliária Exemplo", doc: "12.345.678/0001-90", email: "financeiro@imobiliaria.exemplo", tel: "(11) 3000-1000", cat: "Aluguel", obs: "Boleto até o dia 5" },
+  { nome: "Distribuidora Modelo", doc: "23.456.789/0001-01", email: "vendas@distribuidora.exemplo", tel: "(11) 3000-2000", cat: "Peças e materiais", obs: "" },
+  { nome: "Escritório Contábil Modelo", doc: "34.567.890/0001-12", email: "contato@contabil.exemplo", tel: "(11) 3000-3000", cat: "Contabilidade", obs: "" },
+  { nome: "Operadora Exemplo", doc: "45.678.901/0001-23", email: "", tel: "0800 000 0000", cat: "Internet e telefone", obs: "Débito automático" },
+  { nome: "Loja de Ferramentas Exemplo", doc: "", email: "", tel: "(11) 3000-5000", cat: "", obs: "Compra no cartão, em parcelas" },
+  { nome: "Fornecedor de Software", doc: "NIF 500 000 000", email: "billing@software.exemplo", tel: "", cat: "Software", obs: "Cobra em euro" },
+];
+
+/* ═════════════ ESTADO NA HASH ═════════════ */
+const PADRAO = { tela: "visao", sub: "", visor: "desk", estado: "dados", fase: "1", modal: "", sit: "aberto" };
+function ler() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  const e = { ...PADRAO };
+  for (const k of Object.keys(PADRAO)) if (h.get(k) !== null) e[k] = h.get(k);
+  return e;
+}
+let E = ler();
+function ir(mud) {
+  E = { ...E, ...mud };
+  const h = new URLSearchParams();
+  for (const [k, v] of Object.entries(E)) if (v !== PADRAO[k]) h.set(k, v);
+  history.replaceState(null, "", "#" + h.toString());
+  desenhar();
+}
+window.addEventListener("hashchange", () => { E = ler(); desenhar(); });
+if (new URLSearchParams(location.search).get("shot")) document.body.classList.add("shot");
+
+/* ═════════════ FORMATOS ═════════════ */
+const fmt = (c, m = "BRL") => new Intl.NumberFormat("pt-BR", { style: "currency", currency: m }).format(c / 100);
+const dia = (iso) => { const [a, mm, d] = iso.split("-"); return `${d}/${mm}/${a}`; };
+const diaCurto = (iso) => { const [, mm, d] = iso.split("-"); return `${d}/${mm}`; };
+const soma = (l, m) => l.filter((x) => x.m === m).reduce((s, x) => s + x.val, 0);
+const ic = (n) => `<i class="ph ph-${n}"></i>`;
+const F2 = () => E.fase === "2";
+const CEL = () => E.visor === "cel";
+
+/* ═════════════ TELAS ═════════════ */
+const TELAS = {
+  visao: { menu: "Visão geral", icone: "squares-four", url: "/app/financeiro" },
+  receber: { menu: "A receber", icone: "arrow-circle-down", url: "/app/financeiro/a-receber", cont: 3 },
+  pagar: { menu: "A pagar", icone: "arrow-circle-up", url: "/app/financeiro/a-pagar", cont: 1 },
+  vendas: { menu: "Vendas", icone: "money", url: "/app/vendas" },
+  honorarios: { menu: "Honorários", icone: "wallet", url: "/app/honorarios", modulo: true },
+  relatorios: { menu: "Relatórios", icone: "chart-bar", url: "/app/financeiro/relatorios" },
+  cadastros: { menu: "Ajustes", icone: "list-checks", url: "/app/financeiro/ajustes/contas" },
+};
+const SUBS = {
+  relatorios: [
+    { id: "resumo", nome: "Resumo do período", url: "/app/financeiro/relatorios" },
+    { id: "dre", nome: "DRE por categoria", url: "/app/financeiro/relatorios/dre", f2: true },
+    { id: "fluxo", nome: "Fluxo de caixa", url: "/app/financeiro/relatorios/fluxo-de-caixa", f2: true },
+  ],
+  cadastros: [
+    { id: "contas", nome: "Contas", url: "/app/financeiro/ajustes/contas" },
+    { id: "formas", nome: "Formas de pagamento", url: "/app/financeiro/ajustes/formas-de-pagamento" },
+    { id: "plano", nome: "Plano de contas", url: "/app/financeiro/ajustes/plano-de-contas" },
+    { id: "comissao", nome: "Comissão", url: "/app/financeiro/ajustes/comissao" },
+    { id: "recorrencias", nome: "Recorrências", url: "/app/financeiro/ajustes/recorrencias" },
+    { id: "fornecedores", nome: "Fornecedores", url: "/app/financeiro/ajustes/fornecedores", novo: true },
+  ],
+};
+function subAtual() {
+  const l = SUBS[E.tela]; if (!l) return null;
+  const ok = l.filter((s) => !s.f2 || F2());
+  return ok.find((s) => s.id === E.sub) || ok[0];
+}
+function urlAtual() {
+  if (E.tela === "extrato") return "/app/financeiro/conferir-extrato/[id]";
+  const s = subAtual(); if (s) return s.url;
+  let u = TELAS[E.tela].url;
+  if ((E.tela === "receber" || E.tela === "pagar") && E.sit !== "aberto") u += `?situacao=${E.sit}`;
+  return u;
+}
+
+/* ═════════════ BARRA DO PROTÓTIPO ═════════════ */
+function proto() {
+  const opc = Object.entries(TELAS).map(([k, t]) => `<option value="${k}" ${E.tela === k ? "selected" : ""}>${t.menu}</option>`).join("") +
+    `<option value="extrato" ${E.tela === "extrato" ? "selected" : ""}>Conferir extrato (fase 2)</option>`;
+  const seg = (chave, ops) => `<span class="seg">${ops.map(([v, r]) => `<button aria-pressed="${E[chave] === v}" onclick="ir({${chave}:'${v}'${chave === "fase" && v === "1" ? ",modal:'',tela:(E.tela==='extrato'?'visao':E.tela)" : ""}})">${r}</button>`).join("")}</span>`;
+  const modais = F2()
+    ? `<span class="seg"><button onclick="ir({modal:'baixa'})">Baixa parcial</button><button onclick="ir({modal:'extrato'})">Importar extrato</button><button onclick="ir({modal:'titulos'})">Importar títulos</button></span>`
+    : "";
+  document.getElementById("proto").innerHTML = `
+    <b>Módulo Financeiro</b><span class="demo">DADOS DE DEMONSTRAÇÃO</span>
+    <select onchange="ir({tela:this.value,sub:'',modal:''})">${opc}</select>
+    ${seg("visor", [["desk", "Desktop"], ["cel", "Celular"]])}
+    ${seg("estado", [["dados", "Com dados"], ["carregando", "Carregando"], ["vazio", "Vazio"]])}
+    ${seg("fase", [["1", "Fase 1"], ["2", "Fase 1 + 2"]])}
+    ${modais}
+    <span class="url">${urlAtual()}</span>`;
+}
+
+/* ═════════════ CASCA (menu, cabeçalho do celular, barra inferior) ═════════════ */
+function lateral() {
+  const fin = `<a class="item ativo" href="javascript:ir({tela:'visao',sub:'',modal:''})">${ic("currency-circle-dollar")}Financeiro</a>`;
+  const g = (nome, itens, aberto = true) => `<div class="grupo-menu ${aberto ? "" : "fechado"}"><h4>${nome}${ic(aberto ? "caret-down" : "caret-right")}</h4>${aberto ? itens : ""}</div>`;
+  const it = (i, n) => `<a class="item" href="javascript:void 0">${ic(i)}${n}</a>`;
+  return `<nav class="lateral" aria-label="Menu">
+    <div class="marca">${ic("planet")}ArvisX CRM</div>
+    <div class="empresa"><span class="av">${EMPRESA.sigla}</span><div><b>${EMPRESA.nome}</b><small>${EMPRESA.plano}</small></div></div>
+    ${g("Atendimento", it("chat-circle", "Conversas") + it("calendar-blank", "Agenda"))}
+    ${g("Vendas e CRM", it("kanban", "Funis") + it("address-book", "Contatos") + it("receipt", "Comandas") + fin)}
+    ${g("Agentes de IA", "", false)}
+    ${g("Análise", it("chart-line", "Painel") + it("trophy", "Desempenho"))}
+    ${g("Organização", it("gear", "Configurações"))}
+  </nav>`;
+}
+function finNav() {
+  const ativa = E.tela === "extrato" ? "visao" : E.tela;
+  return `<nav class="fin-nav" aria-label="Telas do Financeiro"><span class="rotulo">Financeiro</span>${Object.entries(TELAS).map(([k, t]) =>
+    `<a class="${ativa === k ? "ativa" : ""}" href="javascript:ir({tela:'${k}',sub:'',modal:''})" ${ativa === k ? 'aria-current="page"' : ""}>${ic(t.icone)}${t.menu}${t.cont ? `<span class="cont" title="vencidos">${t.cont}</span>` : ""}${t.modulo ? `<span class="tag2">módulo</span>` : ""}</a>`).join("")}</nav>`;
+}
+function celCab() {
+  const nome = E.tela === "extrato" ? "Conferir extrato" : TELAS[E.tela].menu;
+  return `<header class="cel-cab">
+    <button class="troca" onclick="ir({modal:'menu'})" aria-label="Trocar de tela do Financeiro">
+      <span><small>Financeiro</small>${nome}</span>${ic("caret-down")}
+    </button>
+    <span class="orbe" aria-label="Perguntar ao Vix"></span>
+  </header>`;
+}
+function celBarra() {
+  const a = (i, n, extra = "") => `<a href="javascript:void 0" class="${n === "Mais" ? "ativo" : ""}">${ic(i)}${n}${extra}</a>`;
+  return `<nav class="cel-barra" aria-label="Navegação rápida">${a("chat-circle", "Conversas", '<span class="bd">2</span>')}${a("kanban", "Funil")}${a("calendar-blank", "Agenda")}${a("address-book", "Contatos")}${a("list", "Mais")}</nav>`;
+}
+function cabecalho(titulo, sub, acoes = "", migalha = "") {
+  return `<div class="cab"><div class="tt">${migalha ? `<div class="migalha">${migalha}</div>` : ""}<h1>${titulo}</h1><p class="sub">${sub}</p></div><div class="acoes">${acoes}</div></div>
+  ${CEL() ? `<p class="sub" style="margin-top:-6px">${sub}</p>` : ""}`;
+}
+
+/* ═════════════ PEÇAS ═════════════ */
+const esqNumeros = (n) => `<div class="grade g${n}">${Array.from({ length: n }, () => `<div class="numero"><div class="esq" style="height:12px;width:60%"></div><div class="esq" style="height:26px;width:80%;margin-top:10px"></div></div>`).join("")}</div>`;
+const esqCartao = (h = 180) => `<div class="cartao"><div class="esq" style="height:16px;width:40%"></div><div class="esq" style="height:${h}px;margin-top:14px"></div></div>`;
+const esqLista = () => `<div class="tabela-wrap">${Array.from({ length: 6 }, () => `<div style="display:flex;gap:16px;padding:16px;border-bottom:1px solid var(--border)"><div class="esq" style="height:14px;width:12%"></div><div class="esq" style="height:14px;width:34%"></div><div class="esq" style="height:14px;width:18%"></div><div class="esq" style="height:14px;width:14%;margin-left:auto"></div></div>`).join("")}</div>`;
+const vazio = (icone, titulo, texto, acao = "") => `<div class="cartao"><div class="vazio"><i class="ph ph-${icone} ic"></i><b>${titulo}</b><span>${texto}</span>${acao}</div></div>`;
+function numero(rot, val, { nota = "", destaque = false, perigo = false, href = "", icone = "", val2 = "" } = {}) {
+  const tag = href ? "a" : "div";
+  return `<${tag} class="numero ${destaque ? "destaque" : ""} ${perigo ? "perigo" : ""}" ${href ? `href="${href}"` : ""}><div class="rot">${icone ? ic(icone) : ""}${rot}</div><div class="val">${val}</div>${val2 ? `<div class="val2">${val2}</div>` : ""}${nota ? `<div class="nota">${nota}</div>` : ""}</${tag}>`;
+}
+function barras(linhas, max) {
+  return `<div class="barras">${linhas.map(([r, v, cor, txt]) => `<div class="barra"><span>${r}</span><span class="trilho"><i style="width:${Math.max(2, (v / max) * 100)}%;background:${cor}"></i></span><span class="v">${txt}</span></div>`).join("")}</div>`;
+}
+function situacao(s, dir) {
+  if (s === "venc") return `<span class="badge b-err">Vencido</span>`;
+  if (s === "pago") return `<span class="badge b-ok">${dir === "in" ? "Recebido" : "Pago"}</span>`;
+  return `<span class="badge b-warn">${dir === "in" ? "A receber" : "A pagar"}</span>`;
+}
+
+/* ═════════════ 1. VISÃO GERAL ═════════════ */
+function telaVisao() {
+  const acoes = `${F2() ? `<button class="btn sec" onclick="ir({modal:'extrato'})">${ic("file-arrow-up")}Conferir extrato <span class="fase2">fase 2</span></button>` : ""}<button class="btn" onclick="ir({modal:'novo'})">${ic("plus")}Lançar</button>`;
+  let h = cabecalho("Visão geral", "Quanto você tem, quanto vai entrar e sair, e o que venceu.", acoes);
+  if (E.estado === "carregando") return h + esqCartao(120) + esqNumeros(4) + `<div class="grade g2">${esqCartao()}${esqCartao()}</div>`;
+  if (E.estado === "vazio") return h + vazio("bank", "Nenhuma conta cadastrada ainda", "Cadastre onde o dinheiro fica (banco, caixa, maquininha) para ver o saldo e lançar entradas e saídas.", `<a class="btn" href="javascript:ir({tela:'cadastros',sub:'contas'})">${ic("plus")}Cadastrar conta</a>`);
+  const brl = CONTAS.filter((c) => c.moeda === "BRL"), eur = CONTAS.filter((c) => c.moeda === "EUR");
+  const tot = (l) => l.reduce((s, c) => s + c.saldo, 0);
+  const linhaConta = (c) => `<div class="l"><span>${c.nome} <span class="q">· ${c.tipo}</span></span><b class="num">${fmt(c.saldo, c.moeda)}</b></div>`;
+  const rec30 = RECEBER.filter((x) => x.s === "aberto"), pag30 = PAGAR.filter((x) => x.s === "aberto");
+  const recV = RECEBER.filter((x) => x.s === "venc"), pagV = PAGAR.filter((x) => x.s === "venc");
+  const prox = (l, dir) => l.filter((x) => x.s === "aberto").slice(0, 4).map((x) => `<a href="javascript:ir({tela:'${dir}'})"><span>${diaCurto(x.v)} · ${x.d}<br><span class="q">${x.p}</span></span><b class="num">${fmt(x.val, x.m)}</b></a>`).join("");
+  h += `
+  <div class="cartao">
+    <div class="cartao-top"><div><h3>${ic("bank")}Saldo nas contas</h3><p class="h-sub">Saldo inicial + o que já entrou − o que já saiu, conta por conta.</p></div><a class="link" href="javascript:ir({tela:'cadastros',sub:'contas'})">Contas ${ic("arrow-right")}</a></div>
+    <div class="grade g2">
+      <div><div class="numero destaque"><div class="rot">Total em reais</div><div class="val">${fmt(tot(brl))}</div><div class="nota">${brl.length} contas</div></div><div class="lista-mini" style="margin-top:8px">${brl.map(linhaConta).join("")}</div></div>
+      <div><div class="numero destaque"><div class="rot">Total em euros</div><div class="val">${fmt(tot(eur), "EUR")}</div><div class="nota">${eur.length} conta</div></div><div class="lista-mini" style="margin-top:8px">${eur.map(linhaConta).join("")}</div></div>
+    </div>
+    <p class="rodape">${ic("info")} Moedas diferentes não se somam: cada uma tem o seu total.</p>
+  </div>
+  <div class="grade g4">
+    ${numero("A receber em 30 dias", fmt(soma(rec30, "BRL")), { icone: "arrow-circle-down", val2: "+ " + fmt(soma(rec30, "EUR"), "EUR"), nota: `${rec30.length} títulos · sem os vencidos`, href: "javascript:ir({tela:'receber',sit:'aberto'})" })}
+    ${numero("A pagar em 30 dias", fmt(soma(pag30, "BRL")), { icone: "arrow-circle-up", val2: "+ " + fmt(soma(pag30, "EUR"), "EUR"), nota: `${pag30.length} títulos · sem os vencidos`, href: "javascript:ir({tela:'pagar',sit:'aberto'})" })}
+    ${numero("Vencidos a receber", fmt(soma(recV, "BRL")), { icone: "warning-circle", perigo: true, nota: `${recV.length} títulos · ver quem deve`, href: "javascript:ir({tela:'receber',sit:'vencidos'})" })}
+    ${numero("Vencidos a pagar", fmt(soma(pagV, "BRL")), { icone: "warning-circle", perigo: true, nota: `${pagV.length} título`, href: "javascript:ir({tela:'pagar',sit:'vencidos'})" })}
+  </div>
+  <div class="grade g-5-7">
+    <div class="cartao"><div class="cartao-top"><div><h3>Entrou e saiu em dezembro</h3><p class="h-sub">Só o que já foi pago, em reais.</p></div><a class="link" href="javascript:ir({tela:'relatorios',sub:'resumo'})">Relatório ${ic("arrow-right")}</a></div>
+      ${barras([["Entrou", 4130000, "var(--g1)", fmt(4130000)], ["Saiu", 1890000, "var(--g3)", fmt(1890000)], ["Saldo", 2240000, "var(--cta)", fmt(2240000)]], 4130000)}
+      <p class="rodape">Em euros: entrou ${fmt(85000, "EUR")} · saiu ${fmt(4900, "EUR")}.</p></div>
+    <div class="cartao"><div class="cartao-top"><div><h3>Vence nos próximos dias</h3><p class="h-sub">Os próximos títulos em aberto.</p></div></div>
+      <div class="grade g2">
+        <div><p class="campo" style="margin-bottom:4px">A RECEBER</p><div class="lista-mini">${prox(RECEBER, "receber")}</div><a class="link" style="margin-top:8px" href="javascript:ir({tela:'receber'})">Ver todos ${ic("arrow-right")}</a></div>
+        <div><p class="campo" style="margin-bottom:4px">A PAGAR</p><div class="lista-mini">${prox(PAGAR, "pagar")}</div><a class="link" style="margin-top:8px" href="javascript:ir({tela:'pagar'})">Ver todos ${ic("arrow-right")}</a></div>
+      </div></div>
+  </div>`;
+  return h;
+}
+
+/* ═════════════ 2/3. A RECEBER · A PAGAR ═════════════ */
+function telaLista(dir) {
+  const rec = dir === "in";
+  const dados = rec ? RECEBER : PAGAR;
+  const t = rec ? "A receber" : "A pagar";
+  const verbo = rec ? "Receber" : "Pagar";
+  const acoes = `${F2() ? `<button class="btn sec" onclick="ir({modal:'titulos'})">${ic("upload-simple")}Importar títulos <span class="fase2">fase 2</span></button>` : ""}<button class="btn" onclick="ir({modal:'novo'})">${ic("plus")}Novo ${rec ? "a receber" : "a pagar"}</button>`;
+  let h = cabecalho(t, rec ? "O que seus clientes devem e o que já entrou." : "As contas da empresa: o que vence e o que já foi pago.", acoes);
+  const cont = { aberto: dados.filter((x) => x.s !== "pago").length, vencidos: dados.filter((x) => x.s === "venc").length, pagos: dados.filter((x) => x.s === "pago").length, todos: dados.length };
+  const rotSit = [["aberto", "Em aberto"], ["vencidos", "Vencidos"], ["pagos", rec ? "Recebidos" : "Pagos"], ["todos", "Todos"]];
+  const segm = `<div class="segm" role="group" aria-label="Situação">${rotSit.map(([v, r]) => `<button aria-pressed="${E.sit === v}" onclick="ir({sit:'${v}'})">${r}<span class="c">${E.estado === "dados" ? cont[v] : ""}</span></button>`).join("")}</div>`;
+  const pessoa = rec ? "Cliente" : "Fornecedor";
+  h += `<div class="cartao" style="padding:14px 16px">
+    <div class="filtros so-desk">
+      <label class="campo">Situação ${segm}</label>
+      <label class="campo">Vencimento de<span class="ctrl">01/12/2026 ${ic("calendar-blank")}</span></label>
+      <label class="campo">até<span class="ctrl">31/01/2027 ${ic("calendar-blank")}</span></label>
+      <label class="campo">${pessoa}<span class="ctrl larga">${ic(rec ? "magnifying-glass" : "truck")}<span style="color:var(--subtle)">${rec ? "Buscar por nome" : "Todos os fornecedores"}</span>${rec ? "" : ic("caret-down")}</span></label>
+      <label class="campo">Negócio<span class="ctrl larga">${ic("kanban")}<span style="color:var(--subtle)">Todos</span></span></label>
+      <button class="ctrl" title="Mais filtros: conta e moeda">${ic("sliders-horizontal")}Conta, moeda</button>
+    </div>
+    <div class="so-cel" style="flex-direction:column;gap:10px">${segm}<div style="display:flex;gap:8px"><button class="btn sec" style="flex:1;height:44px">${ic("funnel")}Filtros (1)</button><button class="btn sec" style="flex:1;height:44px">${ic("calendar-blank")}Dez–Jan</button></div></div>
+  </div>`;
+  if (E.estado === "carregando") return h + esqNumeros(3) + esqLista();
+  if (E.estado === "vazio") return h + vazio(rec ? "hand-coins" : "receipt", rec ? "Nada a receber" : "Nada a pagar", rec ? "Nenhum lançamento a receber com estes filtros. Lance o primeiro ou mude o período." : "Nenhuma conta a pagar com estes filtros. Lance a primeira ou mude o período.", `<button class="btn" onclick="ir({modal:'novo'})">${ic("plus")}Novo ${rec ? "a receber" : "a pagar"}</button>`);
+  const abertos = dados.filter((x) => x.s !== "pago"), venc = dados.filter((x) => x.s === "venc"), pagos = dados.filter((x) => x.s === "pago");
+  h += `<div class="grade g3 numeros">
+    ${numero("Em aberto", fmt(soma(abertos, "BRL")), { val2: soma(abertos, "EUR") ? "+ " + fmt(soma(abertos, "EUR"), "EUR") : "", nota: `${abertos.length} títulos, vencidos inclusos` })}
+    ${numero("Vencido", fmt(soma(venc, "BRL")), { perigo: true, nota: `${venc.length} ${venc.length === 1 ? "título" : "títulos"}` })}
+    ${numero(rec ? "Recebido" : "Pago", fmt(soma(pagos, "BRL")), { nota: `${pagos.length} ${pagos.length === 1 ? "título" : "títulos"} com vencimento no período` })}
+  </div>`;
+  const filtro = { aberto: (x) => x.s === "aberto" || x.s === "venc", vencidos: (x) => x.s === "venc", pagos: (x) => x.s === "pago", todos: () => true }[E.sit] || (() => true);
+  const linhas = dados.filter(filtro);
+  const acao = (x) => x.s === "pago" ? `<button class="btn fant peq" title="Mais ações">${ic("dots-three")}</button>` : `<button class="btn sec peq" onclick="${F2() ? "ir({modal:'baixa'})" : ""}">${verbo}</button><button class="btn fant peq" title="Mais ações: editar vencimento, cancelar">${ic("dots-three")}</button>`;
+  const desc = (x) => `${x.d}${x.parc ? ` <span class="badge b-neu">${x.parc}</span>` : ""}${x.comanda ? ` <span class="badge b-info">de comanda</span>` : ""}`;
+  if (CEL()) {
+    h += `<div class="cartoes-lista">${linhas.map((x) => `<div class="c-tit ${x.s === "venc" ? "venc" : ""}">
+      <div class="l1"><b>${desc(x)}</b><span class="vv">${fmt(x.val, x.m)}</span></div>
+      <div class="l2"><span>${x.p}${x.n !== "—" ? " · " + x.n : ""}</span><span>${x.c}</span></div>
+      <div class="l3"><span style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--subtle)">${situacao(x.s, dir)} ${dia(x.v)}</span><span style="display:flex;gap:4px">${acao(x)}</span></div>
+    </div>`).join("")}</div>
+    <div class="pag" style="border:0;padding:0"><span>1–${linhas.length} de ${linhas.length}</span><span><button class="btn sec peq" disabled>${ic("caret-left")}</button> <button class="btn sec peq" disabled>${ic("caret-right")}</button></span></div>`;
+  } else {
+    h += `<div class="tabela-wrap"><div class="tabela-top"><h3>${{ aberto: "Em aberto", vencidos: "Vencidos", pagos: rec ? "Recebidos" : "Pagos", todos: "Todos" }[E.sit]}</h3><span class="aviso">${ic("sort-ascending")}Vencimento ↑</span></div>
+    <table><thead><tr><th>Vencimento</th><th>Descrição</th><th>${rec ? "Cliente" : "Fornecedor"} · negócio</th><th>Conta · categoria</th><th>Situação</th><th class="dir">Valor</th><th class="dir">Ações</th></tr></thead><tbody>
+    ${linhas.map((x) => `<tr class="${x.s === "venc" ? "linha-venc" : ""}"><td class="num">${dia(x.v)}</td><td>${desc(x)}</td><td>${x.p}<div class="sec2">${x.n}</div></td><td>${x.c}<div class="sec2">${x.cat}</div></td><td>${situacao(x.s, dir)}</td><td class="dir num" style="font-weight:600">${fmt(x.val, x.m)}</td><td class="dir" style="white-space:nowrap">${acao(x)}</td></tr>`).join("")}
+    </tbody></table>
+    <div class="pag"><span>1–${linhas.length} de ${linhas.length} · <span class="ctrl" style="display:inline-flex;height:30px">20 por página ${ic("caret-down")}</span></span><span><button class="btn sec peq" disabled>${ic("caret-left")}</button> <button class="btn sec peq" disabled>${ic("caret-right")}</button></span></div></div>`;
+  }
+  return h;
+}
+
+/* ═════════════ 4. VENDAS (só muda de lugar) ═════════════ */
+function telaVendas() {
+  let h = cabecalho("Vendas", "Quanto você vendeu, quantas vendas, o ticket médio e a conversão — os negócios ganhos no funil.", "");
+  h += `<div class="cartao" style="padding:14px 16px"><div class="filtros"><label class="campo">Atalhos<div class="segm"><button>Hoje</button><button>7 dias</button><button>30 dias</button><button aria-pressed="true">Este mês</button><button class="so-desk">Mês passado</button></div></label><label class="campo so-desk">Funil<span class="ctrl larga">Todos os funis ${ic("caret-down")}</span></label><label class="campo so-desk">Tags<span class="ctrl larga">Todas as tags ${ic("caret-down")}</span></label></div></div>`;
+  if (E.estado === "carregando") return h + esqNumeros(4) + esqCartao(220);
+  if (E.estado === "vazio") return h + vazio("chart-line-up", "Nenhuma venda no período.", "As vendas aparecem aqui quando um negócio é marcado como ganho no funil.");
+  const dias = [3, 1, 0, 2, 4, 2, 1, 0, 3, 5, 2, 1, 0, 2, 3, 1, 4, 2, 0, 1, 3, 2, 2, 0, 1, 3, 2, 1, 2];
+  const svg = `<svg viewBox="0 0 580 160" width="100%" height="160" role="img" aria-label="Vendas por dia">${[0, 40, 80, 120].map((y) => `<line x1="0" x2="580" y1="${150 - y}" y2="${150 - y}" stroke="var(--grade)"/>`).join("")}${dias.map((d, i) => `<rect x="${i * 20 + 2}" y="${150 - d * 25}" width="14" height="${d * 25}" rx="3" fill="var(--g1)"/>`).join("")}</svg>`;
+  h += `<div class="grade g4">${numero("Vendas", "47", { destaque: true })}${numero("Valor vendido", fmt(6410000))}${numero("Ticket médio", fmt(136383))}${numero("Conversão", "18%")}</div>
+  <div class="cartao"><div class="cartao-top"><h3>Vendas por dia</h3></div>${svg}</div>
+  <div class="grade g2"><div class="cartao"><h3 style="margin-bottom:12px">Funis que mais vendem</h3>${barras([["Instalações", 3800000, "var(--g1)", fmt(3800000)], ["Manutenção", 1730000, "var(--g1)", fmt(1730000)], ["Consultoria", 880000, "var(--g1)", fmt(880000)]], 3800000)}</div>
+  <div class="cartao"><h3 style="margin-bottom:12px">Tags que mais vendem</h3>${barras([["Indicação", 2400000, "var(--g2)", fmt(2400000)], ["Site", 1900000, "var(--g2)", fmt(1900000)], ["WhatsApp", 1200000, "var(--g2)", fmt(1200000)]], 2400000)}</div></div>`;
+  return h;
+}
+
+/* ═════════════ 5. HONORÁRIOS (módulo opcional, só muda de lugar) ═════════════ */
+function telaHonorarios() {
+  let h = cabecalho("Honorários", "O modelo de cobrança de cada caso e o calendário de parcelas.", `<button class="btn">${ic("plus")}Criar contrato</button>`);
+  h += `<p class="aviso">${ic("puzzle-piece")}Módulo opcional: esta tela só aparece quando o módulo Honorários está instalado e ligado para a empresa.</p>`;
+  if (E.estado === "carregando") return h + esqLista();
+  if (E.estado === "vazio") return h + vazio("scales", "Nenhum contrato ainda.", "Crie o contrato de um caso para gerar as parcelas.");
+  const contratos = [["Caso exemplo 01 · Revisão contratual", "Fixo", fmt(450000), "2 de 5 pagas", "10/01/2027"], ["Caso exemplo 02 · Ação de cobrança", "Fixo + êxito", fmt(300000) + " + 20%", "1 de 3 pagas", "15/01/2027"], ["Caso exemplo 03 · Consultivo", "Êxito", "15%", "0 de 1 pagas", "—"]];
+  if (CEL()) {
+    h += `<div class="cartoes-lista">${contratos.map((c) => `<div class="c-tit"><div class="l1"><b>${c[0]}</b><span class="badge b-neu">${c[1]}</span></div><div class="l2"><span>${c[2]}</span><span>${c[3]}</span></div><div class="l3"><span style="font-size:12px;color:var(--subtle)">Vence ${c[4]}</span><button class="btn sec peq">Ver todas as parcelas</button></div></div>`).join("")}</div>`;
+  } else {
+    h += `<div class="tabela-wrap"><table><thead><tr><th>Contrato</th><th>Modelo</th><th>Valor</th><th>Parcelas</th><th>Vence</th><th class="dir">Ações</th></tr></thead><tbody>${contratos.map((c) => `<tr><td>${c[0]}</td><td><span class="badge b-neu">${c[1]}</span></td><td class="num">${c[2]}</td><td>${c[3]}</td><td class="num">${c[4]}</td><td class="dir"><button class="btn sec peq">Pagar parcela</button> <button class="btn fant peq">Ver todas as parcelas</button></td></tr>`).join("")}</tbody></table></div>`;
+  }
+  return h;
+}
+
+/* ═════════════ 6. RELATÓRIOS ═════════════ */
+function abasSub() {
+  const s = subAtual();
+  return `<nav class="abas" aria-label="Seções">${SUBS[E.tela].filter((x) => !x.f2 || F2()).map((x) => `<a class="${x.id === s.id ? "ativa" : ""}" href="javascript:ir({sub:'${x.id}'})">${x.nome}${x.f2 ? ' <span class="fase2">fase 2</span>' : ""}${x.novo ? ' <span class="fase2">novo</span>' : ""}</a>`).join("")}</nav>`;
+}
+function telaRelatorios() {
+  const s = subAtual();
+  let h = cabecalho("Relatórios", "O resultado do período, por categoria e no tempo.", s.id === "resumo" ? "" : `<button class="btn sec">${ic("download-simple")}Exportar planilha</button>`);
+  h += abasSub();
+  const periodo = `<div class="cartao" style="padding:14px 16px"><div class="filtros"><label class="campo">De<span class="ctrl">01/12/2026 ${ic("calendar-blank")}</span></label><label class="campo">Até<span class="ctrl">31/12/2026 ${ic("calendar-blank")}</span></label>${s.id === "dre" ? `<label class="campo" title="Caixa: pela data em que o dinheiro entrou ou saiu. Competência: pela data de vencimento.">Regime<div class="segm"><button aria-pressed="true">Caixa</button><button>Competência</button></div></label>` : ""}${s.id !== "resumo" ? `<label class="campo">Moeda<span class="ctrl">Real (BRL) ${ic("caret-down")}</span></label>` : ""}</div></div>`;
+  h += periodo;
+  if (E.estado === "carregando") return h + (s.id === "resumo" ? esqNumeros(5) : "") + esqCartao(260);
+  if (E.estado === "vazio") return h + vazio("chart-bar", "Nenhum lançamento no período.", s.id === "dre" ? "A DRE soma os lançamentos pagos por categoria. Lance entradas e saídas com categoria para ver o resultado." : "Mude o período ou lance entradas e saídas.");
+  if (s.id === "resumo") {
+    h += `<div class="grade g5">${numero("Faturado", fmt(6410000), { destaque: true, nota: "38 comanda(s) finalizada(s) · 1 estornada(s)" })}${numero("Entrou", fmt(4130000))}${numero("Saiu", fmt(1890000))}${numero("Saldo", fmt(2240000))}${numero("Ticket médio", fmt(168684))}</div>
+    <div class="grade g-5-7"><div class="cartao"><h3>Entrou, saiu e saldo</h3><p class="h-sub" style="margin-bottom:12px">Os três cartões acima lado a lado, na mesma escala.</p>${barras([["Entrou", 4130000, "var(--g1)", fmt(4130000)], ["Saiu", 1890000, "var(--g3)", fmt(1890000)], ["Saldo", 2240000, "var(--cta)", fmt(2240000)]], 4130000)}<p class="rodape">O faturado soma comandas; o que entrou soma lançamentos pagos. Os dois não precisam bater.</p></div>
+    <div class="cartao"><h3 style="margin-bottom:12px">Serviços que mais faturaram</h3>${barras([["Instalação", 3800000, "var(--g1)", fmt(3800000)], ["Manutenção", 1730000, "var(--g1)", fmt(1730000)], ["Laudo técnico", 640000, "var(--g1)", fmt(640000)]], 3800000)}</div></div>
+    <div class="grade g3"><div class="cartao"><h3 style="margin-bottom:12px">Por forma de pagamento</h3>${barras([["Pix", 2180000, "var(--g1)", fmt(2180000) + " · 34%"], ["Cartão", 1430000, "var(--g1)", fmt(1430000) + " · 22%"], ["Boleto", 520000, "var(--g1)", fmt(520000) + " · 8%"]], 2180000)}</div>
+    <div class="cartao"><h3 style="margin-bottom:12px">Comissão por pessoa</h3>${barras([["Paulo", 310000, "var(--g2)", fmt(310000)], ["Renata", 240000, "var(--g2)", fmt(240000)], ["Sérgio", 90000, "var(--g2)", fmt(90000)]], 310000)}</div>
+    <div class="cartao"><h3 style="margin-bottom:12px">Clientes que mais gastaram</h3>${barras([["Gabriela Rocha", 1240000, "var(--g1)", fmt(1240000)], ["Ana Ribeiro", 810000, "var(--g1)", fmt(810000)], ["Isabela Pires", 420000, "var(--g1)", fmt(420000)]], 1240000)}</div></div>
+    <div class="cartao"><h3>Etiquetas que mais vendem e clientes que mais compram</h3><p class="h-sub">Negócios ganhos no período, na moeda da empresa.</p></div>`;
+    return h;
+  }
+  if (s.id === "dre") {
+    const L = (tipo, nome, o, n, d, p = "") => CEL() ? `<tr class="${tipo}"><td>${nome}</td><td class="dir ${d < 0 ? "neg" : ""}">${fmt(d)}</td><td class="dir">${p}</td></tr>` : `<tr class="${tipo}"><td>${nome}</td><td class="dir ${o < 0 ? "neg" : ""}">${fmt(o)}</td><td class="dir ${n < 0 ? "neg" : ""}">${fmt(n)}</td><td class="dir ${d < 0 ? "neg" : ""}">${fmt(d)}</td><td class="dir">${p}</td></tr>`;
+    h += `<div class="tabela-wrap rolavel"><table class="dre"><thead>${CEL() ? `<tr><th>Categoria</th><th class="dir">Dez/2026</th><th class="dir">%</th></tr>` : `<tr><th>Categoria</th><th class="dir">Out/2026</th><th class="dir">Nov/2026</th><th class="dir">Dez/2026</th><th class="dir">% da receita</th></tr>`}</thead><tbody>
+    ${L("grp", "Receita bruta", 3620000, 3910000, 4130000, "100%")}
+    ${L("cat", "Prestação de serviços", 2900000, 3050000, 3150000, "76%")}${L("cat", "Consultoria", 420000, 510000, 490000, "12%")}${L("cat", "Venda de peças", 300000, 350000, 490000, "12%")}
+    ${L("grp", "(−) Deduções", -290000, -312000, -330000, "−8%")}${L("cat", "Impostos sobre vendas", -270000, -295000, -312000, "")}${L("cat", "Descontos concedidos", -20000, -17000, -18000, "")}
+    ${L("tot", "= Receita líquida", 3330000, 3598000, 3800000, "92%")}
+    ${L("grp", "(−) Custos", -610000, -655000, -742000, "−18%")}${L("cat", "Peças e materiais", -380000, -420000, -488000, "")}${L("cat", "Comissões", -230000, -235000, -254000, "")}
+    ${L("tot", "= Lucro bruto", 2720000, 2943000, 3058000, "74%")}
+    ${L("grp", "(−) Despesas operacionais", -905000, -905000, -912000, "−22%")}${L("cat", "Aluguel", -380000, -380000, -380000, "")}${L("cat", "Contabilidade", -90000, -90000, -90000, "")}${L("cat", "Internet e telefone", -42000, -42000, -42000, "")}${L("cat", "Software", -27000, -27000, -27000, "")}${L("cat", "Salários", -366000, -366000, -373000, "")}
+    ${L("grp", "(+/−) Resultado financeiro", -4000, 6000, 12000, "")}${L("cat", "Juros e multas recebidos", 4000, 14000, 21000, "")}${L("cat", "Tarifas bancárias", -8000, -8000, -9000, "")}
+    ${L("tot", "= Resultado do período", 1811000, 2044000, 2158000, "52%")}
+    ${L("cat", "Sem categoria", 0, 0, 12000, "")}
+    </tbody></table></div>
+    ${CEL() ? `<p class="aviso">${ic("info")}No celular a DRE mostra um mês por vez; troque o mês no período acima.</p>` : ""}<p class="aviso">${ic("info")}Caixa: pela data em que o dinheiro entrou ou saiu. Competência: pela data de vencimento.</p><p class="aviso">${ic("info")}Lançamento sem categoria entra em "Sem categoria". O grupo de cada categoria (Receita, Deduções, Custos…) se escolhe em Ajustes › Plano de contas.</p>`;
+    return h;
+  }
+  // fluxo de caixa
+  const sem = [["30/12", 4832015 + 1155540, 280000, 132000], ["06/01", 0, 335000, 665590], ["13/01", 0, 489000, 31000], ["20/01", 0, 135000, 312000], ["27/01", 0, 95000, 450000], ["03/02", 0, 255000, 380000]];
+  let saldo = 5346555; const rows = []; const pts = [];
+  sem.forEach(([d, , e, s], i) => { const ini = saldo; saldo = saldo + e - s; rows.push([d, ini, e, s, saldo]); pts.push(saldo); });
+  const max = 6000000, W = 560, H = 170;
+  const x = (i) => 30 + i * ((W - 40) / (sem.length - 1)), y = (v) => H - 10 - (v / max) * (H - 30);
+  const svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Saldo projetado por semana">${[0, 2000000, 4000000, 6000000].map((v) => `<line x1="30" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grade)"/><text x="0" y="${y(v) + 4}" font-size="10" fill="var(--subtle)">${v / 100000}k</text>`).join("")}${rows.map((r, i) => `<rect x="${x(i) - 14}" y="${y(r[2])}" width="12" height="${H - 10 - y(r[2])}" fill="var(--g1)" rx="2"/><rect x="${x(i) + 2}" y="${y(r[3])}" width="12" height="${H - 10 - y(r[3])}" fill="var(--g3)" rx="2"/>`).join("")}<polyline fill="none" stroke="var(--cta)" stroke-width="2.5" points="${pts.map((v, i) => `${x(i)},${y(v)}`).join(" ")}"/>${pts.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="var(--cta)"/>`).join("")}</svg>`;
+  h += `<div class="grade g3 numeros">${numero("Saldo hoje", fmt(5346555), { destaque: true, nota: "soma das contas em reais" })}${numero("Entradas previstas", fmt(1589000), { nota: "títulos a receber + recorrências" })}${numero("Saídas previstas", fmt(1970590), { nota: "títulos a pagar + recorrências" })}</div>
+  <div class="cartao"><div class="cartao-top"><div><h3>Saldo projetado, semana a semana</h3><p class="h-sub">Linha = saldo no fim da semana · verde = entradas previstas · laranja = saídas previstas.</p></div></div>${svg}</div>
+  ${CEL() ? `<div class="cartoes-lista">${rows.map((r) => `<div class="c-tit"><div class="l1"><b>Semana de ${r[0]}</b><span class="vv">${fmt(r[4])}</span></div><div class="l2"><span>Entradas ${fmt(r[2])}</span><span class="neg">Saídas ${fmt(-r[3])}</span></div><div class="l2"><span>Saldo inicial ${fmt(r[1])}</span><span>saldo final</span></div></div>`).join("")}</div>` : ""}<div class="tabela-wrap rolavel so-desk"><table class="dre"><thead><tr><th>Semana de</th><th class="dir">Saldo inicial</th><th class="dir">Entradas previstas</th><th class="dir">Saídas previstas</th><th class="dir">Saldo final</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${r[0]}</td><td class="dir">${fmt(r[1])}</td><td class="dir">${fmt(r[2])}</td><td class="dir neg">${fmt(-r[3])}</td><td class="dir" style="font-weight:700">${fmt(r[4])}</td></tr>`).join("")}</tbody></table></div>
+  <p class="aviso">${ic("info")}Vencidos não pagos não entram na previsão: aparecem à parte em A receber e A pagar › Vencidos.</p>`;
+  return h;
+}
+
+/* ═════════════ 7. CADASTROS ═════════════ */
+function telaAjustes() {
+  const s = subAtual();
+  const botao = { contas: "Adicionar conta", formas: "Adicionar forma", plano: "Adicionar plano", comissao: "Adicionar regra", recorrencias: "Adicionar", fornecedores: "Adicionar fornecedor" }[s.id];
+  const abre = s.id === "fornecedores" ? "fornecedor" : "conta";
+  let h = cabecalho("Ajustes", "Contas, formas de pagamento e como cada lançamento é classificado.", `<button class="btn" onclick="ir({modal:'${abre}'})">${ic("plus")}${botao}</button>`);
+  h += abasSub();
+  const subt = {
+    contas: "Onde o dinheiro fica. A moeda da conta não muda depois de criada.",
+    formas: "Como o cliente paga, e em que conta o dinheiro cai.",
+    plano: "Como cada lançamento é classificado. Entrada e saída são coisas diferentes.",
+    comissao: "Quanto cada pessoa recebe por atendimento. Sem regra, a comissão é zero.",
+    recorrencias: "Aluguel, internet, contador. O sistema abre a conta no dia certo.",
+    fornecedores: "Para quem a empresa paga. É um cadastro do Financeiro, separado dos contatos do CRM: A pagar escolhe o fornecedor daqui.",
+  }[s.id];
+  h += `<p class="aviso">${subt}</p>`;
+  if (E.estado === "carregando") return h + esqLista();
+  if (E.estado === "vazio") return h + vazio("list-checks", { contas: "Nenhuma conta cadastrada.", formas: "Nenhuma forma de pagamento cadastrada.", plano: "Nenhum plano de contas cadastrado.", comissao: "Nenhuma regra de comissão. Todo item entra com zero.", recorrencias: "Nenhum lançamento recorrente.", fornecedores: "Nenhum fornecedor cadastrado." }[s.id], "", `<button class="btn" onclick="ir({modal:'${abre}'})">${ic("plus")}${botao}</button>`);
+  const tab = (cab, linhas) => CEL()
+    ? `<div class="cartoes-lista">${linhas.map((l) => `<div class="c-tit"><div class="l1"><b>${l[0]}</b><span>${l[l.length - 1]}</span></div><div class="l2">${l.slice(1, -1).map((c) => `<span>${c}</span>`).join("")}</div></div>`).join("")}</div>`
+    : `<div class="tabela-wrap"><table><thead><tr>${cab.map((c, i) => `<th class="${i === cab.length - 1 ? "dir" : ""}">${c}</th>`).join("")}</tr></thead><tbody>${linhas.map((l) => `<tr>${l.map((c, i) => `<td class="${i === l.length - 1 ? "dir" : ""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  const acoes = `<button class="btn fant peq">Editar</button><button class="btn fant peq">Desativar</button>`;
+  if (s.id === "contas") h += tab(["Conta", "Tipo da conta", "Moeda da conta", "Saldo inicial", ""], CONTAS.map((c) => [c.nome, c.tipo, c.moeda, `<span class="num">${fmt(c.inicial, c.moeda)}</span>`, acoes]));
+  if (s.id === "formas") h += tab(["Forma de pagamento", "Conta de destino", ""], [["Pix", "Banco principal"], ["Cartão de crédito", "Maquininha de cartão"], ["Cartão de débito", "Maquininha de cartão"], ["Dinheiro", "Caixa da loja"], ["Boleto", "Banco principal"], ["Transferência (euro)", "Conta em euro"]].map((l) => [...l, acoes]));
+  if (s.id === "plano") {
+    const pl = [["Prestação de serviços", "Entrada", "1.1", "Receita bruta"], ["Consultoria", "Entrada", "1.2", "Receita bruta"], ["Venda de peças", "Entrada", "1.3", "Receita bruta"], ["Juros e multas recebidos", "Entrada", "4.1", "Receitas financeiras"], ["Impostos sobre vendas", "Saída", "2.1", "Deduções"], ["Peças e materiais", "Saída", "3.1", "Custos"], ["Aluguel", "Saída", "5.1", "Despesas operacionais"], ["Internet e telefone", "Saída", "5.2", "Despesas operacionais"]];
+    h += F2() ? tab(["Código", "Nome do plano de contas", "Entrada ou saída", "Grupo da DRE", ""], pl.map((p) => [`<span class="mono">${p[2]}</span>`, p[0], p[1], `<span class="badge b-neu">${p[3]}</span>`, acoes]))
+      : tab(["Nome do plano de contas", "Entrada ou saída", ""], pl.map((p) => [p[0], p[1], acoes]));
+  }
+  if (s.id === "comissao") h += tab(["Pessoa", "Serviço", "Percentual", ""], [["Paulo", "Qualquer serviço", "10%"], ["Renata", "Instalação", "12%"], ["Qualquer pessoa", "Laudo técnico", "8%"]].map((l) => [...l, `<button class="btn fant peq">Remover regra</button>`]));
+  if (s.id === "fornecedores") {
+    const sem = `<span style="color:var(--subtle)">—</span>`;
+    const acF = `<button class="btn fant peq" onclick="ir({modal:'fornecedor-editar'})">Editar</button><button class="btn fant peq">Desativar</button>`;
+    if (CEL()) h += `<div class="cartoes-lista">${FORNECEDORES.map((f) => `<div class="c-tit">
+      <div class="l1"><b>${f.nome}</b>${f.cat ? `<span class="badge b-neu">${f.cat}</span>` : ""}</div>
+      ${f.doc ? `<div class="l2"><span class="mono">${f.doc}</span></div>` : ""}
+      ${f.email || f.tel ? `<div class="l2" style="flex-wrap:wrap;justify-content:flex-start;gap:2px 10px">${[f.email, f.tel].filter(Boolean).map((x) => `<span style="overflow-wrap:anywhere">${x}</span>`).join("")}</div>` : ""}
+      <div class="l3"><span style="font-size:12px;color:var(--subtle)">${f.obs}</span><span style="display:flex;gap:4px;flex:none">${acF}</span></div>
+    </div>`).join("")}</div>`;
+    else h += tab(["Fornecedor", "CPF, CNPJ ou NIF", "E-mail · telefone", "Categoria padrão", ""], FORNECEDORES.map((f) => [
+      `<b style="font-weight:600">${f.nome}</b>${f.obs && !CEL() ? `<div class="sec2">${f.obs}</div>` : ""}`,
+      f.doc ? `<span class="mono">${f.doc}</span>` : sem,
+      [f.email, f.tel].filter(Boolean).join(" · ") || sem,
+      f.cat ? `<span class="badge b-neu">${f.cat}</span>` : sem,
+      acF]));
+  }
+  if (s.id === "recorrencias") h += tab(["Nome do lançamento", "Entrada ou saída", "Dia do mês", "Conta", "Valor", ""], [["Aluguel da sala", "Saída", "dia 5", "Banco principal", fmt(380000)], ["Internet e telefone", "Saída", "dia 20", "Banco principal", fmt(42000)], ["Contador", "Saída", "dia 30", "Banco principal", fmt(90000)], ["Manutenção mensal — cliente fixo", "Entrada", "dia 20", "Banco principal", fmt(135000)]].map((l) => [...l, `<button class="btn fant peq">Remover lançamento recorrente</button>`]));
+  return h;
+}
+
+/* ═════════════ FASE 2: CONFERIR EXTRATO (página própria) ═════════════ */
+function telaExtrato() {
+  let h = cabecalho("Conferir extrato", "Banco principal · extrato de 01/12 a 28/12/2026 (OFX) · 14 linhas", `<button class="btn sec" onclick="ir({modal:'extrato'})">${ic("file-arrow-up")}Outro arquivo</button>`, `<a href="javascript:ir({tela:'visao'})">Visão geral</a>${ic("caret-right")}Conferir extrato <span class="fase2">fase 2</span>`);
+  if (E.estado === "carregando") return h + esqNumeros(3) + esqLista();
+  if (E.estado === "vazio") return h + vazio("file-arrow-up", "Nenhum extrato enviado", "Envie o extrato do banco (OFX, CSV ou camt.053) para comparar com os lançamentos.", `<button class="btn" onclick="ir({modal:'extrato'})">${ic("upload-simple")}Enviar extrato</button>`);
+  h += `<div class="grade g3 numeros">${numero("Conferidas", "9 de 14", { destaque: true, nota: "linha do extrato ligada a um lançamento" })}${numero("Com sugestão", "3", { nota: "confira e confirme" })}${numero("Sem par", "2", { perigo: true, nota: "lance ou ignore" })}</div>`;
+  const L = [["22/12", "PIX RECEBIDO ANA RIBEIRO", 135000, "sug", "Manutenção mensal — dezembro · Ana Ribeiro · venc. 10/12"], ["21/12", "TARIFA PACOTE SERVICOS", -9000, "sem", ""], ["20/12", "PIX RECEBIDO B TEIXEIRA", 120000, "sug", "Projeto de instalação 2/4 · Bruno Teixeira · venc. 18/12"], ["18/12", "PAG BOLETO OPERADORA", -42000, "sug", "Internet e telefone — dezembro · venc. 20/12"], ["12/12", "TED RECEBIDA I PIRES", 210000, "ok", "Laudo técnico · Isabela Pires (recebido)"], ["05/12", "PAG ALUGUEL", -380000, "ok", "Aluguel da sala — dezembro (pago)"], ["03/12", "PIX RECEBIDO DESCONHECIDO", 15000, "sem", ""]];
+  const est = (s) => s === "ok" ? `<span class="badge b-ok">Conferida</span>` : s === "sug" ? `<span class="badge b-warn">Sugestão</span>` : `<span class="badge b-err">Sem par</span>`;
+  const ac = (s) => s === "ok" ? `<button class="btn fant peq">Desfazer</button>` : s === "sug" ? `<button class="btn peq">Confirmar ${"e dar baixa"}</button><button class="btn fant peq">Outro</button>` : `<button class="btn sec peq">Lançar</button><button class="btn fant peq">Ignorar</button>`;
+  if (CEL()) h += `<div class="cartoes-lista">${L.map((l) => `<div class="c-tit ${l[3] === "sem" ? "venc" : ""}"><div class="l1"><b>${l[1]}</b><span class="vv ${l[2] < 0 ? "neg" : ""}">${fmt(l[2])}</span></div><div class="l2"><span>${l[0]}</span>${est(l[3])}</div>${l[4] ? `<div class="l2"><span>${ic("link")} ${l[4]}</span></div>` : ""}<div class="l3"><span></span><span style="display:flex;gap:4px">${ac(l[3])}</span></div></div>`).join("")}</div>`;
+  else h += `<div class="tabela-wrap"><table><thead><tr><th>Data</th><th>No extrato</th><th class="dir">Valor</th><th>Lançamento no CRM</th><th>Situação</th><th class="dir">Ações</th></tr></thead><tbody>${L.map((l) => `<tr class="${l[3] === "sem" ? "linha-venc" : ""}"><td class="num">${l[0]}</td><td class="mono">${l[1]}</td><td class="dir num ${l[2] < 0 ? "neg" : ""}" style="font-weight:600">${fmt(l[2])}</td><td>${l[4] || '<span class="sec2">—</span>'}</td><td>${est(l[3])}</td><td class="dir" style="white-space:nowrap">${ac(l[3])}</td></tr>`).join("")}</tbody></table></div>`;
+  h += `<p class="aviso">${ic("shield-check")}Conferir nunca dá baixa sozinho: a baixa só acontece quando você confirma, e se desfaz pelo estorno.</p>`;
+  return h;
+}
+
+/* ═════════════ MODAIS ═════════════ */
+let salvando = false;
+function salvar() { salvando = true; desenhar(); setTimeout(() => { salvando = false; ir({ modal: "" }); }, 1200); }
+function rodape(conf, cancelar = "Cancelar") {
+  return `<footer><button class="btn sec" onclick="ir({modal:''})">${cancelar}</button><button class="btn" onclick="salvar()" ${salvando ? "disabled" : ""}>${salvando ? '<span class="spin"></span>' : ""}${conf}</button></footer>`;
+}
+const fechar = `<button class="btn fant peq" onclick="ir({modal:''})" aria-label="Fechar">${ic("x")}</button>`;
+let passo = 1;
+function modal() {
+  if (!E.modal) return "";
+  const rec = E.tela !== "pagar";
+  let m = "";
+  if (E.modal === "menu") {
+    m = `<div class="modal"><header><div><h2>Financeiro</h2></div>${fechar}</header><div class="corpo folha-menu">${Object.entries(TELAS).map(([k, t]) => `<a class="${E.tela === k ? "ativo" : ""}" href="javascript:ir({tela:'${k}',sub:'',modal:''})">${ic(t.icone)}${t.menu}${t.cont ? `<span class="badge b-err" style="margin-left:auto">${t.cont} ${t.cont === 1 ? "vencido" : "vencidos"}</span>` : ""}</a>`).join("")}</div></div>`;
+  }
+  if (E.modal === "novo") {
+    m = `<div class="modal"><header><div><h2>Novo ${rec ? "a receber" : "a pagar"}</h2><p>${rec ? "Entrada" : "Saída"} — o tipo já vem da tela.</p></div>${fechar}</header><div class="corpo">
+      <label class="campo">Descrição<span class="ctrl">${rec ? "Manutenção mensal — janeiro" : "Aluguel da sala — fevereiro"}</span></label>
+      <div class="duas"><label class="campo">Valor<span class="ctrl">R$ 1.350,00</span></label><label class="campo">Vencimento<span class="ctrl">20/01/2027 ${ic("calendar-blank")}</span></label></div>
+      ${rec ? "" : `<label class="campo">Fornecedor<span class="ctrl">${ic("truck")}Imobiliária Exemplo <span style="margin-left:auto">${ic("caret-down")}</span></span></label>
+      <p class="aviso" style="font-size:12px;margin-top:-4px">${ic("info")}<span>A categoria padrão do fornecedor (Aluguel) vem preenchida. Não está na lista? <a class="link" href="javascript:ir({modal:'fornecedor'})">Cadastrar fornecedor</a></span></p>`}
+      <label class="campo">Conta<span class="ctrl">Banco principal ${ic("caret-down")}</span></label>
+      <label class="chk">${ic("square")}Já pago</label>
+    </div>${rodape("Lançar")}</div>`;
+  }
+  if (E.modal === "baixa") {
+    m = `<div class="modal media"><header><div><h2>${rec ? "Receber" : "Pagar"} <span class="fase2">fase 2</span></h2><p>Projeto de instalação 2/4 · Bruno Teixeira · vencido em 18/12/2026 · ${fmt(120000)}</p></div>${fechar}</header><div class="corpo">
+      <div class="duas"><label class="campo">Valor ${rec ? "recebido" : "pago"}<span class="ctrl">R$ 800,00</span></label><label class="campo">Data do pagamento<span class="ctrl">28/12/2026 ${ic("calendar-blank")}</span></label></div>
+      <div class="tres"><label class="campo">Juros<span class="ctrl">R$ 12,00</span></label><label class="campo">Multa<span class="ctrl">R$ 24,00</span></label><label class="campo">Desconto<span class="ctrl">R$ 0,00</span></label></div>
+      <div class="duas"><label class="campo">Conta<span class="ctrl">Banco principal ${ic("caret-down")}</span></label><label class="campo">Por onde<span class="ctrl">Pix ${ic("caret-down")}</span></label></div>
+      <label class="campo">Comprovante (link, opcional)<span class="ctrl" style="color:var(--subtle)">https://…</span></label>
+      <div class="resumo-baixa"><div><span>Título</span><b>${fmt(120000)}</b></div><div><span>${rec ? "Recebido" : "Pago"} agora (principal)</span><b>${fmt(80000)}</b></div><div><span>Juros + multa (lançados à parte)</span><b>${fmt(3600)}</b></div><div style="border-top:1px solid var(--strong);padding-top:4px"><span>Fica em aberto, mesmo vencimento</span><b>${fmt(40000)}</b></div></div>
+      <p class="aviso" style="font-size:12px">${ic("info")}O que fica em aberto vira um novo título ligado a este. Nada do que já foi pago é editado.</p>
+    </div>${rodape(rec ? "Receber" : "Pagar")}</div>`;
+  }
+  if (E.modal === "extrato") {
+    m = `<div class="modal"><header><div><h2>Importar extrato <span class="fase2">fase 2</span></h2><p>Para conferir o que entrou e saiu do banco com os lançamentos.</p></div>${fechar}</header><div class="corpo">
+      <label class="campo">Conta<span class="ctrl">Banco principal ${ic("caret-down")}</span></label>
+      <div class="solta">${ic("file-arrow-up")}<b>Solte o arquivo aqui ou escolha</b><span>OFX, CSV ou camt.053 (XML do banco)</span></div>
+      <p class="aviso" style="font-size:12px">${ic("info")}O mesmo arquivo enviado duas vezes não duplica linhas. Nada é baixado sem você confirmar.</p>
+    </div><footer><button class="btn sec" onclick="ir({modal:''})">Cancelar</button><button class="btn" onclick="ir({modal:'',tela:'extrato'})">Continuar</button></footer></div>`;
+  }
+  if (E.modal === "titulos") {
+    const ps = ["Arquivo", "Colunas", "Conferir"];
+    const corpo = passo === 1 ? `
+      <div class="segm" style="display:flex"><button aria-pressed="${rec}" style="flex:1">A receber</button><button aria-pressed="${!rec}" style="flex:1">A pagar</button></div>
+      <div class="solta">${ic("file-xls")}<b>Planilha de títulos em aberto</b><span>CSV ou Excel exportado do seu sistema anterior</span></div>
+      <p class="aviso" style="font-size:12px">${ic("info")}Cada título leva o código do sistema de origem: importar de novo o mesmo arquivo não cria títulos repetidos.</p>`
+      : passo === 2 ? `<p class="aviso" style="font-size:13px">Diga qual coluna da planilha é cada campo.</p>
+      ${[["Descrição", "Historico"], ["Valor", "Valor"], ["Vencimento", "Data Vencimento"], [rec ? "Cliente (nome)" : "Fornecedor (nome)", "Pessoa"], ["CPF/CNPJ ou NIF", "Documento"], ["Categoria", "Plano de Contas"], ["Conta", "Banco"], ["Código no sistema de origem", "Id"]].map(([a, b]) => `<div class="duas" style="align-items:center"><span style="font-weight:600;font-size:13px">${a}</span><span class="ctrl">${b} ${ic("caret-down")}</span></div>`).join("")}`
+      : `<p class="aviso" style="font-size:13px">${ic("flask")}Simulação: nada foi gravado ainda. Confira os números antes de importar.</p>
+      <div class="resumo-baixa"><div><span>Títulos lidos</span><b>263</b></div><div><span>Já importados antes (pulados)</span><b>0</b></div><div><span>Total em reais</span><b>${fmt(16578366)}</b></div><div><span>Total em euros</span><b>${fmt(1267565, "EUR")}</b></div><div><span>${rec ? "Cliente encontrado no CRM" : "Fornecedor encontrado no cadastro"}</span><b>26 de 71</b></div><div><span>Categoria ou conta sem par</span><b style="color:var(--err)">4</b></div></div>
+      <p class="aviso" style="font-size:12px">${ic("info")}${rec ? "Quem não foi encontrado entra sem contato e pode ser ligado depois." : "Quem não foi encontrado entra sem fornecedor e pode ser ligado depois, em Ajustes › Fornecedores."} Os 4 sem par precisam de categoria/conta antes de gravar.</p>`;
+    m = `<div class="modal media"><header><div><h2>Importar títulos <span class="fase2">fase 2</span></h2><p>Trazer os títulos em aberto de outro sistema.</p></div>${fechar}</header>
+      <div class="passos">${ps.map((p, i) => `<span class="${i < passo ? "ok" : ""}">${i + 1}. ${p}</span>`).join("")}</div>
+      <div class="corpo">${corpo}</div>
+      <footer><button class="btn sec" onclick="${passo > 1 ? "passo--;desenhar()" : "ir({modal:''})"}">${passo > 1 ? "Voltar" : "Cancelar"}</button>${passo < 3 ? `<button class="btn" onclick="passo++;desenhar()">Próximo</button>` : `<button class="btn" onclick="passo=1;salvar()" ${salvando ? "disabled" : ""}>${salvando ? '<span class="spin"></span>' : ""}Importar 263 títulos</button>`}</footer></div>`;
+  }
+  if (E.modal === "fornecedor" || E.modal === "fornecedor-editar") {
+    const ed = E.modal === "fornecedor-editar";
+    const f = FORNECEDORES[1];
+    const v = (val, ph) => ed && val ? `<span class="ctrl">${val}</span>` : `<span class="ctrl" style="color:var(--subtle)">${ph}</span>`;
+    m = `<div class="modal"><header><div><h2>${ed ? "Editar fornecedor" : "Novo fornecedor"}</h2><p>Para quem a empresa paga. Não vira contato do CRM.</p></div>${fechar}</header><div class="corpo">
+      <label class="campo">Nome${v(f.nome, "Ex.: Distribuidora Modelo")}</label>
+      <label class="campo">CPF, CNPJ ou NIF (opcional)${v(f.doc, "Só números")}</label>
+      <div class="duas"><label class="campo">E-mail${v(f.email, "nome@empresa.com")}</label><label class="campo">Telefone${v(f.tel, "(00) 0000-0000")}</label></div>
+      <label class="campo">Categoria padrão (opcional)<span class="ctrl">${ed ? f.cat : '<span style="color:var(--subtle)">Nenhuma</span>'} <span style="margin-left:auto">${ic("caret-down")}</span></span></label>
+      <label class="campo">Observação<span class="ctrl" style="height:64px;align-items:flex-start;padding-top:8px;color:var(--subtle)">Ex.: paga por boleto até o dia 10</span></label>
+      <p class="aviso" style="font-size:12px">${ic("info")}A categoria padrão já vem escolhida em cada novo a pagar deste fornecedor.</p>
+    </div>${rodape("Salvar")}</div>`;
+  }
+  if (E.modal === "conta") {
+    m = `<div class="modal"><header><div><h2>Adicionar conta</h2></div>${fechar}</header><div class="corpo">
+      <label class="campo">Nome da conta<span class="ctrl" style="color:var(--subtle)">Ex.: Caixa</span></label>
+      <div class="duas"><label class="campo">Tipo da conta<span class="ctrl">Banco ${ic("caret-down")}</span></label><label class="campo">Moeda da conta<span class="ctrl">BRL ${ic("caret-down")}</span></label></div>
+      <label class="campo">Saldo inicial<span class="ctrl">R$ 0,00</span></label>
+      <p class="aviso" style="font-size:12px">A moeda da conta não muda depois de criada.</p>
+    </div>${rodape("Salvar")}</div>`;
+  }
+  return `<div class="veu" onclick="if(event.target===this)ir({modal:''})">${m}</div>`;
+}
+
+/* ═════════════ DESENHO ═════════════ */
+function desenhar() {
+  document.body.className = document.body.className.replace(/visor-\w+/g, "").trim() + " visor-" + E.visor;
+  if (!F2() && (E.tela === "extrato" || ["baixa", "extrato", "titulos"].includes(E.modal))) E.fase = "2";
+  proto();
+  const corpo = { visao: telaVisao, receber: () => telaLista("in"), pagar: () => telaLista("out"), vendas: telaVendas, honorarios: telaHonorarios, relatorios: telaRelatorios, cadastros: telaAjustes, extrato: telaExtrato }[E.tela] || telaVisao;
+  document.getElementById("app").innerHTML = `${lateral()}${celCab()}<main class="principal">${finNav()}${corpo()}</main>${celBarra()}${modal()}`;
+  document.title = `${E.tela === "extrato" ? "Conferir extrato" : TELAS[E.tela]?.menu || ""} — Financeiro (protótipo)`;
+}
+desenhar();
+</script>
+</body>
+</html>
