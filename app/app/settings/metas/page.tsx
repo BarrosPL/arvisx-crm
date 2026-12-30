@@ -103,6 +103,12 @@ export default async function MetaDeVendasPage() {
         doRegistro="funil"
       />
       <FormularioDaMeta mes={mes} metas={metas} moeda={moeda} funis={funis} />
+
+      <p className="max-w-2xl text-xs text-muted-foreground">
+        {t(
+          "A meta da empresa conta os negócios fechados como ganhos no mês; a do funil, só os daquele funil; a do vendedor, só os dele. As metas são mensais.",
+        )}
+      </p>
     </div>
   );
 }

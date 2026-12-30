@@ -55,6 +55,12 @@ export interface McpToolCatalogEntry {
    * reserva vaga ao ligar o pacote: a reserva e so das criticas.
    */
   manual?: boolean;
+   * Capacidade que so existe DENTRO do turno que responde ao cliente, porque quem
+   * a completa e o motor (ex.: entregar a cobranca pela cadeia de travas). O token
+   * externo, o Operador e o acompanhamento nao a recebem: o MCP externo a pula, e
+   * `pickToolsFromMcp` so a monta quando o contexto traz `entregarCobranca`.
+   */
+  apenasNoTurno?: boolean;
   /**
    * Capacidade de um MODULO OPCIONAL da instalacao (`lib/instalacao/modulos.ts`).
    * Com o modulo desligado ela nao e oferecida a ninguem — nem ao agente, nem

@@ -50,6 +50,7 @@ import { crmSendMaterial, crmSendWhatsappMessage } from "./messages";
 // e devolve o `storage_path` que o envio acima aceita.
 import { crmUploadConversationMedia } from "./midia";
 import { crmPublishWhatsappStatus } from "./status";
+import { crmSolicitarPagamento } from "./pagamentos";
 import { crmStartConversationAndSend } from "./start-conversation";
 import {
   crmAssignConversation,
@@ -66,6 +67,7 @@ import {
   crmResumeAiAttendance,
 } from "./escalacao";
 import { crmRequestHumanHandoff } from "./handoff";
+import { crmAddLeadNote } from "./lead-note";
 import {
   crmSearchKnowledge,
   crmListKnowledgeSources,
@@ -207,6 +209,7 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   crmSaveOrgMemory,
   crmListContactOrders,
   crmSearchProducts,
+  crmSolicitarPagamento,
   crmGetHonorariosContrato,
   crmListHonorariosParcelas,
   crmPrepararProposta,
@@ -266,6 +269,7 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   // #1506 F3 — as OUTRAS pessoas do negócio: vincula/desvincula participante
   // com papel. Fica ao lado de quem escreve no card porque o vínculo é do card.
   crmLinkContactToLead,
+  crmAddLeadNote,
   crmProposeLeadFieldsFromDocument,
   // Diagnóstico da empresa na ficha do contato (decisão D7: grava direto).
   crmSaveLeadDiagnosis,

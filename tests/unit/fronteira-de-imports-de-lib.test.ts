@@ -147,6 +147,8 @@ const EXCECOES: readonly Excecao[] = [
   "lib/onboarding/contexto.ts -> cobranca",
   "lib/pacotes-de-ramo/motor/aplicadores.ts -> propostas",
   "lib/pacotes-de-ramo/motor/instalar.ts -> cobranca",
+  "lib/pagamentos/adaptadores/asaas.ts -> cobranca",
+  "lib/pagamentos/pix-da-empresa.ts -> cobranca",
   "lib/prospecting/exportar.ts -> propostas",
   "lib/prospecting/worker.ts -> cobranca",
   "lib/relatorio-mensal/enviar.ts -> cobranca",

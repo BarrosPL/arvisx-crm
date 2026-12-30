@@ -670,6 +670,20 @@ export function canalSoEnviaTexto(provider: string | null | undefined): boolean 
 const PROVIDERS_SEM_CAMPANHA = ["telegram", "twilio", "webchat"] as const satisfies readonly ProviderDeMensagem[];
 
 /**
+ * Canais em que a mensagem só é vista com a conversa ABERTA na tela.
+ *
+ * O chat no site aceita o texto a qualquer hora (`freeformOutsideWindow: true`), mas ele
+ * fica na página: quem fechou a janela não recebe notificação nenhuma. Serve para
+ * responder a quem está ali, e não para avisar alguém horas depois.
+ */
+const PROVIDERS_SEM_AVISO_FORA_DA_TELA = ["webchat"] as const satisfies readonly ProviderDeMensagem[];
+
+/** `false` quando a mensagem pode ficar esperando numa janela que o contato já fechou. */
+export function avisaForaDaTela(provider: string | null | undefined): boolean {
+  return !(PROVIDERS_SEM_AVISO_FORA_DA_TELA as readonly string[]).includes(provider ?? "");
+}
+
+/**
  * O canal de campanha por E-MAIL (#3441, fatia E2a).
  *
  * Não é `ProviderDeMensagem`: e-mail não é um `channel_sessions` — ninguém pareia

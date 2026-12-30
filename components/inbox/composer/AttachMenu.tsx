@@ -5,7 +5,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Clock, FileText, ImageSquare, Paperclip, Storefront, UserCircle } from "@/lib/ui/icons";
+import { Clock, CurrencyDollar, FileText, ImageSquare, Paperclip, Storefront, UserCircle } from "@/lib/ui/icons";
 
 /**
  * O item do menu "Anexar", do jeito do `.menu__item` do protótipo: ícone em
@@ -39,6 +39,8 @@ interface Props {
    * só é montado quando o menu abre.
    */
   contagemDasAgendadas?: React.ReactNode;
+  /** Cobrar o cliente desta conversa: só com a conta de recebimento conectada (ADR-0009). */
+  onCobrar?: () => void;
 }
 
 /**
@@ -54,6 +56,7 @@ export function AttachMenu({
   onPickProduct,
   onAgendar,
   contagemDasAgendadas,
+  onCobrar,
 }: Props) {
   const t = useT();
   const mediaRef = useRef<HTMLInputElement | null>(null);
@@ -128,6 +131,16 @@ export function AttachMenu({
               >
                 <Storefront size={18} className="text-text-subtle" aria-hidden />
                 {t("Produto do catálogo")}
+              </button>
+            )}
+            {onCobrar && (
+              <button
+                type="button"
+                className={ITEM}
+                onClick={onCobrar}
+              >
+                <CurrencyDollar size={18} className="text-text-subtle" aria-hidden />
+                {t("Cobrar")}
               </button>
             )}
             {onAgendar && (

@@ -162,6 +162,15 @@ function recusaDaAbertura(
       ),
     );
   }
+  if (motivo === "sem_canal_de_telefone") {
+    return new ApiError(
+      p.canalEscolhido ? 422 : 409,
+      p.canalEscolhido ? "validation_error" : "state_conflict",
+      p.canalEscolhido ? { campo: "channel_session_id" } : undefined,
+      p.requestId,
+      p.t(FRASES_DE_FALHA.sem_canal_de_telefone!),
+    );
+  }
   if (motivo === ApiErrorCodes.numero_sem_whatsapp) {
     return new ApiError(
       422,

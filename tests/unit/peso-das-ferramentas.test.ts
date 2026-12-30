@@ -178,6 +178,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   },
   "crm_move_lead_stage": { tokens: 424, motivo: "+44 (ArvisX, 14/12/2026): a descrição ensina o caminho da venda paga que segue para outro funil — mover para a etapa de ganho, e a automação de ganho (#2769) abre o card no outro funil com o original ganho; sem a frase o agente só via o \"proibido\" e trocava de funil por fora, encerrando a venda" },
   "crm_link_contact_to_lead": { tokens: 508, motivo: "ferramenta nova (#1506 F3): vincula/desvincula pessoa ao negócio com papel; a descrição diz que o contato principal é recusado, que repetir atualiza o papel em vez de duplicar e que o agente nunca inventa o contact_id — medido na criação (2026-12-12)" },
+  "crm_add_lead_note": { tokens: 221, motivo: "ferramenta nova: anotação de texto livre na linha do tempo do negócio; medida na criação (2026-12-29)" },
   "crm_retomar_lead": { tokens: 394, motivo: BASE },
   "crm_propose_lead_fields_from_document": { tokens: 583, motivo: BASE },
   "crm_save_lead_diagnosis": { tokens: 353, motivo: "capacidade nova (#4632, decisão D7): o agente qualificador grava o diagnóstico da empresa na ficha; a descrição diz QUANDO usar (o que ele concluiu da empresa, só do contato da conversa), que grava DIRETO com o selo e que não serve para dado pessoal nem para copiar a fala do cliente" },
@@ -189,6 +190,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   // #4129 — capacidade de WIRE que envia o material da empresa como documento.
   // O peso é quase todo a descrição: é ela que ensina o integrador que o
   // arquivo NÃO é lido nem resumido. Medido na criação (2026-11-06), sem gordura.
+  "crm_solicitar_pagamento": { tokens: 364, motivo: "cobrar na conversa (ADR-0009), medida na criação (2026-12-29)" },
   "crm_send_material": { tokens: 407, motivo: "material da empresa no caminho de mídia (#4129), medida na criação (2026-11-06)" },
   // #5836 — a capacidade de WIRE que faltava: sobe o arquivo que o próprio
   // integrador gerou e devolve o `storage_path` do envio. O peso é a descrição
@@ -431,7 +433,10 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // Módulo Financeiro fase 1 (migration 9904, 30/12/2026): +50 +46 +63 +44 das quatro
 // ferramentas do financeiro que ganharam fornecedor, filtros e saldo por conta.
 // MEDIDO pelo próprio teste antes do merge da main: +203 sobre o teto dela.
-const TETO_TOTAL = 62714;
+// Merge Deskcomm 1.180.0 (30/12/2026): +364 de `crm_solicitar_pagamento` (ADR-0009), que o
+// upstream somou ao seu teto (56688 para 57052): só entra no turno de empresa com o módulo
+// ligado, conta conectada e o agente autorizado. 63078 = 62714 + 364.
+const TETO_TOTAL = 63078;
 
 const VARIANTE = "schedule_followup (com negócio)";
 

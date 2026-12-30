@@ -31,6 +31,7 @@ import { filtrarListaProtegida, useRecuperacaoDaConversa } from "@/hooks/inbox/u
 import { useTrocaDeOrganizacaoDaConversa } from "@/hooks/inbox/useTrocaDeOrganizacaoDaConversa";
 import { ConversationList } from "./ConversationList";
 import { CoresDosCanaisProvider } from "@/hooks/channels/useCoresDosCanais";
+import { AvisoDeCanalPausado } from "./AvisoDeCanalPausado";
 import { BarraDeAcoesEmLote } from "./BarraDeAcoesEmLote";
 import { EtiquetarConversasEmLote } from "./EtiquetarConversasEmLote";
 import { InboxFilters, type InboxFiltersValue, type InboxTab } from "./InboxFilters";
@@ -1463,6 +1464,8 @@ function InboxNoEscopo({
             }
           />
         </div>
+        {/* #6216: a lista tira as conversas de canal pausado, e é aqui que ela diz isso. */}
+        <AvisoDeCanalPausado />
         {/* O "Nova conversa" do celular: o botão flutuante (#5465). No
             computador ele fica no cabeçalho acima, como "Nova". */}
         <div className="md:hidden">

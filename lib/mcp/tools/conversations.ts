@@ -7,6 +7,7 @@
  */
 import { z } from "zod";
 import { autoresDoHistorico, canalDaConversa } from "@/lib/mcp/autoria-do-historico";
+import { semLinkNemCodigo } from "@/lib/messaging/ponteiro-da-cobranca";
 import { projetarDerivadoNoHistorico } from "@/lib/mcp/media-derived-read";
 
 import {
@@ -597,7 +598,8 @@ export const crmGetConversationHistory: McpToolDefinition<typeof historyInputSha
         author: autores.get(m.id) ?? null,
         channel: canal,
         type: m.type,
-        body: m.body,
+        // O agente não relê link nem código de pagamento: ele os copiaria na resposta.
+        body: m.body && ctx.actor.type === "ai_agent" ? semLinkNemCodigo(m.body, m.metadata) : m.body,
         media_url: m.media_url,
         // Mídia utilizável por quem consome pela API: tipo, tamanho e um link
         // temporário do arquivo já guardado (`media_url` é o endereço interno do

@@ -289,9 +289,14 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
               {filtered.map((flow) => (
                 <TableRow key={flow.id}>
                   <TableCell className="font-medium">
-                    <Link href={`${baseHref}/${flow.id}`} className="hover:underline" title={flow.name}>
-                      {flow.name}
-                    </Link>
+                    {/* Upstream 1.180: sem permissão de editar, o nome não vira link para uma tela que recusaria. */}
+                    {canWrite ? (
+                      <Link href={`${baseHref}/${flow.id}`} className="hover:underline" title={flow.name}>
+                        {flow.name}
+                      </Link>
+                    ) : (
+                      <span title={flow.name}>{flow.name}</span>
+                    )}
                   </TableCell>
                   {deAtendimento ? (
                     <TableCell className="tabular-nums" data-testid="etapas-do-fluxo">

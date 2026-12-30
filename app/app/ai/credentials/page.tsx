@@ -29,6 +29,7 @@ import { PROVEDOR_POR_ASSINATURA, PROVEDORES } from "@/lib/ai/pontos/provedores"
 import { moduloLigado } from "@/lib/instalacao/modulos";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { tagDeIdioma } from "@/lib/i18n/datas";
+import { AssinaturaNaoOuveAudio } from "./_components/AssinaturaNaoOuveAudio";
 import { CredentialsList } from "./_components/CredentialsList";
 import { PainelDeLoginCodex } from "./_components/PainelDeLoginCodex";
 import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
@@ -210,6 +211,7 @@ export default async function CredentialsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
+            <AssinaturaNaoOuveAudio />
             <p>
               {traduzir(
                 "Este recurso vem desligado de fábrica: quem administra a instalação liga em Administração › Recursos opcionais (/admin/sistema).",

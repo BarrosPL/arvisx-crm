@@ -262,7 +262,7 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
           <p className="m-0 text-[13px]">
             <strong>{t("Default:")}</strong> {agent.is_default ? t("Sim") : t("Não")}{" "}
             <span className="text-muted-foreground">
-              · {t("read-only — gerenciado pelo backend")}
+              ({t("definido pelo sistema")})
             </span>
           </p>
         </TabsContent>
