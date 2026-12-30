@@ -17632,6 +17632,7 @@ export type Database = {
             };
             Returns: Json;
           };
+      fn_abandono_horas: { Args: { p_settings: Json }; Returns: number };
       fn_activity_report: {
         Args: { p_from: string; p_limit?: number; p_org: string; p_to: string; p_tz?: string };
         Returns: Json;
@@ -17822,6 +17823,10 @@ export type Database = {
           bucket_id: string;
           name: string;
         }[];
+      };
+      fn_atendimentos_da_conversa: {
+        Args: { p_conversation: string; p_inatividade: unknown };
+        Returns: { first_human_out: string; first_in: string }[];
       };
       fn_atrito_jaccard: { Args: { a: string; b: string }; Returns: number };
       fn_atrito_metrics: {
