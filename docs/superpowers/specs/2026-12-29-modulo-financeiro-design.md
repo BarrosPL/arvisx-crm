@@ -27,7 +27,7 @@ troca do XFIN numa empresa de serviços — mas **nada aqui é desenhado para um
 
 1. **Um item "Financeiro"** no menu lateral. Ao entrar, a navegação entre as sete telas fica
    **dentro** do Financeiro (abas no topo da área de conteúdo), e cada tela tem endereço próprio:
-   Visão geral · A receber · A pagar · Vendas · Honorários · Relatórios · Cadastros.
+   Visão geral · A receber · A pagar · Vendas · Honorários · Relatórios · Ajustes.
 2. **Fase 1 só reorganiza**: nenhuma função nova para o usuário; o que já existe muda de lugar e a
    lista única de lançamentos se divide em A receber e A pagar.
 3. **Fase 2 fecha as lacunas** de um financeiro de pequena empresa: baixa parcial com juros, multa e
@@ -54,7 +54,7 @@ troca do XFIN numa empresa de serviços — mas **nada aqui é desenhado para um
 
 ### A. Só trocar o item de menu de lugar (mover Faturamento para um grupo novo)
 Barato, mas não resolve a pergunta "o que venceu e quem me deve": a lista continua misturando
-entrada e saída, e Cadastros continua escondido em Configurações. **Recusada.**
+entrada e saída, e Ajustes continua escondido em Configurações. **Recusada.**
 
 ### B. Uma tela "Financeiro" com abas internas (sem endereço próprio)
 Menos rotas, mas viola a regra "sub-tela = página própria" (não dá para mandar o link de "A pagar
@@ -82,7 +82,7 @@ cada aba interna é uma página do App Router com endereço próprio, não estad
 | 4 | Vendas | `/app/vendas` (não muda) | painel de vendas, igual | — |
 | 5 | Honorários | `/app/honorarios` (não muda) | igual; só aparece com o módulo `honorarios` instalado e ligado | — |
 | 6 | Relatórios | `/app/financeiro/relatorios` (Resumo do período) · `/relatorios/dre` · `/relatorios/fluxo-de-caixa` | **Resumo do período** = o painel do Faturamento de hoje (faturado, entrou/saiu/saldo, ticket médio, por forma de pagamento, comissão por pessoa, serviços, clientes, rankings de negócios ganhos) | DRE por categoria; fluxo de caixa realizado + projetado |
-| 7 | Cadastros | `/app/financeiro/cadastros/contas` · `/formas-de-pagamento` · `/plano-de-contas` · `/comissao` · `/recorrencias` · `/fornecedores` | o que hoje está em Configurações › Financeiro, uma sub-página por bloco; criar/editar em modal pequeno. **Fornecedores** (novo, fase 1 a confirmar — seção 7.1) | grupo da DRE no plano de contas |
+| 7 | Ajustes | `/app/financeiro/ajustes/contas` · `/formas-de-pagamento` · `/plano-de-contas` · `/comissao` · `/recorrencias` · `/fornecedores` | o que hoje está em Configurações › Financeiro, uma sub-página por bloco; criar/editar em modal pequeno. **Fornecedores** (novo, fase 1 a confirmar — seção 7.1) | grupo da DRE no plano de contas |
 
 **Endereços antigos continuam funcionando** (redirect permanente, preservando a query):
 
@@ -92,8 +92,8 @@ cada aba interna é uma página do App Router com endereço próprio, não estad
 - `/app/faturamento` sem query que hoje é aberto para ver o "relatório do mês" → quem quer o
   relatório acha em Relatórios; o redirect vai para A receber porque é o uso diário mais comum
   (decisão a conferir — ver seção 12).
-- `/app/settings/tenant/financeiro` → `/app/financeiro/cadastros/contas`. Configurações › Sua
-  empresa mantém o cartão "Financeiro", agora apontando para Cadastros.
+- `/app/settings/tenant/financeiro` → `/app/financeiro/ajustes/contas`. Configurações › Sua
+  empresa mantém o cartão "Financeiro", agora apontando para Ajustes.
 
 ## 6. O que muda de lugar (fase 1, inventário fechado)
 
@@ -105,7 +105,7 @@ cada aba interna é uma página do App Router com endereço próprio, não estad
 | Faturamento › lista de lançamentos + "Lançar" + "Pagar" + "Remover" | A receber (entradas) e A pagar (saídas); "Lançar" vira "Novo a receber"/"Novo a pagar" com o Tipo já escolhido |
 | Faturamento › filtro "Vencidos" + cartões Vencidos a receber/a pagar | Situação "Vencidos" em cada lista; o resumo dos dois na Visão geral |
 | Faturamento › filtro de moeda | igual, em cada lista |
-| Configurações › Financeiro › Contas · Formas · Plano de contas · Comissão · Recorrências | Cadastros, uma sub-página cada |
+| Configurações › Financeiro › Contas · Formas · Plano de contas · Comissão · Recorrências | Ajustes, uma sub-página cada |
 | Menu › Análise › Faturamento, Vendas, Honorários | Menu › **um item** "Financeiro"; as telas viram abas dentro dele |
 
 Nada sai do produto. Comandas fica em Vendas e CRM.
@@ -138,16 +138,16 @@ já o mostra na Visão geral (cartão "Saldo nas contas": total por moeda e a li
   "Financeiro" e as sete telas (ícone + nome; A receber e A pagar com o número de vencidos;
   Honorários com a marca "módulo"). Cada aba é um link para o endereço da tela, com
   `aria-current="page"` na ativa. Aba de tela fora do plano não aparece (mesma regra do menu).
-  Relatórios e Cadastros mantêm, abaixo do título, as suas abas de seção (segundo nível).
+  Relatórios e Ajustes mantêm, abaixo do título, as suas abas de seção (segundo nível).
 - `lib/navigation/catalogo.ts`: grupo novo `financeiro` em `NAV_GROUPS`; os destinos
   `/app/faturamento`, `/app/vendas`, `/app/honorarios` e `/app/settings/tenant/financeiro` passam
   para esse grupo (o `href` do destino continua o mesmo — é a chave que os planos guardam).
   Visão geral, A receber, A pagar e Relatórios entram como **páginas com destino**
-  (`PAGINAS_COM_DESTINO["/app/financeiro"] = "/app/faturamento"`), Cadastros como página com destino
+  (`PAGINAS_COM_DESTINO["/app/financeiro"] = "/app/faturamento"`), Ajustes como página com destino
   `/app/settings/tenant/financeiro`.
 - Plano (`lib/cobranca/rotas-do-plano.ts` e `comparativo.ts`): sem mudança de regra.
   - Plano com Faturamento → Visão geral, A receber, A pagar, Relatórios.
-  - Plano com Configurações › Financeiro → Cadastros.
+  - Plano com Configurações › Financeiro → Ajustes.
   - Vendas e Honorários → como hoje.
   - Nenhuma das telas no plano → o grupo some inteiro.
 - Módulo opcional `honorarios` (`modulos_instalados` + `settings` da empresa): a porta só aparece
@@ -162,7 +162,7 @@ já o mostra na Visão geral (cartão "Saldo nas contas": total por moeda e a li
 
 ### 7.1 Fornecedores (decidido em 30/12: cadastro próprio)
 
-- **Tela:** Financeiro › Cadastros › Fornecedores (`/app/financeiro/cadastros/fornecedores`). Lista
+- **Tela:** Financeiro › Ajustes › Fornecedores (`/app/financeiro/ajustes/fornecedores`). Lista
   com nome, CPF/CNPJ/NIF, e-mail · telefone, categoria padrão e observação; Editar e Desativar por
   linha (nada é apagado). Criar e editar em **modal pequeno** sobre a lista.
 - **Campos mínimos:** nome (obrigatório); documento CPF, CNPJ ou NIF (opcional); e-mail; telefone;
@@ -192,7 +192,7 @@ já o mostra na Visão geral (cartão "Saldo nas contas": total por moeda e a li
   "Financeiro" e o nome da tela com um seletor ("A receber ▾") que abre uma folha de baixo com as
   sete telas (com os vencidos) — troca de tela sem voltar ao Mais. A faixa de abas do computador
   não aparece no celular, para não virar fileira cortada; as abas de seção de Relatórios e
-  Cadastros (seis, com Fornecedores) quebram linha em pílulas de toque normal.
+  Ajustes (seis, com Fornecedores) quebram linha em pílulas de toque normal.
 - Listas viram cartões (vencimento, pessoa, valor, situação, ação principal). Filtros ficam num
   botão "Filtros (n)" que abre uma folha; a Situação fica visível como seletor segmentado de 4
   opções que cabe em 358 px.
@@ -297,6 +297,7 @@ Abertas depois das decisões de 30/12 (o protótipo já mostra a proposta):
    aprovar). O teto de 15 itens do menu continua valendo: o grupo soma 1 item e tira 3 de Análise.
 4. **Importador genérico por planilha** no produto (simulação obrigatória antes de gravar); a VNE
    migra do XFIN exportando planilha. Sem conector XFIN dedicado.
-5. **Fornecedor tem cadastro próprio** (Financeiro › Cadastros › Fornecedores), separado dos contatos;
+5. **Fornecedor tem cadastro próprio** (Financeiro › Ajustes › Fornecedores), separado dos contatos;
    A pagar escolhe o fornecedor desse cadastro. É tabela e tela novas: entra na fase em que A pagar
    precisar dele (definir na revisão das telas).
+6. A aba "Cadastros" passa a se chamar **"Ajustes"** (endereço `/app/financeiro/ajustes/...`).

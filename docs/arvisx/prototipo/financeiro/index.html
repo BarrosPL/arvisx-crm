@@ -372,7 +372,7 @@ const TELAS = {
   vendas: { menu: "Vendas", icone: "money", url: "/app/vendas" },
   honorarios: { menu: "Honorários", icone: "wallet", url: "/app/honorarios", modulo: true },
   relatorios: { menu: "Relatórios", icone: "chart-bar", url: "/app/financeiro/relatorios" },
-  cadastros: { menu: "Cadastros", icone: "list-checks", url: "/app/financeiro/cadastros/contas" },
+  cadastros: { menu: "Ajustes", icone: "list-checks", url: "/app/financeiro/ajustes/contas" },
 };
 const SUBS = {
   relatorios: [
@@ -381,12 +381,12 @@ const SUBS = {
     { id: "fluxo", nome: "Fluxo de caixa", url: "/app/financeiro/relatorios/fluxo-de-caixa", f2: true },
   ],
   cadastros: [
-    { id: "contas", nome: "Contas", url: "/app/financeiro/cadastros/contas" },
-    { id: "formas", nome: "Formas de pagamento", url: "/app/financeiro/cadastros/formas-de-pagamento" },
-    { id: "plano", nome: "Plano de contas", url: "/app/financeiro/cadastros/plano-de-contas" },
-    { id: "comissao", nome: "Comissão", url: "/app/financeiro/cadastros/comissao" },
-    { id: "recorrencias", nome: "Recorrências", url: "/app/financeiro/cadastros/recorrencias" },
-    { id: "fornecedores", nome: "Fornecedores", url: "/app/financeiro/cadastros/fornecedores", novo: true },
+    { id: "contas", nome: "Contas", url: "/app/financeiro/ajustes/contas" },
+    { id: "formas", nome: "Formas de pagamento", url: "/app/financeiro/ajustes/formas-de-pagamento" },
+    { id: "plano", nome: "Plano de contas", url: "/app/financeiro/ajustes/plano-de-contas" },
+    { id: "comissao", nome: "Comissão", url: "/app/financeiro/ajustes/comissao" },
+    { id: "recorrencias", nome: "Recorrências", url: "/app/financeiro/ajustes/recorrencias" },
+    { id: "fornecedores", nome: "Fornecedores", url: "/app/financeiro/ajustes/fornecedores", novo: true },
   ],
 };
 function subAtual() {
@@ -635,7 +635,7 @@ function telaRelatorios() {
     ${L("tot", "= Resultado do período", 1811000, 2044000, 2158000, "52%")}
     ${L("cat", "Sem categoria", 0, 0, 12000, "")}
     </tbody></table></div>
-    ${CEL() ? `<p class="aviso">${ic("info")}No celular a DRE mostra um mês por vez; troque o mês no período acima.</p>` : ""}<p class="aviso">${ic("info")}Caixa: pela data em que o dinheiro entrou ou saiu. Competência: pela data de vencimento.</p><p class="aviso">${ic("info")}Lançamento sem categoria entra em "Sem categoria". O grupo de cada categoria (Receita, Deduções, Custos…) se escolhe em Cadastros › Plano de contas.</p>`;
+    ${CEL() ? `<p class="aviso">${ic("info")}No celular a DRE mostra um mês por vez; troque o mês no período acima.</p>` : ""}<p class="aviso">${ic("info")}Caixa: pela data em que o dinheiro entrou ou saiu. Competência: pela data de vencimento.</p><p class="aviso">${ic("info")}Lançamento sem categoria entra em "Sem categoria". O grupo de cada categoria (Receita, Deduções, Custos…) se escolhe em Ajustes › Plano de contas.</p>`;
     return h;
   }
   // fluxo de caixa
@@ -653,11 +653,11 @@ function telaRelatorios() {
 }
 
 /* ═════════════ 7. CADASTROS ═════════════ */
-function telaCadastros() {
+function telaAjustes() {
   const s = subAtual();
   const botao = { contas: "Adicionar conta", formas: "Adicionar forma", plano: "Adicionar plano", comissao: "Adicionar regra", recorrencias: "Adicionar", fornecedores: "Adicionar fornecedor" }[s.id];
   const abre = s.id === "fornecedores" ? "fornecedor" : "conta";
-  let h = cabecalho("Cadastros", "Contas, formas de pagamento e como cada lançamento é classificado.", `<button class="btn" onclick="ir({modal:'${abre}'})">${ic("plus")}${botao}</button>`);
+  let h = cabecalho("Ajustes", "Contas, formas de pagamento e como cada lançamento é classificado.", `<button class="btn" onclick="ir({modal:'${abre}'})">${ic("plus")}${botao}</button>`);
   h += abasSub();
   const subt = {
     contas: "Onde o dinheiro fica. A moeda da conta não muda depois de criada.",
@@ -769,7 +769,7 @@ function modal() {
       ${[["Descrição", "Historico"], ["Valor", "Valor"], ["Vencimento", "Data Vencimento"], [rec ? "Cliente (nome)" : "Fornecedor (nome)", "Pessoa"], ["CPF/CNPJ ou NIF", "Documento"], ["Categoria", "Plano de Contas"], ["Conta", "Banco"], ["Código no sistema de origem", "Id"]].map(([a, b]) => `<div class="duas" style="align-items:center"><span style="font-weight:600;font-size:13px">${a}</span><span class="ctrl">${b} ${ic("caret-down")}</span></div>`).join("")}`
       : `<p class="aviso" style="font-size:13px">${ic("flask")}Simulação: nada foi gravado ainda. Confira os números antes de importar.</p>
       <div class="resumo-baixa"><div><span>Títulos lidos</span><b>263</b></div><div><span>Já importados antes (pulados)</span><b>0</b></div><div><span>Total em reais</span><b>${fmt(16578366)}</b></div><div><span>Total em euros</span><b>${fmt(1267565, "EUR")}</b></div><div><span>${rec ? "Cliente encontrado no CRM" : "Fornecedor encontrado no cadastro"}</span><b>26 de 71</b></div><div><span>Categoria ou conta sem par</span><b style="color:var(--err)">4</b></div></div>
-      <p class="aviso" style="font-size:12px">${ic("info")}${rec ? "Quem não foi encontrado entra sem contato e pode ser ligado depois." : "Quem não foi encontrado entra sem fornecedor e pode ser ligado depois, em Cadastros › Fornecedores."} Os 4 sem par precisam de categoria/conta antes de gravar.</p>`;
+      <p class="aviso" style="font-size:12px">${ic("info")}${rec ? "Quem não foi encontrado entra sem contato e pode ser ligado depois." : "Quem não foi encontrado entra sem fornecedor e pode ser ligado depois, em Ajustes › Fornecedores."} Os 4 sem par precisam de categoria/conta antes de gravar.</p>`;
     m = `<div class="modal media"><header><div><h2>Importar títulos <span class="fase2">fase 2</span></h2><p>Trazer os títulos em aberto de outro sistema.</p></div>${fechar}</header>
       <div class="passos">${ps.map((p, i) => `<span class="${i < passo ? "ok" : ""}">${i + 1}. ${p}</span>`).join("")}</div>
       <div class="corpo">${corpo}</div>
@@ -804,7 +804,7 @@ function desenhar() {
   document.body.className = document.body.className.replace(/visor-\w+/g, "").trim() + " visor-" + E.visor;
   if (!F2() && (E.tela === "extrato" || ["baixa", "extrato", "titulos"].includes(E.modal))) E.fase = "2";
   proto();
-  const corpo = { visao: telaVisao, receber: () => telaLista("in"), pagar: () => telaLista("out"), vendas: telaVendas, honorarios: telaHonorarios, relatorios: telaRelatorios, cadastros: telaCadastros, extrato: telaExtrato }[E.tela] || telaVisao;
+  const corpo = { visao: telaVisao, receber: () => telaLista("in"), pagar: () => telaLista("out"), vendas: telaVendas, honorarios: telaHonorarios, relatorios: telaRelatorios, cadastros: telaAjustes, extrato: telaExtrato }[E.tela] || telaVisao;
   document.getElementById("app").innerHTML = `${lateral()}${celCab()}<main class="principal">${finNav()}${corpo()}</main>${celBarra()}${modal()}`;
   document.title = `${E.tela === "extrato" ? "Conferir extrato" : TELAS[E.tela]?.menu || ""} — Financeiro (protótipo)`;
 }

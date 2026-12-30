@@ -93,7 +93,7 @@ algo não foi confirmado, está dito.
 | Fluxo projetado não mostra os vencidos | Quem não recebeu ainda pode pagar. Fica à parte, como dito na tela | — | decisão: manter assim |
 | Orçamento × realizado | É diferencial ([Granatum](https://www.divulganinja.com.br/blog/alternativas-a-conta-azul/)) | depois | função nova |
 
-### 2.7 Cadastros
+### 2.7 Ajustes
 
 | Achado | Por que importa | Prioridade | Tipo |
 |---|---|---|---|
