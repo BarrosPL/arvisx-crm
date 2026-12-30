@@ -86,6 +86,32 @@ describe("montarPainelDeVendas — os cartões", () => {
     expect(painel.excluidos.outra_moeda).toBe(1);
   });
 
+  it("o vendido em cada outra moeda sai à parte, sem conversão, do maior para o menor", () => {
+    const painel = montarPainelDeVendas({
+      negocios: [ganho("2026-11-03T15:00:00Z", 10_000), ganho("2026-11-04T15:00:00Z", 5_000, "usd")],
+      janela: NOVEMBRO,
+      moedaDaOrganizacao: "BRL",
+      vendasRegistradas: [
+        { id: "e1", lead_id: null, contact_id: "c1", valor_cents: 70_000, currency: "EUR", data: "2026-11-05", tags: [] },
+        { id: "e2", lead_id: null, contact_id: "c2", valor_cents: 90_000, currency: "EUR", data: "2026-11-06", tags: [] },
+        { id: "b1", lead_id: null, contact_id: "c3", valor_cents: 1_000, currency: "BRL", data: "2026-11-06", tags: [] },
+      ],
+    });
+
+    expect(painel.vendido_centavos).toBe(11_000);
+    expect(painel.excluidos.outra_moeda).toBe(3);
+    expect(painel.vendido_em_outras_moedas).toEqual([
+      { moeda: "EUR", vendas: 2, centavos: 160_000 },
+      { moeda: "USD", vendas: 1, centavos: 5_000 },
+    ]);
+    expect(painel.lista.find((v) => v.id === "e1")?.outra_moeda).toEqual({ moeda: "EUR", centavos: 70_000 });
+    expect(painel.lista.find((v) => v.id === "b1")?.outra_moeda).toBeUndefined();
+  });
+
+  it("tudo na moeda da organização: nenhuma outra moeda", () => {
+    expect(montar([ganho("2026-11-03T15:00:00Z", 10_000)]).vendido_em_outras_moedas).toEqual([]);
+  });
+
   it("negócio fora da janela, sem data ou em outro status não entra", () => {
     const painel = montar([
       ganho("2026-10-31T15:00:00Z", 10_000), // antes

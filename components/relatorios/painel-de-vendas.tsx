@@ -305,6 +305,14 @@ export function PainelDeVendas({ periodoInicial, tz }: { periodoInicial: Periodo
                 <Aviso tipo="warning">
                   {f.inteiro(painel.excluidos.outra_moeda)}{" "}
                   {t("venda(s) em outra moeda: contam em Vendas, mas não no valor.")}
+                  {(painel.vendido_em_outras_moedas ?? []).length > 0 && (
+                    <span className="block" data-testid="vendido-em-outras-moedas">
+                      {t("Vendido em outras moedas, sem conversão:")}{" "}
+                      {(painel.vendido_em_outras_moedas ?? [])
+                        .map((m) => `${f.dinheiro(m.centavos, m.moeda)} (${f.inteiro(m.vendas)})`)
+                        .join(" · ")}
+                    </span>
+                  )}
                 </Aviso>
               )}
               {painel.truncado && (
@@ -408,7 +416,9 @@ export function PainelDeVendas({ periodoInicial, tz }: { periodoInicial: Periodo
                       </td>
                       {/* No celular o valor vai numa linha própria, sem o "·" solto no começo. */}
                       <td className="py-2 text-right font-semibold tabular-nums max-lg:basis-full max-lg:text-left max-lg:before:content-none!">
-                        {v.centavos === null ? (
+                        {v.centavos === null && v.outra_moeda ? (
+                          f.dinheiro(v.outra_moeda.centavos, v.outra_moeda.moeda)
+                        ) : v.centavos === null ? (
                           <span className="font-normal text-text-muted">{t("outra moeda")}</span>
                         ) : v.centavos === 0 ? (
                           <span className="font-normal text-text-muted">{t("sem valor")}</span>

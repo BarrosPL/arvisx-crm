@@ -23,6 +23,10 @@
  *
  *  - VALOR VENDIDO = soma das vendas NA MOEDA DA ORGANIZAÇÃO. Venda em outra
  *    moeda conta como venda, fica fora da soma e é dita (`excluidos.outra_moeda`).
+ *  - VENDIDO EM OUTRAS MOEDAS = o total de cada outra moeda, à parte
+ *    (`vendido_em_outras_moedas`), sem conversão: a empresa que vende em real e
+ *    em euro vê os dois totais (decisão do dono, 30/12/2026). Venda sem valor
+ *    não entra; a ordem é a do maior total.
  *  - TICKET MÉDIO = valor vendido ÷ vendas COM valor. Venda sem valor não puxa a
  *    média para baixo; é contada à parte (`vendas_sem_valor`). Sem base, `null`.
  *  - TAXA DE FECHAMENTO (campo `conversao`, nome mantido para as integrações; não é a
@@ -111,6 +115,8 @@ export interface VendaDoPeriodo {
   tags: string[];
   /** Na moeda da organização. `0` = sem valor preenchido; `null` = outra moeda. */
   centavos: number | null;
+  /** Só na venda em OUTRA moeda com valor: o valor na moeda dela (a lista mostra "€ 700,00"). */
+  outra_moeda?: { moeda: string; centavos: number };
   /** AAAA-MM-DD. */
   dia: string;
   /** Quem vendeu: quem registrou a venda, ou o responsável pelo card ganho. */
@@ -123,10 +129,19 @@ export interface LinhaDeRanking {
   vendas: number;
 }
 
+/** O total de UMA outra moeda (sem conversão). */
+export interface TotalEmOutraMoeda {
+  moeda: string;
+  vendas: number;
+  centavos: number;
+}
+
 export interface PainelDeVendas {
   moeda: string;
   vendas: number;
   vendido_centavos: number;
+  /** O vendido em cada OUTRA moeda, à parte e sem conversão; vazio quando tudo é na moeda da organização. */
+  vendido_em_outras_moedas: TotalEmOutraMoeda[];
   vendas_com_valor: number;
   vendas_sem_valor: number;
   ticket_medio_centavos: number | null;
@@ -230,6 +245,12 @@ export function montarPainelDeVendas(entrada: {
   const centavosNaMoeda = (valor: number | null, moedaDaVenda: string | null): number | null =>
     (moedaDaVenda ?? moeda).trim().toUpperCase() === moeda ? (typeof valor === "number" ? valor : 0) : null;
 
+  // A venda em outra moeda guarda o valor na moeda dela, para o total à parte.
+  const naOutraMoeda = (valor: number | null, moedaDaVenda: string | null): { outra_moeda?: { moeda: string; centavos: number } } => {
+    const m = (moedaDaVenda ?? moeda).trim().toUpperCase();
+    return m !== moeda && typeof valor === "number" && valor > 0 ? { outra_moeda: { moeda: m, centavos: valor } } : {};
+  };
+
   // ── 1. As vendas do período, das duas origens ─────────────────────────────
   const todas: VendaDoPeriodo[] = [];
   for (const v of entrada.vendasRegistradas ?? []) {
@@ -245,6 +266,7 @@ export function montarPainelDeVendas(entrada: {
       titulo: negocio?.title ?? null,
       tags: unirTags(v.tags, negocio?.tags),
       centavos,
+      ...naOutraMoeda(v.valor_cents, v.currency),
       dia: v.data,
       vendedor_user_id: v.created_by ?? null,
     });
@@ -265,6 +287,7 @@ export function montarPainelDeVendas(entrada: {
       titulo: n.title ?? null,
       tags: unirTags(n.tags),
       centavos,
+      ...naOutraMoeda(n.value_cents, n.currency),
       dia: dataNoFuso(new Date(instante), janela.tz),
       vendedor_user_id: n.owner_user_id ?? null,
     });
@@ -290,11 +313,18 @@ export function montarPainelDeVendas(entrada: {
   let comValor = 0;
   let semValor = 0;
   let outraMoeda = 0;
+  const porOutraMoeda = new Map<string, TotalEmOutraMoeda>();
   for (const v of vendas) {
     const ponto = serie[indice.get(granularidade === "dia" ? v.dia : v.dia.slice(0, 7)) ?? -1];
     if (ponto) ponto.vendas++;
     if (v.centavos === null) {
       outraMoeda++;
+      if (v.outra_moeda) {
+        const total = porOutraMoeda.get(v.outra_moeda.moeda) ?? { moeda: v.outra_moeda.moeda, vendas: 0, centavos: 0 };
+        total.vendas++;
+        total.centavos += v.outra_moeda.centavos;
+        porOutraMoeda.set(v.outra_moeda.moeda, total);
+      }
     } else if (v.centavos > 0) {
       comValor++;
       vendido += v.centavos;
@@ -320,6 +350,9 @@ export function montarPainelDeVendas(entrada: {
     moeda,
     vendas: vendas.length,
     vendido_centavos: vendido,
+    vendido_em_outras_moedas: [...porOutraMoeda.values()].sort(
+      (a, b) => b.centavos - a.centavos || a.moeda.localeCompare(b.moeda),
+    ),
     vendas_com_valor: comValor,
     vendas_sem_valor: semValor,
     ticket_medio_centavos: comValor > 0 ? Math.round(vendido / comValor) : null,
