@@ -4,4 +4,4 @@ secao: alterado
 titulo: Funil no desenho Órbita (colunas e cartões)
 ---
 
-As colunas do quadro ganham o fundo opaco do protótipo, sem contorno, com o nome da etapa na fonte de título e a contagem em mono. Os cartões ganham a sombra leve do protótipo e o valor em destaque. Nenhuma função mudou.
+As colunas do quadro ganham fundo opaco sem contorno, etapa na fonte de título e contagem em mono. Os cartões ganham sombra leve e valor em destaque. Nenhuma função mudou.

@@ -4,4 +4,4 @@ secao: alterado
 titulo: A videochamada aparece só como "Videochamada"
 ---
 
-Na tela de recursos opcionais, a videochamada deixou de citar o nome do programa que roda a sala: agora aparece só como "Videochamada", e o exemplo de endereço do servidor virou um endereço genérico (https://video.suaempresa.com.br). Nada muda no funcionamento: a variável JITSI_SERVER_URL continua a mesma e o botão Vídeo segue aparecendo só quando ela está preenchida.
+Em recursos opcionais, a videochamada aparece só como "Videochamada", com exemplo de servidor genérico. Nada muda: JITSI_SERVER_URL segue igual e o botão Vídeo só aparece com ela preenchida.
