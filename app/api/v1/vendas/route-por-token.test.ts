@@ -64,6 +64,7 @@ const ORG = "11111111-1111-4111-8111-111111111111";
 const OUTRA_ORG = "99999999-9999-4999-8999-999999999999";
 const LEAD = "22222222-2222-4222-8222-222222222222";
 const LEAD_DE_FORA = "66666666-6666-4666-8666-666666666666";
+const LEAD_EM_REAL = "77777777-7777-4777-8777-777777777777";
 const CONTATO = "33333333-3333-4333-8333-333333333333";
 const CONTATO_DE_FORA = "44444444-4444-4444-8444-444444444444";
 const TOKEN = "a0a0a0a0-0000-4000-8000-0000000000a1";
@@ -144,6 +145,7 @@ function montar() {
         contato_pessoal: estado.leadPessoal,
       },
       { id: LEAD_DE_FORA, organization_id: OUTRA_ORG, contact_id: CONTATO_DE_FORA, currency: null },
+      { id: LEAD_EM_REAL, organization_id: ORG, contact_id: CONTATO, currency: "BRL", contato_pessoal: false },
     ],
     contacts: [
       { id: CONTATO, organization_id: ORG, is_personal: estado.leadPessoal },
@@ -218,6 +220,36 @@ describe("POST /api/v1/vendas — token de integração", () => {
     expect(leituraDoNegocio?.filtros).toContainEqual(["organization_id", ORG]);
     expect(createClient).not.toHaveBeenCalled();
     expect(requireRole).not.toHaveBeenCalled();
+  });
+
+  it("a moeda do pedido vence a do negócio: contrato em euro num card em real", async () => {
+    tokenDe();
+    const admin = montar();
+
+    const res = await postar({ lead_id: LEAD_EM_REAL, valor_cents: 70_000, data: "2026-12-25", currency: "eur" });
+
+    expect(res.status, await res.clone().text()).toBe(201);
+    expect(admin.inserts[0]!.linha).toMatchObject({ lead_id: LEAD_EM_REAL, valor_cents: 70_000, currency: "EUR" });
+  });
+
+  it("sem moeda no pedido, a do negócio continua valendo", async () => {
+    tokenDe();
+    const admin = montar();
+
+    const res = await postar({ lead_id: LEAD_EM_REAL, valor_cents: 70_000, data: "2026-12-25" });
+
+    expect(res.status, await res.clone().text()).toBe(201);
+    expect(admin.inserts[0]!.linha).toMatchObject({ currency: "BRL" });
+  });
+
+  it("moeda que o produto não serve: 422 e nada gravado", async () => {
+    tokenDe();
+    const admin = montar();
+
+    const res = await postar({ lead_id: LEAD, valor_cents: 100, data: "2026-12-20", currency: "XYZ" });
+
+    expect(res.status).toBe(422);
+    expect(admin.inserts).toHaveLength(0);
   });
 
   it("token inválido: 401 e nada gravado", async () => {
