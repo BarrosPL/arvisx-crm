@@ -108,7 +108,15 @@ export function SnoozeButton({ conversationId, snoozeUntil, disabled, modo = "ba
             className="pl-6"
             // ArvisX: no celular o menu do cabeçalho é a folha "Ações da conversa", mais
             // longa que a do upstream; os horários abertos rolam para dentro da tela.
-            ref={(no) => no?.lastElementChild?.scrollIntoView?.({ block: "nearest" })}
+            ref={(no) => {
+              if (!no) return;
+              // Depois do layout: a folha rola até o fim, e o último horário fica inteiro.
+              requestAnimationFrame(() => {
+                const folha = no.closest<HTMLElement>("[data-radix-menu-content]");
+                if (folha) folha.scrollTop = folha.scrollHeight;
+                else no.lastElementChild?.scrollIntoView?.({ block: "nearest" });
+              });
+            }}
           >
             {opcoes}
           </div>

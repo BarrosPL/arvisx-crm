@@ -34,6 +34,14 @@ test.skip(
   "Sem RECADOS_GERAL=desligado no ambiente, este servidor nasceu com o canal LIGADO. O desligamento se mede no servidor do CI.",
 );
 
+// ArvisX: a instalação não traz as chaves do mantenedor (lib/recados/chaves.ts,
+// `CHAVES_EMBUTIDAS` vazio). Sem chave no ambiente não há canal nenhum: nem faixa,
+// nem cartão no hub, então "desligado no servidor" não tem o que mostrar.
+test.skip(
+  (process.env.RECADOS_CHAVE_PUBLICA ?? "").trim() === "",
+  "ArvisX: sem chave pública de recados, o canal não existe e o cartão não aparece.",
+);
+
 // Um login por arquivo: o do dono espera a próxima janela do TOTP (código não
 // reusável) e custaria até 30 s POR CASO. Mesmo molde de `extensoes-da-instalacao.spec.ts`.
 const SESSAO = `/tmp/e2e-sessao-dono-recados-desligado-${process.pid}.json`;
