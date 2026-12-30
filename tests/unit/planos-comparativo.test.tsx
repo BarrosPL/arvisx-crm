@@ -68,7 +68,7 @@ describe("os blocos de benefício cobrem o seletor", () => {
     expect(Object.fromEntries(m.map((b) => [b.bloco, [b.entram.length, b.saem.length]]))).toEqual({
       atender: [11, 0],
       automatizar: [13, 0],
-      vender: [9, 0],
+      vender: [11, 0], // +2: Pagamentos de clientes e Receber pagamentos (1.180)
       prospectar: [6, 0],
       medir: [17, 0], // +2: Relatório mensal e o Envio dele (Standard, bloco medir)
       integrar: [12, 0],
@@ -76,16 +76,16 @@ describe("os blocos de benefício cobrem o seletor", () => {
     });
   });
 
-  it("Premium → Standard: saem as 45 telas de vender, prospectar, medir, integrar e IA avançada", () => {
+  it("Premium → Standard: saem as 47 telas de vender, prospectar, medir, integrar e IA avançada", () => {
     const m = entraESai(plano("Premium").telas, plano("Standard").telas);
     expect(Object.fromEntries(m.map((b) => [b.bloco, [b.entram.length, b.saem.length]]))).toEqual({
-      vender: [0, 9],
+      vender: [0, 11],
       prospectar: [0, 6],
       medir: [0, 12],
       integrar: [0, 12],
       ia_avancada: [0, 6],
     });
-    expect(m.reduce((n, b) => n + b.saem.length, 0)).toBe(45);
+    expect(m.reduce((n, b) => n + b.saem.length, 0)).toBe(47);
   });
 
   it("o destaque 'Mais completo' é o Premium (o Equipe Completa é serviço, não degrau)", () => {
@@ -154,7 +154,7 @@ describe("o comparativo na tela", () => {
     );
     const mudanca = screen.getByRole("region", { name: "De Premium para Standard" });
     expect(within(mudanca).getByText(/−70,00\s€ por mês/)).toBeTruthy();
-    expect(mudanca.querySelectorAll("[data-saem] li")).toHaveLength(45);
+    expect(mudanca.querySelectorAll("[data-saem] li")).toHaveLength(47);
     expect(mudanca.querySelectorAll("[data-entram] li")).toHaveLength(0);
     const ia = within(mudanca).getAllByRole("row").find((l) => l.getAttribute("data-bloco") === "ia_avancada")!;
     expect(within(ia).getByText("Skills")).toBeTruthy();

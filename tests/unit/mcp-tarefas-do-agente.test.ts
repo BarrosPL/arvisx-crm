@@ -18,6 +18,10 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/audit", () => ({ audit: h.audit }));
+// Desde a 1.179 o recibo da Idempotency-Key é do servidor (`createAdminClient`):
+// aqui ele lê e grava no mesmo banco em memória do teste.
+const recibo = vi.hoisted(() => ({ cliente: null as unknown }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => recibo.cliente }));
 vi.mock("@/lib/db", () => ({ portaDaAplicacao: () => h.porta.atual }));
 
 const { crmCompleteTask, crmCreateTask, crmListTasks, crmUpdateTask } = await import(
@@ -89,6 +93,7 @@ beforeEach(() => {
       },
     ],
   });
+  recibo.cliente = banco.cliente;
   h.porta.atual = portaEmMemoria(banco);
 });
 

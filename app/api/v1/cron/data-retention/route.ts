@@ -91,6 +91,8 @@ import {
   RETENCAO_RASCUNHO_DIAS_PISO,
   RETENCAO_RECEBIMENTOS_DA_HOTELARIA_DIAS_PADRAO,
   RETENCAO_RECEBIMENTOS_DA_HOTELARIA_DIAS_PISO,
+  RETENCAO_TRABALHADORES_DIAS_PADRAO,
+  RETENCAO_TRABALHADORES_DIAS_PISO,
   interpretarRetencao,
 } from "@/lib/retencao/politica";
 import { moduloLigado } from "@/lib/instalacao/modulos";
@@ -135,6 +137,9 @@ export const MAX_LOTES = 20;
  * instalação grande. 10000 é o teto que o corpo da função aceita.
  */
 export const TAMANHO_DO_LOTE_DO_CONTEUDO_DE_EVENTOS = 10000;
+
+/** Menor que o das irmãs: cada tarefa do Trabalhadores leva muitas linhas em cascata. */
+const TAMANHO_DO_LOTE_DOS_TRABALHADORES = 100;
 
 export interface ResultadoDaRetencao {
   historicos_canvas_apagados?: number;
@@ -265,6 +270,11 @@ export interface ResultadoDaRetencao {
   lotes_recebimentos_da_hotelaria?: number;
   recebimentos_da_hotelaria_tem_resto?: boolean;
   retencao_recebimentos_da_hotelaria_dias?: number;
+  /** As tarefas vencidas do Trabalhadores (módulo opcional, 9884). */
+  tarefas_dos_trabalhadores_apagadas: number;
+  lotes_tarefas_dos_trabalhadores: number;
+  tarefas_dos_trabalhadores_tem_resto: boolean;
+  retencao_trabalhadores_dias: number;
   retencao_fila_dias: number;
   retencao_auditoria_dias: number;
   retencao_espelho_dias: number;
@@ -334,7 +344,8 @@ export interface PodaDb {
       | "fn_expurgar_checkpoints_superados"
       | "fn_expurgar_traco_do_turno_vencido"
       | "fn_expurgar_identidade_do_clique_vencida"
-      | "fn_esvaziar_conteudo_de_eventos_processados",
+      | "fn_esvaziar_conteudo_de_eventos_processados"
+      | "fn_expurgar_trabalhadores_vencidos",
     args: { p_retencao_dias: number; p_limite: number },
   ): Promise<{ data: number | null; error: { message: string } | null }>;
   /**
@@ -417,7 +428,8 @@ async function drenar(
     | "fn_expurgar_checkpoints_superados"
     | "fn_expurgar_traco_do_turno_vencido"
     | "fn_expurgar_identidade_do_clique_vencida"
-    | "fn_esvaziar_conteudo_de_eventos_processados",
+    | "fn_esvaziar_conteudo_de_eventos_processados"
+    | "fn_expurgar_trabalhadores_vencidos",
   dias: number,
   lote: number = TAMANHO_DO_LOTE,
 ): Promise<{ apagadas: number; lotes: number; temResto: boolean }> {
@@ -626,6 +638,7 @@ export async function podarHistorico(
     OUTBOUND_COPIES_RETENTION_DAYS?: string;
     LEAD_CHECKPOINT_RETENTION_DAYS?: string;
     HOTELARIA_RECEBIMENTOS_RETENCAO_DIAS?: string;
+    TRABALHADORES_RETENCAO_DIAS?: string;
   },
   /**
    * A limpeza de arquivos órfãos da abordagem (#5139), injetada pelo `handle`
@@ -727,6 +740,12 @@ export async function podarHistorico(
     chave: "HOTELARIA_RECEBIMENTOS_RETENCAO_DIAS",
     padrao: RETENCAO_RECEBIMENTOS_DA_HOTELARIA_DIAS_PADRAO,
     piso: RETENCAO_RECEBIMENTOS_DA_HOTELARIA_DIAS_PISO,
+  });
+
+  const trabalhadores = interpretarRetencao(ambiente.TRABALHADORES_RETENCAO_DIAS, {
+    chave: "TRABALHADORES_RETENCAO_DIAS",
+    padrao: RETENCAO_TRABALHADORES_DIAS_PADRAO,
+    piso: RETENCAO_TRABALHADORES_DIAS_PISO,
   });
 
   // As falhas desta rodada, uma por dreno (ver `executarDreno`): a rodada
@@ -865,6 +884,15 @@ export async function podarHistorico(
       )
     : null;
 
+  // As tarefas vencidas do Trabalhadores (módulo opcional, 9884). Chamada sempre: o
+  // prazo corre também com o módulo suspenso, e sem ele a função devolve 0.
+  const trabalhadoresDrenados = await executarDreno(
+    falhas,
+    "fn_expurgar_trabalhadores_vencidos",
+    () => drenar(db, "fn_expurgar_trabalhadores_vencidos", trabalhadores.dias, TAMANHO_DO_LOTE_DOS_TRABALHADORES),
+    zerado,
+  );
+
   // A DÉCIMA SÉTIMA etapa não é poda de banco: é a limpeza do Storage que a
   // #5139 pediu. O arquivo da primeira abordagem sobe para `{org}/prospecting/`
   // assim que é escolhido, e trocar de arquivo/desistir ANTES de salvar a
@@ -976,6 +1004,10 @@ export async function podarHistorico(
           retencao_recebimentos_da_hotelaria_dias: recebimentosDaHotelaria.dias,
         }
       : {}),
+    tarefas_dos_trabalhadores_apagadas: trabalhadoresDrenados.apagadas,
+    lotes_tarefas_dos_trabalhadores: trabalhadoresDrenados.lotes,
+    tarefas_dos_trabalhadores_tem_resto: trabalhadoresDrenados.temResto,
+    retencao_trabalhadores_dias: trabalhadores.dias,
     // #5139 — os órfãos da abordagem removidos do Storage, com a trilha
     // caminho+bytes. Contagem separada do resto: é a única etapa que apaga
     // OBJETO, não linha de banco.
@@ -1012,6 +1044,7 @@ export async function podarHistorico(
       copiasEnviadas.aviso,
       checkpoints.aviso,
       recebimentosDrenados ? recebimentosDaHotelaria.aviso : null,
+      trabalhadores.aviso,
     ].filter((a): a is string => a !== null),
     falhas,
   };
@@ -1100,7 +1133,9 @@ export function houveEfeito(resultado: ResultadoDaRetencao): boolean {
     resultado.conteudo_de_eventos_esvaziado > 0 ||
     // O recibo de entrega da hotelaria (L8), pela mesma razão: poda sem trilha
     // é encolhimento silencioso.
-    (resultado.recebimentos_da_hotelaria_apagados ?? 0) > 0
+    (resultado.recebimentos_da_hotelaria_apagados ?? 0) > 0 ||
+    // As tarefas do Trabalhadores (9884), pela mesma razão.
+    resultado.tarefas_dos_trabalhadores_apagadas > 0
   );
 }
 
@@ -1341,6 +1376,7 @@ async function handle(req: NextRequest): Promise<Response> {
       OUTBOUND_COPIES_RETENTION_DAYS: env.OUTBOUND_COPIES_RETENTION_DAYS,
       LEAD_CHECKPOINT_RETENTION_DAYS: env.LEAD_CHECKPOINT_RETENTION_DAYS,
       HOTELARIA_RECEBIMENTOS_RETENCAO_DIAS: env.HOTELARIA_RECEBIMENTOS_RETENCAO_DIAS,
+      TRABALHADORES_RETENCAO_DIAS: env.TRABALHADORES_RETENCAO_DIAS,
     }, () => drenarArquivosOrfaosDaAbordagem(fonteDaProspeccaoDoAdmin(admin)));
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);

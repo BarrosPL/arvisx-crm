@@ -113,7 +113,8 @@ function Moldura({ t, idioma, nome, marca, suporte, children }: {
           <>
             <span className="text-[13px]">{t("Conta confirmada · Pagamento · Primeiros passos")}</span>
             <br />
-            {nome}
+            {/* Em elemento próprio: o nome da empresa se acha sozinho na tela (e2e #7208). */}
+            <span>{nome}</span>
           </>
         }
         marca={marca.nome}

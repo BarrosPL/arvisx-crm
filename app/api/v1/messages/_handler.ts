@@ -75,6 +75,7 @@ import {
   nomeDeArquivoSeguro,
   nomeDoDocumentoParaEnvio,
 } from "@/lib/messaging/media/nome-para-envio";
+import { CHAVE_DA_COBRANCA, semLinkNemCodigo } from "@/lib/messaging/ponteiro-da-cobranca";
 import { semChavesDaDerivacao } from "@/lib/messaging/media/leitura-adiada";
 import { pedeTranscricaoDoAudioEnviado } from "@/lib/messaging/media/derivable";
 import {
@@ -131,7 +132,7 @@ import {
   PRAZO_PADRAO_DO_SILENCIO_DA_TELA_MINUTOS,
 } from "@/lib/schemas/routing";
 import { jidsDeMencao, participanteDoJid } from "@/lib/grupos/mencao-no-envio";
-import { rotularParticipantes } from "@/lib/grupos/rotulos-de-participantes";
+import { completarPeloQueOGrupoJaViu, rotularParticipantes } from "@/lib/grupos/rotulos-de-participantes";
 import { CHAVE_DAS_MENCOES, textoComMencoesResolvidas } from "@/lib/messaging/mencoes-de-grupo";
 import type { RemetenteDeGrupo } from "@/lib/messaging/remetente-de-grupo";
 
@@ -596,9 +597,12 @@ export function previewFrom(input: {
   media_url?: string;
   media_storage_path?: string;
   type?: string;
+  /** Da cobrança: a prévia chega a modelos sem o ponteiro da mensagem, então nasce sem o link. */
+  cobrancaId?: string;
 }): string {
   if (!input.body && !input.media_url && !input.media_storage_path) return "";
-  return previaDaMensagem(input.body ?? null, input.type ?? "media");
+  const body = input.body ? semLinkNemCodigo(input.body, { [CHAVE_DA_COBRANCA]: input.cobrancaId }) : null;
+  return previaDaMensagem(body, input.type ?? "media");
 }
 
 const SEGUNDOS_DA_URL_ASSINADA = 600;
@@ -1401,15 +1405,22 @@ export async function sendMessageHandler(
   // `mentions`, e fora dele a lista é ignorada — nunca motivo de recusa (a
   // menção é enfeite, como a citação). JID malformado já foi barrado no schema;
   // `jidsDeMencao` só tira repetição. O nome de cada um é resolvido AQUI, pela
-  // mesma régua da menção recebida (`rotularParticipantes`), para a bolha da
-  // enviada e a da recebida mostrarem o mesmo nome para a mesma pessoa.
+  // mesma régua da menção recebida — o contato do CRM (`rotularParticipantes`)
+  // e, para quem não é contato, o nome com que a pessoa já escreveu NESTE grupo
+  // (`completarPeloQueOGrupoJaViu`, #6944) —, para a bolha da enviada e a da
+  // recebida mostrarem o mesmo nome para a mesma pessoa.
   const jidsMencionados = c.is_group && input.type === "text" ? jidsDeMencao(input.mentions) : [];
   const mencoesDoEnvio: RemetenteDeGrupo[] =
     jidsMencionados.length > 0
-      ? await rotularParticipantes(
+      ? await completarPeloQueOGrupoJaViu(
           supabase,
           ctx.organization_id,
-          jidsMencionados.map(participanteDoJid).filter((m): m is RemetenteDeGrupo => m !== null),
+          c.id,
+          await rotularParticipantes(
+            supabase,
+            ctx.organization_id,
+            jidsMencionados.map(participanteDoJid).filter((m): m is RemetenteDeGrupo => m !== null),
+          ),
         )
       : [];
 
@@ -1509,6 +1520,8 @@ export async function sendMessageHandler(
     // `input.sem_assinatura` com ator humano. Forjada no `metadata`, faria a
     // edição e os reenvios pularem a assinatura de uma mensagem que saiu assinada.
     [CHAVE_SEM_ASSINATURA]: _semAssinaturaDoCliente,
+    // O ponteiro da cobrança é do SERVIDOR: `ctx.cobrancaId`, posto pelo serviço de pagamentos.
+    [CHAVE_DA_COBRANCA]: _cobrancaDoCliente,
     ...metadataDeEntrada
   } = input.metadata ?? {};
   // QUEM ENVIOU, quando foi um sistema de fora por token de API: o id do token
@@ -1624,6 +1637,7 @@ export async function sendMessageHandler(
       // O MESMO formato da menção recebida (`lib/messaging/mencoes-de-grupo.ts`):
       // a bolha resolve as duas pela mesma função, sem caminho novo (#5879).
       ...(mencoesDoEnvio.length > 0 ? { [CHAVE_DAS_MENCOES]: mencoesDoEnvio } : {}),
+      ...(ctx.cobrancaId ? { [CHAVE_DA_COBRANCA]: ctx.cobrancaId } : {}),
       ...(botoesDoModeloEnviado.length > 0 ? { [CHAVE_DOS_BOTOES_DO_MODELO]: botoesDoModeloEnviado } : {}),
       ...(envioPorToken ? { [CHAVE_DO_ENVIO_POR_TOKEN]: envioPorToken } : {}),
       // Os dois nomes viajam GRAVADOS porque o balão não faz join: "Fulano ·
@@ -2168,8 +2182,8 @@ export async function sendMessageHandler(
       // dele que vem a rede de segurança contra a corrida entre a limpeza e
       // este UPDATE.
       //
-      // No NOWEB nada muda: a resposta de envio já é a cauda (`3EB0…`) e a
-      // regra canônica a devolve intacta. No WEBJS ela vem como `_serialized`
+      // No NOWEB a resposta pode ser só a cauda (`3EB0…`). Em grupo, o canal
+      // precisa do destino para reconstruir o id do eco. No WEBJS ela vem como `_serialized`
       // (`true_<chat>_3EB0…`); gravada aqui, nunca colidia com a cauda do eco,
       // o `23505` não disparava e o eco que entrava nesse intervalo nascia como
       // segunda linha com a mesma frase (#196).
@@ -2183,7 +2197,7 @@ export async function sendMessageHandler(
       // Canais que não implementam o método (id simétrico) gravam exatamente o
       // que o envio devolveu.
       const idCanonico =
-        externalId !== null ? (adapter.canonicalExternalId?.(externalId) ?? externalId) : null;
+        externalId !== null ? (adapter.canonicalExternalId?.(externalId, chatId) ?? externalId) : null;
       const marcarEnviada = (comId: boolean) =>
         supabase
           .from("messages")
@@ -2482,6 +2496,7 @@ export async function sendMessageHandler(
       media_url: input.media_url,
       media_storage_path: input.media_storage_path,
       type: input.type,
+      cobrancaId: ctx.cobrancaId,
     }),
     // Resposta humana/CRM zera pendências — espelha fn_mark_conversation_message
     // outbound, que o envio pelo CRM não chama (só atualiza colunas à mão).

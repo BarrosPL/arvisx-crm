@@ -10,6 +10,7 @@ import { AcervoSearch } from "./AcervoSearch";
 import { LeadEnrichment } from "./LeadEnrichment";
 import { AnuncioDoContato, type AnuncioDeOrigem, type AnuncioMaisRecente } from "./AnuncioDoContato";
 import { UltimasComprasDoContato } from "@/components/contacts/UltimasCompras";
+import { CobrancasDoCliente } from "@/components/pagamentos/CobrancasDoCliente";
 import { HospedagemDoContato } from "./HospedagemDoContato";
 import type { ProspectEnrichment } from "@/lib/prospecting/schema";
 import type { PersonalizacaoProspeccao } from "@/lib/prospecting/personalizar";
@@ -2132,6 +2133,8 @@ export function CRMSidePanel({
     compras: (
       <SecaoDoPainel id="compras" testId="inbox-compras" titulo={t("Últimas compras e pedidos")}>
         {contactId && !contact?.is_anonymized ? <UltimasComprasDoContato contactId={contactId} /> : null}
+        {/* Upstream 1.180: as cobranças moram no bloco das compras. */}
+        {contactId && !contact?.is_anonymized ? <CobrancasDoCliente contactId={contactId} /> : null}
         {pedidosNasCompras && visivel("pedidos") ? (
           <div data-modulo="pedidos" data-testid="inbox-pedidos" className="grid gap-2">
             <h3 className="font-sans text-xs font-semibold text-text">{t("Pedidos recentes")}</h3>

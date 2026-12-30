@@ -6,6 +6,7 @@ import { useAiUsage, type AiUsageFilters } from "@/hooks/ai/useAiUsage";
 import { UsageFilters, type UsageFiltersAgent } from "@/components/ai/UsageFilters";
 import { UsageChart } from "@/components/ai/UsageChart";
 import { formatCentsUSD } from "@/lib/money";
+import { avisoDaTaxaDePassagens } from "@/lib/metrics/aviso-do-registro-de-passagens";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 
@@ -31,10 +32,13 @@ function formatCentsUSDFino(cents: number): string {
 function StatCard({
   label,
   value,
+  aviso,
   hint,
 }: {
   label: string;
   value: string;
+  /** Ressalva do próprio número, logo abaixo dele. */
+  aviso?: string | null;
   hint?: string;
 }) {
   return (
@@ -42,6 +46,7 @@ function StatCard({
     <div className="border-t border-border py-4">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="mt-3 font-display text-xl font-semibold tracking-tight">{value}</p>
+      {aviso && <p className="mt-1 text-xs">{aviso}</p>}
       {hint && <p className="mt-3 text-sm text-muted-foreground">{hint}</p>}
     </div>
   );
@@ -171,8 +176,19 @@ export function UsageDashboardClient({ agents, initial }: Props) {
             />
             <StatCard
               label={t("Passaram para uma pessoa")}
-              value={`${(q.data.totals.handoff_rate * 100).toLocaleString(tag, { maximumFractionDigits: 1 })}%`}
-              hint={t("quanto mais alto, mais a IA precisou de ajuda")}
+              value={
+                q.data.totals.handoff_rate === null
+                  ? "—"
+                  : `${(q.data.totals.handoff_rate * 100).toLocaleString(tag, { maximumFractionDigits: 1 })}%`
+              }
+              aviso={avisoDaTaxaDePassagens(
+                q.data.totals.passagens_registro_desde,
+                q.data.range,
+                // Dia UTC, como o período e os gráficos desta tela.
+                (iso) => new Date(iso).toLocaleDateString(tag, { timeZone: "UTC" }),
+                t,
+              )}
+              hint={t("das mensagens recebidas; quanto mais alto, mais a IA precisou de ajuda")}
             />
             {/*
               "p95" quer dizer: em 95 das 100 chamadas o tempo foi ATÉ isso. É a

@@ -64,7 +64,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ram
     const chave = chaveDaRequisicao(req);
     const desfecho = chave
       ? await comIdempotencia({
-          db: await createClient(),
           organizationId: orgId,
           endpoint: `${ENDPOINT}/${pacote.id}`,
           chave,

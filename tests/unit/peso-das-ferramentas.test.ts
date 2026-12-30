@@ -189,6 +189,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   // #4129 — capacidade de WIRE que envia o material da empresa como documento.
   // O peso é quase todo a descrição: é ela que ensina o integrador que o
   // arquivo NÃO é lido nem resumido. Medido na criação (2026-11-06), sem gordura.
+  "crm_solicitar_pagamento": { tokens: 364, motivo: "cobrar na conversa (ADR-0009), medida na criação (2026-12-29)" },
   "crm_send_material": { tokens: 407, motivo: "material da empresa no caminho de mídia (#4129), medida na criação (2026-11-06)" },
   // #5836 — a capacidade de WIRE que faltava: sobe o arquivo que o próprio
   // integrador gerou e devolve o `storage_path` do envio. O peso é a descrição
@@ -431,7 +432,10 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // Módulo Financeiro fase 1 (migration 9904, 30/12/2026): +50 +46 +63 +44 das quatro
 // ferramentas do financeiro que ganharam fornecedor, filtros e saldo por conta.
 // MEDIDO pelo próprio teste antes do merge da main: +203 sobre o teto dela.
-const TETO_TOTAL = 62714;
+// Merge Deskcomm 1.180.0 (30/12/2026): +364 de `crm_solicitar_pagamento` (ADR-0009), que o
+// upstream somou ao seu teto (56688 para 57052): só entra no turno de empresa com o módulo
+// ligado, conta conectada e o agente autorizado. 63078 = 62714 + 364.
+const TETO_TOTAL = 63078;
 
 const VARIANTE = "schedule_followup (com negócio)";
 

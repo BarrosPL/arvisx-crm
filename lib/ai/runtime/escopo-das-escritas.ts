@@ -181,6 +181,7 @@ export const ESCOPO_DAS_ESCRITAS: Readonly<Record<string, Readonly<Record<string
   // turno; o `contact_id` é a pessoa (o dono `contato` exige que seja a do
   // turno, e a checagem de organização do ALVO fica no módulo compartilhado).
   crm_link_contact_to_lead: { lead_id: "negocio", contact_id: "contato" },
+  crm_add_lead_note: { lead_id: "negocio" },
   crm_retomar_lead: { lead_id: "negocio", stage_id: "configuracao" },
   crm_close_demand: { lead_id: "negocio" },
   crm_propose_reactivation: { lead_id: "negocio" },
@@ -223,13 +224,14 @@ export const ESCOPO_DAS_ESCRITAS: Readonly<Record<string, Readonly<Record<string
     assigned_to: "configuracao",
   },
   crm_delete_task: { task_id: "tarefa" },
-  crm_add_lead_note: { lead_id: "negocio" },
   crm_attach_to_lead: { lead_id: "negocio", message_id: "mensagem" },
   crm_set_next_action: { lead_id: "negocio" },
 
   // ---- sem registro de cliente ----
   crm_save_org_memory: {},
   // #5900 (upstream): `crm_create_contact` também é dele — a entrada é a do ArvisX, acima.
+  // Não recebe id nenhum: contato e conversa são os do turno, postos pelo motor.
+  crm_solicitar_pagamento: {},
 };
 
 export type VereditoDaEscrita =

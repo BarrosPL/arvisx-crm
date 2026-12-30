@@ -137,7 +137,7 @@ describe("a conversa, por papel e por estado", () => {
 
 describe("o que pertence à conversa e à ficha segue a mesma régua", () => {
   const PELA_CONVERSA = ["messages", "conversation_notes", "agent_cases", "conversation_assignment_events"];
-  const PELO_CONTATO = ["crm_proposals", "contact_phones", "contact_identities", "contact_field_proposals"];
+  const PELO_CONTATO = ["crm_proposals", "contact_phones", "contact_identities"];
 
   it.each(PELA_CONVERSA)("%s", (tabela) => {
     for (const i of ESTADOS.keys()) {
@@ -156,6 +156,20 @@ describe("o que pertence à conversa e à ficha segue a mesma régua", () => {
       const onde = (n: number) => `contact_id = '${contato(n)}'`;
       expect(leem(tabela, onde(PESSOAL + i)).slice(0, 5), ESTADOS[i]).toEqual([1, 0, 0, 0, 0]);
       expect(leem(tabela, onde(COMUM + i)).slice(0, 5), ESTADOS[i]).toEqual([1, 1, 1, 1, 1]);
+    }
+  });
+
+  it("contact_field_proposals: a sugestão segue a conversa do contato", () => {
+    for (const i of ESTADOS.keys()) {
+      const onde = (n: number) => `contact_id = '${contato(n)}'`;
+      expect(leem("contact_field_proposals", onde(PESSOAL + i)).slice(0, 5), ESTADOS[i]).toEqual([1, 0, 0, 0, 0]);
+      // ArvisX: a leitura da conversa no modo do setor mudou no fork (a conversa do setor,
+      // 9836 em diante). A sugestão segue a conversa, então a régua é a leitura da própria
+      // conversa, e não o zero fixo do upstream.
+      const daConversa = leem("conversations", `id = '${conversa(COMUM + i)}'`).slice(0, 5);
+      expect(leem("contact_field_proposals", onde(COMUM + i)).slice(0, 5), ESTADOS[i]).toEqual(
+        daConversa.map((n) => (n > 0 ? 1 : 0)),
+      );
     }
   });
 

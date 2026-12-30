@@ -309,14 +309,24 @@ export function Comandas({
         />
       ) : null}
 
-      <AtendimentosSemComanda
-        pendentes={pendentes.data ?? []}
-        formas={formas.data ?? []}
-        moeda={moedaDaOrg}
-        podeLancar={podeLancar}
-        pendenteDeEnvio={faturarLote.isPending || pendentes.isFetching}
-        onFaturar={(corpo) => faturarLote.mutate(corpo)}
-      />
+      {podeLancar && pendentes.isError ? (
+        <section className="space-y-2 rounded-md border border-border p-3">
+          <h2 className="text-sm font-semibold">{t("Atendimentos sem comanda")}</h2>
+          <p role="alert" className="text-sm">{t("Não consegui carregar os dados agora.")}</p>
+          <Button variant="outline" onClick={() => void pendentes.refetch()} disabled={pendentes.isFetching}>
+            {t("Tentar novamente")}
+          </Button>
+        </section>
+      ) : (
+        <AtendimentosSemComanda
+          pendentes={pendentes.data ?? []}
+          formas={formas.data ?? []}
+          moeda={moedaDaOrg}
+          podeLancar={podeLancar}
+          pendenteDeEnvio={faturarLote.isPending || pendentes.isFetching}
+          onFaturar={(corpo) => faturarLote.mutate(corpo)}
+        />
+      )}
 
       <Sheet open={Boolean(abertaId)} onOpenChange={(aberto) => (aberto ? null : setAbertaId(null))}>
         <SheetContent className="overflow-y-auto sm:max-w-2xl">

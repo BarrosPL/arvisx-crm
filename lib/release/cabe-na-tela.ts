@@ -93,7 +93,9 @@ function fatiar(raw: string): { cabecalho: string; secoes: Secao[] } {
     const m = /^##\s+\[([^\]]+)\]/.exec(linhas[inicio]!);
     const rotulo = m?.[1] ?? "";
     return {
-      versao: /^\d+\.\d+\.\d+$/.test(rotulo) ? rotulo : null,
+      // ArvisX: a versão do fork é `1.180.0-arvisx.1` (numeração própria, que não
+      // colide com a do upstream) e é seção numerada como as outras.
+      versao: /^\d+\.\d+\.\d+(?:-arvisx\.\d+)?$/.test(rotulo) ? rotulo : null,
       texto: linhas.slice(inicio, fim).join("\n") + (fim < linhas.length ? "\n" : ""),
     };
   });

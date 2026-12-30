@@ -18,6 +18,7 @@ import type { Lead } from "@/lib/types/leads";
 // sessão e o react-query; aqui não são o assunto.
 vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
 vi.mock("@/components/kanban/KanbanCardActions", () => ({ KanbanCardActions: () => null }));
+vi.mock("@/components/pagamentos/CobrancasDoCliente", () => ({ CobrancasDoCliente: () => null }));
 vi.mock("@/hooks/vendas/useVendasRegistradas", () => ({
   useVendasDoNegocio: () => ({ data: [] }),
   useRegistrarVenda: () => ({ mutateAsync: async () => ({}), isPending: false }),

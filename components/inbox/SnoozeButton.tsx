@@ -1,16 +1,18 @@
 "use client";
+import { useState, useSyncExternalStore } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Clock } from "@/lib/ui/icons";
+import { CaretDown, Clock } from "@/lib/ui/icons";
 import { useSnoozeConversation } from "@/hooks/inbox/useSnoozeConversation";
 
 interface Props {
@@ -39,9 +41,25 @@ function isSnoozeActive(snoozeUntil: string | null): boolean {
   return snoozeUntil != null && new Date(snoozeUntil).getTime() > Date.now();
 }
 
+// #7299: em tela estreita o menu do cabeçalho ocupa quase toda a largura.
+// Trocar o submenu de lado não resolve quando ele não cabe de nenhum lado.
+const telaEstreita = "(width < 40rem)";
+
+function observarLargura(aoMudar: () => void) {
+  const consulta = window.matchMedia?.(telaEstreita);
+  consulta?.addEventListener("change", aoMudar);
+  return () => consulta?.removeEventListener("change", aoMudar);
+}
+
 export function SnoozeButton({ conversationId, snoozeUntil, disabled, modo = "barra" }: Props) {
   const t = useT();
   const { snooze, cancel } = useSnoozeConversation();
+  const estreita = useSyncExternalStore(
+    observarLargura,
+    () => window.matchMedia?.(telaEstreita).matches ?? false,
+    () => false,
+  );
+  const [expandido, setExpandido] = useState(false);
   const isActive = isSnoozeActive(snoozeUntil);
   const isPending = snooze.isPending || cancel.isPending;
   const rotulo = isActive ? t("Lembrete ativo") : t("Lembrar");
@@ -66,6 +84,46 @@ export function SnoozeButton({ conversationId, snoozeUntil, disabled, modo = "ba
       </DropdownMenuItem>
     ))
   );
+
+  if (modo === "submenu" && estreita) {
+    return (
+      <DropdownMenuGroup aria-label={rotulo}>
+        <DropdownMenuItem
+          data-testid="acao-lembrar"
+          title={guia}
+          disabled={disabled || isPending}
+          aria-expanded={expandido}
+          className="aria-expanded:bg-accent aria-expanded:text-accent-foreground"
+          onSelect={(evento) => {
+            evento.preventDefault();
+            setExpandido((aberto) => !aberto);
+          }}
+        >
+          <Clock size={16} weight="regular" aria-hidden />
+          {rotulo}
+          <CaretDown className={expandido ? "ml-auto rotate-180" : "ml-auto"} aria-hidden />
+        </DropdownMenuItem>
+        {expandido && (
+          <div
+            className="pl-6"
+            // ArvisX: no celular o menu do cabeçalho é a folha "Ações da conversa", mais
+            // longa que a do upstream; os horários abertos rolam para dentro da tela.
+            ref={(no) => {
+              if (!no) return;
+              // Depois do layout: a folha rola até o fim, e o último horário fica inteiro.
+              requestAnimationFrame(() => {
+                const folha = no.closest<HTMLElement>("[data-radix-menu-content]");
+                if (folha) folha.scrollTop = folha.scrollHeight;
+                else no.lastElementChild?.scrollIntoView?.({ block: "nearest" });
+              });
+            }}
+          >
+            {opcoes}
+          </div>
+        )}
+      </DropdownMenuGroup>
+    );
+  }
 
   if (modo === "submenu") {
     return (

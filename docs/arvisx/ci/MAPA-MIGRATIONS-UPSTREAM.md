@@ -27,7 +27,7 @@ em poucas semanas. A regra abaixo resolve cada colisão na hora da sincronizaç�
 
 1. Liste as migrations novas do upstream: `git diff --name-only --diff-filter=A <base> <tag> -- supabase/migrations`.
 2. **Número que colide com uma nossa** (o teste `tests/unit/manifest-x-migrations.test.ts` reprova
-   número repetido): renomeie o arquivo do upstream para o próximo número livre da faixa 9870–9899
+   número repetido): renomeie o arquivo do upstream para o próximo número livre da faixa 9870–9899 (próximo livre: 9885)
    (esgotada, abra outra faixa livre e anote aqui), **mantendo o carimbo de tempo** (a ordem de
    execução vem do carimbo). Atualize as referências ao nome antigo em testes e no baseline, e
    registre a linha na tabela do mapa abaixo.
@@ -53,6 +53,13 @@ em poucas semanas. A regra abaixo resolve cada colisão na hora da sincronizaç�
 | `20261225100000_9807_faturacao_do_negocio.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261225100001_9875_faturacao_do_negocio.sql` | o número colide com uma migration nossa da faixa 9802-9809; o carimbo colidia com a nossa 9856 (20261225100000) e ganhou +1 s (regra 3) |
 | `20261225100100_9808_faturacao_do_negocio_na_anonimizacao.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261225100100_9876_faturacao_do_negocio_na_anonimizacao.sql` | o número colide com uma migration nossa da faixa 9802-9809 |
 | `20261225100200_9809_faturacao_acompanha_a_troca_de_funil.sql` | deskcomm/main bccfc29e8d (depois da 1.177.0) | `20261225100200_9877_faturacao_acompanha_a_troca_de_funil.sql` | o número colide com uma migration nossa da faixa 9802-9809 |
+| `20261228230000_9800_lembrete_da_agenda_por_email.sql` | DeskcommCRM 1.178.0 a 1.180.0 | `20261228230000_9878_lembrete_da_agenda_por_email.sql` | o número colide com a nossa 9800 |
+| `20261229050000_9830_uso_das_capacidades_conta_o_atendimento_real.sql` | DeskcommCRM 1.178.0 a 1.180.0 | `20261229050000_9879_uso_das_capacidades_conta_o_atendimento_real.sql` | o número colide com a nossa 9830 |
+| `20261229162655_9837_cobranca_na_conversa.sql` | DeskcommCRM 1.178.0 a 1.180.0 | `20261229162655_9880_cobranca_na_conversa.sql` | o número colide com a nossa 9837 |
+| `20261229162710_9838_cobranca_depois.sql` | DeskcommCRM 1.178.0 a 1.180.0 | `20261229162710_9881_cobranca_depois.sql` | o número colide com a nossa 9838 |
+| `20261229162725_9839_a_ia_cobra.sql` | DeskcommCRM 1.178.0 a 1.180.0 | `20261229162725_9882_a_ia_cobra.sql` | o número colide com a nossa 9839 |
+| `20261229175231_9841_lembrete_e_followup_da_cobranca.sql` | DeskcommCRM 1.178.0 a 1.180.0 | `20261229175231_9883_lembrete_e_followup_da_cobranca.sql` | o número colide com a nossa 9841 |
+| `20261229170000_9842_trabalhadores_base.sql` | DeskcommCRM 1.178.0 a 1.180.0 | `20261229170000_9884_trabalhadores_base.sql` | o número colide com a nossa 9842 |
 
 ## Migrations do ArvisX criadas pela sincronização
 
@@ -67,3 +74,5 @@ em poucas semanas. A regra abaixo resolve cada colisão na hora da sincronizaç�
 |---|---|
 | `20261216013721_9732_canal_de_sms.sql` | `meta_social` mantido nos dois CHECKs de `channel_sessions` |
 | as 8 renumeradas (9870-9877) | quando o cabeçalho começava pelo número, a primeira linha diz o novo e o original (`-- 9874 (upstream 9806)`) |
+| `20261229162655_9880_cobranca_na_conversa.sql` | `mensagem_sem_atendente` (nossa 9847) mantido no CHECK `agent_inbox_items_kind_check`, que a migration recria |
+| as 7 renumeradas (9878-9884) | as referências ao número antigo, nelas e no baseline, passaram ao novo |
