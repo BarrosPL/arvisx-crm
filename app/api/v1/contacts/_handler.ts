@@ -1139,6 +1139,75 @@ export async function patchContactHandler(
     }
   }
 
+  // O NÚMERO NOVO JÁ É UM TELEFONE EXTRA (30/12/2026, cliente com número de São
+  // Tomé, +239 e 7 dígitos). O agente de pós-venda pediu para o número extra da
+  // ficha virar o principal. O gatilho "um número, uma ficha" (migration 9043)
+  // recusa com 23505 o principal que repete um extra, inclusive da MESMA ficha.
+  // A releitura do conflito só procura principais e exclui a própria ficha, então
+  // o 23505 virava 500 e nada era gravado.
+  //  - extra DESTA ficha: é a troca que o "Tornar principal" já faz numa operação
+  //    só (`fn_tornar_telefone_principal`, migration 9048); o principal antigo vira extra;
+  //  - extra de OUTRA ficha: 409 com o id de quem tem o número, nada gravado.
+  let principalPromovido: { antes: string | null; depois: string } | null = null;
+  if (typeof patch.phone_number === "string") {
+    const principalAntes = (existing as { phone_number?: string | null }).phone_number ?? null;
+    const antesCanonico = principalAntes ? canonicalPhoneBR(principalAntes) : null;
+    if (patch.phone_number !== antesCanonico) {
+      const { data: extras, error: errExtras } = await supabase
+        .from("contact_phones")
+        .select("id, contact_id")
+        .eq("organization_id", ctx.organization_id)
+        .in("phone_number", phoneLookupVariants(patch.phone_number))
+        .limit(5);
+      if (errExtras) {
+        throw new ApiError(500, "internal_error", undefined, ctx.requestId, errExtras.message);
+      }
+      const linhas = (extras ?? []) as { id: string; contact_id: string }[];
+      const deOutraFicha = linhas.find((l) => l.contact_id !== contactId);
+      if (deOutraFicha) {
+        throw new ApiError(
+          409,
+          "contact_exists",
+          { contact_id: deOutraFicha.contact_id },
+          ctx.requestId,
+          traduzir("Já existe um contato com este telefone.", ctx.idioma ?? "pt-BR"),
+        );
+      }
+      const destaFicha = linhas.find((l) => l.contact_id === contactId);
+      if (destaFicha) {
+        const { error: errTroca } = await supabase.rpc("fn_tornar_telefone_principal", {
+          p_org: ctx.organization_id,
+          p_contato: contactId,
+          p_extra: destaFicha.id,
+        });
+        if (errTroca) {
+          if (errTroca.code === "23505") {
+            throw new ApiError(
+              409,
+              "phone_in_use",
+              undefined,
+              ctx.requestId,
+              traduzir("Este número já está em outra ficha.", ctx.idioma ?? "pt-BR"),
+            );
+          }
+          if (errTroca.code === "P0002") {
+            throw new ApiError(
+              404,
+              "not_found",
+              undefined,
+              ctx.requestId,
+              traduzir("Contato não encontrado.", ctx.idioma ?? "pt-BR"),
+            );
+          }
+          throw new ApiError(500, "internal_error", undefined, ctx.requestId, errTroca.message);
+        }
+        principalPromovido = { antes: principalAntes, depois: patch.phone_number };
+        // O número já está no principal; o UPDATE abaixo grava o resto do pedido.
+        delete patch.phone_number;
+      }
+    }
+  }
+
   const tagServiceOrigin = input.tags !== undefined
     ? await observeServiceOrigin(createAdminClient(), ctx.organization_id, contactId)
     : null;
@@ -1159,6 +1228,22 @@ export async function patchContactHandler(
     // dado; qualquer outro conflito segue no 500 de sempre.
     const conflito = await erroDeConflitoUnico(supabase, ctx, patch, updErr, contactId);
     if (conflito) throw conflito;
+    // Conflito de unicidade que a releitura não explicou (o número é extra de uma
+    // ficha fora da vista, por exemplo): continua sendo conflito, nunca 500.
+    if (updErr.code === "23505") {
+      throw new ApiError(
+        409,
+        patch.phone_number !== undefined ? "phone_in_use" : "state_conflict",
+        undefined,
+        ctx.requestId,
+        traduzir(
+          patch.phone_number !== undefined
+            ? "Este número já está em outra ficha."
+            : "Outro contato já tem este dado.",
+          ctx.idioma ?? "pt-BR",
+        ),
+      );
+    }
     throw new ApiError(500, "internal_error", undefined, ctx.requestId, updErr.message);
   }
   if (!updated) {
@@ -1198,6 +1283,11 @@ export async function patchContactHandler(
   }
   if (input.consent !== undefined) {
     sensiveis.consent_scopes = Object.keys(input.consent);
+  }
+  if (principalPromovido) {
+    sensiveis.old_phone_number = principalPromovido.antes;
+    sensiveis.new_phone_number = principalPromovido.depois;
+    if (!fields.includes("phone_number")) fields.push("phone_number");
   }
 
   await supabase
