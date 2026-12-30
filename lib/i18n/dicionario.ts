@@ -64,6 +64,7 @@ import { TEXTOS_AGENTE_DE_COMENTARIOS } from "./agente-de-comentarios";
 import { TEXTOS_MODELOS_PRONTOS } from "./modelos-prontos";
 import { TEXTOS_RECADOS } from "./recados";
 import { TEXTOS_VIX_FICHA_E_CARTOES } from "./vix-ficha-e-cartoes";
+import { TEXTOS_ONBOARDING_VIX } from "./onboarding-vix";
 
 /** `pt-BR` não aparece: é a chave. Só o que DIFERE precisa de linha. */
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
@@ -371,6 +372,7 @@ export const DICIONARIO: Traducoes = {
   // O canal de recados: faixa do topo, ícone, gaveta e Configurações › Recados.
   ...TEXTOS_RECADOS,
   ...TEXTOS_VIX_FICHA_E_CARTOES,
+  ...TEXTOS_ONBOARDING_VIX,
   ...TEXTOS_ASSISTENTES_CANVAS,
   ...TEXTOS_CADENCIAS_ORIGINAIS,
   ...TEXTOS_CADENCIAS,
@@ -4344,6 +4346,9 @@ export const DICIONARIO: Traducoes = {
   "Chave de acesso": { es: "Clave de acceso" },
   "Escolha uma chave": { es: "Elige una clave" },
   "A chave desta instalação": { es: "La clave de esta instalación" },
+  "Com a IA incluída no plano, o modelo é o Claude Haiku 5.5. Para usar outro modelo, cadastre a sua chave em IA › Credenciais.": {
+    es: "Con la IA incluida en el plan, el modelo es Claude Haiku 5.5. Para usar otro modelo, registre su clave en IA › Credenciales.",
+  },
   validada: { es: "validada" },
   validando: { es: "validando" },
   "não validada": { es: "no validada" },

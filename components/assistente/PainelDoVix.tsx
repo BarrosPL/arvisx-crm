@@ -1114,6 +1114,13 @@ export function PainelDoVix() {
             respostaCompleta += pedaco;
             naResposta((item) => ({ ...item, texto: item.texto + pedaco }));
           }
+          // A trava do servidor corrigiu a fala (afirmava ação sem cartão executado): o texto
+          // já mostrado é trocado, e a voz lê o corrigido.
+          if (evento.tipo === "correcao" && typeof evento.texto === "string") {
+            const corrigido = evento.texto;
+            respostaCompleta = corrigido;
+            naResposta((item) => ({ ...item, texto: corrigido }));
+          }
           if (evento.tipo === "cartao" && evento.cartao && typeof evento.cartao === "object") {
             const c = evento.cartao as Omit<Cartao, "estado">;
             naResposta((item) => ({ ...item, cartoes: [...item.cartoes, { ...c, estado: "proposta" }] }));

@@ -38,6 +38,11 @@ import { RASCUNHO_MUDOU } from "@/lib/ai/agents/mesmo-rascunho";
 import { publishAgentVersion, type PublishFail } from "@/lib/ai/agents/publish";
 import { PUBLISH_ERROR_CODES, versionCreateSchema, versionPatchSchema } from "@/lib/ai/agents/validation";
 import { escolherVersoesDaTela } from "@/lib/ai/agents/versoes-da-tela";
+import {
+  MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES,
+  versaoNoModeloDaChaveDaPlataforma,
+} from "@/lib/ai/modelo-da-chave-da-plataforma";
+import { lerAmbiente } from "@/lib/instalacao/ambiente";
 import { toolIdAceito } from "@/lib/mcp/servidor-externo/ids";
 // Do catálogo estático, e não de `@/lib/mcp/tools`: as ferramentas do MCP que
 // editam agentes importam ESTE módulo, e o índice delas importaria a si mesmo.
@@ -137,7 +142,13 @@ export async function salvarRascunhoDaVersao(
   if (!parsed.success) {
     return { ok: false, error: "validation_failed", details: parsed.error.flatten() };
   }
-  const v = parsed.data;
+  // O agente pago pela chave da PLATAFORMA roda só no Haiku (decisão do dono do
+  // produto, 27/12/2026 — `lib/ai/modelo-da-chave-da-plataforma.ts`): sem
+  // `credential_id`, o rascunho é gravado no Haiku, venha o pedido da tela ou
+  // do MCP. A publicação confere de novo (`publish.ts`).
+  const instalacaoTemAChave =
+    lerAmbiente().chavesDeProvedor[MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.provider] === true;
+  const v = versaoNoModeloDaChaveDaPlataforma(parsed.data, instalacaoTemAChave).versao;
 
   const { agente, erro: erroDoAgente } = await lerAgente(admin, orgId, agentId);
   // Leitura que não respondeu não é "assistente não encontrado".
@@ -177,6 +188,13 @@ export async function salvarRascunhoDaVersao(
       return { ok: false, error: "validation_failed", details: patch.error.flatten() };
     }
     const update: Record<string, unknown> = { ...patch.data };
+    // O corpo é o da versão inteira (`versionCreateSchema` passou acima), então
+    // provedor, modelo e chave estão todos aqui: vale o que `v` já decidiu.
+    if (patch.data.credential_id === null) {
+      update.provider = v.provider;
+      update.model = v.model;
+      if ("operator_model" in patch.data) update.operator_model = v.operator_model;
+    }
     const { data: atualizada, error } = await admin
       .from("ai_agent_versions")
       .update(update)

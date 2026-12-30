@@ -188,7 +188,11 @@ describe("o seam instancia o modelo do agente, não o do padrão da org", () => 
 
     const r = await runModelCall(
       poolFalso(),
-      { anthropicApiKey: "chave-anthropic", openaiApiKey: "chave-openai", cacheTtl: "1h" as const },
+      // Instalação SEM a chave da Anthropic: com ela, o agente pago pela chave
+      // da plataforma rodaria no Haiku (decisão de 27/12/2026, coberta em
+      // `agente-na-chave-da-plataforma-roda-no-haiku.test.ts`), e este caso
+      // deixaria de medir a herança do par do agente.
+      { openaiApiKey: "chave-openai", cacheTtl: "1h" as const },
       {
         tenantId: "11111111-1111-4111-8111-111111111111",
         purpose,

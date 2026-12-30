@@ -78,6 +78,11 @@ export const PAGINAS_COM_DESTINO: Readonly<Record<string, NavDestinationId>> = {
   "/app/pipelines": "/app/kanban",
   // A tela de um módulo conectado (`/app/m/<slug>`) é parte de Extensões.
   "/app/m": "/app/extensions",
+  // O Módulo Financeiro (fase 1, 30/12/2026): Visão geral, A receber, A pagar e
+  // Relatórios são o que era o Faturamento; Ajustes é o que era o catálogo de
+  // Configurações › Financeiro. Ninguém ganha nem perde acesso na mudança.
+  "/app/financeiro": "/app/faturamento",
+  "/app/financeiro/ajustes": "/app/settings/tenant/financeiro",
   // A área Automações do protótipo (`#/automacoes`, `#/automacoes/webhooks`,
   // `#/automacoes/followups`) mostra as MESMAS telas de Webhooks e Follow-ups.
   "/app/automacoes": "/app/webhooks",

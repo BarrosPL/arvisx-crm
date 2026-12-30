@@ -20,12 +20,18 @@ import { describe, expect, it, vi } from "vitest";
 
 import { runModelCall } from "@/lib/agent-engine/edge/llm/run-model-call";
 import type { LinhaDeBinding } from "@/lib/ai/pontos/resolver";
+import { MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES } from "@/lib/ai/modelo-da-chave-da-plataforma";
 
 const ORG = "11111111-1111-4111-8111-111111111111";
 
-/** O que o turno do agente passa ao seam: o modelo e o provider da versão publicada. */
+/**
+ * O que o turno do agente passa ao seam: o modelo e o provider da versão publicada.
+ * A versão roda pela chave da INSTALAÇÃO (`credentialId: null`), e o agente pago
+ * por ela roda só no modelo da chave da plataforma (decisão de 27/12/2026,
+ * `lib/ai/modelo-da-chave-da-plataforma.ts`) — é com ele que a versão é publicada.
+ */
 const DO_AGENTE = {
-  model: "claude-sonnet-5",
+  model: MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.model,
   llmOverride: { provider: "anthropic", credentialId: null },
 } as const;
 
@@ -120,7 +126,7 @@ describe("followup_turn no seam", () => {
   it("sem escolha: o modelo da versão publicada, com a origem de sempre", async () => {
     const { r, chamadas, linhas } = await chamar("followup_turn");
 
-    expect(chamadas).toEqual([{ provider: "anthropic", apiKey: "chave-anthropic", modelId: "claude-sonnet-5" }]);
+    expect(chamadas).toEqual([{ provider: "anthropic", apiKey: "chave-anthropic", modelId: MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.model }]);
     expect(r.origem).toBe("agente_publicado");
     expect(linhas[0]![coluna.purpose]).toBe("followup_turn");
     expect(linhas[0]![coluna.origem]).toBe("agente_publicado");
@@ -130,7 +136,7 @@ describe("followup_turn no seam", () => {
     const { chamadas, r } = await chamar("followup_turn", {
       followup_turn: { ...ESCOLHA_DO_PAINEL, is_enabled: false },
     });
-    expect(chamadas).toEqual([{ provider: "anthropic", apiKey: "chave-anthropic", modelId: "claude-sonnet-5" }]);
+    expect(chamadas).toEqual([{ provider: "anthropic", apiKey: "chave-anthropic", modelId: MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.model }]);
     expect(r.origem).toBe("agente_publicado");
   });
 
@@ -141,7 +147,7 @@ describe("followup_turn no seam", () => {
       agent_turn: { ...ESCOLHA_DO_PAINEL, purpose: "agent_turn" },
       followup_turn: ESCOLHA_DO_PAINEL,
     });
-    expect(chamadas).toEqual([{ provider: "anthropic", apiKey: "chave-anthropic", modelId: "claude-sonnet-5" }]);
+    expect(chamadas).toEqual([{ provider: "anthropic", apiKey: "chave-anthropic", modelId: MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.model }]);
     expect(r.origem).toBe("agente_publicado");
     expect(linhas[0]![coluna.purpose]).toBe("agent_turn");
   });
@@ -150,6 +156,6 @@ describe("followup_turn no seam", () => {
     // O cenário real: o painel tem a escolha SÓ do follow-up. A resposta lê o
     // binding do PRÓPRIO ponto e não acha nada.
     const { chamadas } = await chamar("agent_turn", { followup_turn: ESCOLHA_DO_PAINEL });
-    expect(chamadas).toEqual([{ provider: "anthropic", apiKey: "chave-anthropic", modelId: "claude-sonnet-5" }]);
+    expect(chamadas).toEqual([{ provider: "anthropic", apiKey: "chave-anthropic", modelId: MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.model }]);
   });
 });

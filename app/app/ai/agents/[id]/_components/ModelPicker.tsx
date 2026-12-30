@@ -48,6 +48,13 @@ interface Props {
    * modelo que conversa", e chamar isso de "Selecione um modelo" mentiria.
    */
   placeholder?: string;
+  /**
+   * O ÚNICO modelo que pode ser escolhido. Com a IA incluída no plano (chave
+   * da instalação), o agente roda só no modelo da plataforma
+   * (`lib/ai/modelo-da-chave-da-plataforma.ts`): a lista mostra só ele, e
+   * aparece mesmo que o catálogo desta instalação não o traga.
+   */
+  somenteOModelo?: string;
 }
 
 interface ApiResponse {
@@ -136,7 +143,7 @@ function PrecoDoModelo({ modelo }: { modelo: ModelOption }) {
   );
 }
 
-export function ModelPicker({ provider, value, onChange, disabled, id, placeholder }: Props) {
+export function ModelPicker({ provider, value, onChange, disabled, id, placeholder, somenteOModelo }: Props) {
   const t = useT();
   const [aberto, setAberto] = React.useState(false);
   const [busca, setBusca] = React.useState("");
@@ -150,8 +157,23 @@ export function ModelPicker({ provider, value, onChange, disabled, id, placehold
     staleTime: 60_000,
   });
 
-  const models = React.useMemo(() => query.data ?? [], [query.data]);
-  const aviso = avisoDaFalha(provider, query.error, t);
+  const models = React.useMemo(() => {
+    const doCatalogo = query.data ?? [];
+    if (somenteOModelo === undefined) return doCatalogo;
+    const noCatalogo = doCatalogo.find((m) => m.model_id === somenteOModelo);
+    return [
+      noCatalogo ?? {
+        provider,
+        model_id: somenteOModelo,
+        display_name: somenteOModelo,
+        context_window: null,
+        is_default_for_provider: false,
+      },
+    ];
+  }, [query.data, somenteOModelo, provider]);
+  const aviso = somenteOModelo === undefined ? avisoDaFalha(provider, query.error, t) : null;
+  // Com o modelo único, a lista não depende do catálogo: nada a esperar.
+  const carregando = somenteOModelo === undefined && query.isLoading;
   // Mantém o catálogo para exibir o nome e os metadados de um modelo já salvo.
   const disponiveis = React.useMemo(
     () =>
@@ -169,7 +191,7 @@ export function ModelPicker({ provider, value, onChange, disabled, id, placehold
   // Enquanto a lista carrega, o id cru não vira rótulo: o gatilho diz "Carregando…"
   // e só depois troca pelo nome de exibição (ou, se a lista não o conhece, pelo id).
   const nomeDoEscolhido = escolhido ? escolhido.display_name : null;
-  const rotuloDoGatilho = nomeDoEscolhido ?? (query.isLoading ? null : value || null);
+  const rotuloDoGatilho = nomeDoEscolhido ?? (carregando ? null : value || null);
 
   function escolher(m: ModelOption) {
     onChange(m.model_id, { contextWindow: m.context_window ?? null });
@@ -199,7 +221,7 @@ export function ModelPicker({ provider, value, onChange, disabled, id, placehold
           {t("Este modelo é a variante de lote e não responde no chat. Escolha outro da lista.")}
         </p>
       ) : null}
-      {models.length === 0 && !query.isLoading ? (
+      {models.length === 0 && !carregando ? (
         <Input
           id={id}
           value={value}
@@ -222,13 +244,13 @@ export function ModelPicker({ provider, value, onChange, disabled, id, placehold
               role="combobox"
               aria-expanded={aberto}
               aria-haspopup="listbox"
-              disabled={disabled || query.isLoading}
+              disabled={disabled || carregando}
               data-placeholder={rotuloDoGatilho ? undefined : ""}
               className="flex h-9 min-h-11 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-sm ring-offset-background focus:ring-1 focus:ring-ring focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-muted-foreground lg:min-h-0"
             >
               <span className="line-clamp-1 text-left">
                 {rotuloDoGatilho ??
-                  (query.isLoading ? t("Carregando…") : (placeholder ?? t("Selecione um modelo")))}
+                  (carregando ? t("Carregando…") : (placeholder ?? t("Selecione um modelo")))}
               </span>
               <ChevronDown className="h-4 w-4 shrink-0 opacity-50" aria-hidden="true" />
             </button>

@@ -1,6 +1,7 @@
 "use client";
 /**
- * Os lançamentos do período — o dinheiro que não veio de comanda.
+ * O "Novo lançamento" / "Novo a receber" / "Novo a pagar" — o dinheiro que não
+ * veio de comanda. A lista mora em A receber e A pagar (`_titulos.tsx`).
  *
  * Até a rota existir, `financial_entries` só nascia da finalização de comanda, e
  * o cartão "Saiu" do relatório logo acima era zero para sempre: não havia como
@@ -11,26 +12,23 @@
  * à comanda — mostrar o botão e deixar a recusa para o servidor ensinaria a
  * pessoa a tentar o que nunca vai funcionar.
  */
-import { useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { useRef, useState } from "react";
 
-import { CartaoDoPainel, EstadoVazio } from "@/components/painel";
-
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
-import { Paginacao } from "@/components/ui/paginacao";
 import { useT } from "@/hooks/i18n/useT";
 import { diaDeHojeLocal } from "@/lib/ai/pacing-knobs";
-import { diaMesAno } from "@/lib/i18n/datas";
 import type { VinculoFinanceiro } from "@/lib/financeiro/resumo-do-vinculo";
-import { formatCents, parseReaisToCents } from "@/lib/money";
+import { parseReaisToCents } from "@/lib/money";
+import { Info } from "@/lib/ui/icons";
 
 import { useVinculoInicial, VinculoDoLancamento, type ContatoEscolhido } from "./_vinculo-do-lancamento";
 
@@ -50,6 +48,15 @@ export type Lancamento = {
 
 /** A conta do catálogo. `currency` é a moeda dela (migration 9854): o lançamento nasce nela. */
 export type Conta = { id: string; name: string; currency?: string };
+
+/** O fornecedor do catálogo (migration 9903): a categoria padrão vem escolhida no novo a pagar. */
+export type FornecedorDaEscolha = {
+  id: string;
+  name: string;
+  default_account_plan_id: string | null;
+};
+/** O plano de contas do catálogo: o nome da categoria padrão do fornecedor. */
+export type PlanoDaEscolha = { id: string; name: string };
 
 /**
  * O dia de HOJE no calendário de quem usa a tela (#2935) — a data que o campo
@@ -73,6 +80,10 @@ export function NovoLancamento({
   moeda,
   onCriar,
   vinculo = null,
+  direcaoFixa,
+  fornecedores = [],
+  planos = [],
+  linkDoFornecedor,
 }: {
   aberto: boolean;
   onAbertoChange: (aberto: boolean) => void;
@@ -87,14 +98,30 @@ export function NovoLancamento({
   onCriar: (corpo: Record<string, unknown>) => Promise<unknown>;
   /** O filtro da URL do Faturamento: o cliente ou o negócio que já vem escolhido. */
   vinculo?: VinculoFinanceiro | null;
+  /**
+   * A tela já decidiu o tipo (A receber = entrada, A pagar = saída, protótipo
+   * `financeiro/`): o título vira "Novo a receber"/"Novo a pagar" e o seletor
+   * de tipo sai. Sem ela (Visão geral › Lançar), o "Novo lançamento" de sempre.
+   */
+  direcaoFixa?: "in" | "out";
+  /** A pagar: os fornecedores do catálogo (Ajustes › Fornecedores). */
+  fornecedores?: FornecedorDaEscolha[];
+  /** O plano de contas, para nomear a categoria padrão do fornecedor. */
+  planos?: PlanoDaEscolha[];
+  /** O "Cadastrar fornecedor" do aviso (abre o modal do fornecedor). */
+  linkDoFornecedor?: () => void;
 }) {
   const t = useT();
   const [descricao, setDescricao] = useState("");
   const [valor, setValor] = useState("");
-  const [direcao, setDirecao] = useState<"in" | "out">("in");
+  const [direcaoEscolhida, setDirecao] = useState<"in" | "out">("in");
+  const direcao = direcaoFixa ?? direcaoEscolhida;
+  const [fornecedorId, setFornecedorId] = useState("");
   const [contaId, setContaId] = useState("");
   const [data, setData] = useState(hoje);
-  const [jaPago, setJaPago] = useState(true);
+  // Nas telas de títulos o "Já pago" começa desmarcado (protótipo): o título
+  // nasce em aberto. No "Lançar" genérico continua como era.
+  const [jaPago, setJaPago] = useState(direcaoFixa === undefined);
   const [criando, setCriando] = useState(false);
   const envioEmCurso = useRef(false);
   // `undefined` = ainda não mexido: vale o que o filtro da URL trouxe.
@@ -119,12 +146,23 @@ export function NovoLancamento({
   const pode = !criando && descricao.trim().length > 0 && cents !== null && contaId !== "";
   const campo = "h-10 w-full rounded-sm border border-border-control bg-surface px-3 text-sm text-text";
   const rotulo = "flex flex-col gap-1.5 text-sm font-semibold text-text";
+  const fornecedor = direcao === "out" ? fornecedores.find((f) => f.id === fornecedorId) : undefined;
+  const categoriaPadrao = fornecedor?.default_account_plan_id
+    ? planos.find((p) => p.id === fornecedor.default_account_plan_id)
+    : undefined;
+  const titulo =
+    direcaoFixa === "in" ? t("Novo a receber") : direcaoFixa === "out" ? t("Novo a pagar") : t("Novo lançamento");
 
   return (
     <Dialog open={aberto} onOpenChange={onAbertoChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t("Novo lançamento")}</DialogTitle>
+          <DialogTitle>{titulo}</DialogTitle>
+          {direcaoFixa ? (
+            <DialogDescription>
+              {direcaoFixa === "in" ? t("Entrada — o tipo já vem da tela.") : t("Saída — o tipo já vem da tela.")}
+            </DialogDescription>
+          ) : null}
         </DialogHeader>
         <form
           id="novo-lancamento"
@@ -147,7 +185,12 @@ export function NovoLancamento({
                 currency: moedaDoValor,
                 ...(contato ? { contact_id: contato.id } : {}),
                 ...(negocioId ? { crm_lead_id: negocioId } : {}),
+                ...(fornecedor ? { supplier_id: fornecedor.id } : {}),
+                ...(fornecedor?.default_account_plan_id
+                  ? { account_plan_id: fornecedor.default_account_plan_id }
+                  : {}),
               });
+              setFornecedorId("");
               setDescricao("");
               setValor("");
               setContato(undefined);
@@ -161,6 +204,7 @@ export function NovoLancamento({
             }
           }}
         >
+          {direcaoFixa ? null : (
           <fieldset className="sm:col-span-2">
             <legend className="mb-1.5 text-sm font-semibold text-text">{t("Tipo")}</legend>
             <div role="radiogroup" className="inline-flex rounded-sm border border-border-control bg-surface-elevated p-0.5" data-testid="lancamento-direcao">
@@ -179,6 +223,7 @@ export function NovoLancamento({
               ))}
             </div>
           </fieldset>
+          )}
 
           <label className={`${rotulo} sm:col-span-2`}>
             {t("Descrição")}
@@ -215,6 +260,45 @@ export function NovoLancamento({
               className={campo}
             />
           </label>
+
+          {direcao === "out" && direcaoFixa === "out" ? (
+            <div className="grid gap-1.5 sm:col-span-2">
+              <label className={rotulo}>
+                {t("Fornecedor")}
+                <select
+                  value={fornecedorId}
+                  data-testid="lancamento-fornecedor"
+                  onChange={(e) => setFornecedorId(e.target.value)}
+                  className={`${campo} font-normal`}
+                >
+                  <option value="">{t("Sem fornecedor")}</option>
+                  {fornecedores.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="flex items-start gap-1.5 text-xs text-text-muted">
+                <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                <span>
+                  {categoriaPadrao
+                    ? `${t("A categoria padrão do fornecedor")} (${categoriaPadrao.name}) ${t("vem preenchida.")} `
+                    : null}
+                  {t("Não está na lista?")}{" "}
+                  {linkDoFornecedor ? (
+                    <button type="button" className="font-semibold text-text underline" onClick={linkDoFornecedor}>
+                      {t("Cadastrar fornecedor")}
+                    </button>
+                  ) : (
+                    <Link className="font-semibold text-text underline" href="/app/financeiro/ajustes/fornecedores">
+                      {t("Cadastrar fornecedor")}
+                    </Link>
+                  )}
+                </span>
+              </p>
+            </div>
+          ) : null}
 
           <VinculoDoLancamento
             contato={contato}
@@ -265,188 +349,5 @@ export function NovoLancamento({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-/**
- * "Lançamentos do período" no `.table` do painel (`dashboards/faturamento.html`):
- * Descrição (com a etiqueta "de comanda"), Tipo, Conta, Vencimento, Situação,
- * Valor e Ações. A Conta é o nome da linha de `contas` que a tela já carrega
- * para o "Novo lançamento"; sem ela (ou sem acesso ao catálogo), "—".
- */
-export function ListaDeLancamentos({
-  lancamentos,
-  contas = [],
-  podeLancar,
-  ferramentas,
-  onPagar,
-  onRemover,
-  titulo,
-  textoVazio,
-  vencidos = false,
-  pagina,
-  tamanho,
-  total,
-  carregando,
-  erro,
-  tentarNovamente,
-  ordem,
-  onPagina,
-  onTamanho,
-  onOrdenar,
-}: {
-  lancamentos: Lancamento[];
-  pagina?: number;
-  tamanho?: number;
-  total?: number;
-  carregando?: boolean;
-  erro?: boolean;
-  tentarNovamente?: () => void;
-  ordem?: "asc" | "desc";
-  onPagina?: (pagina: number) => void;
-  onTamanho?: (tamanho: number) => void;
-  onOrdenar?: () => void;
-  contas?: Conta[];
-  podeLancar: boolean;
-  /** O "Lançar" pequeno no cabeçalho do cartão. */
-  ferramentas?: ReactNode;
-  /** O título do cartão quando a lista não é a do período (filtro da URL ou "Vencidos"). */
-  titulo?: string;
-  textoVazio?: string;
-  /** Filtro "Vencidos": todo pendente da lista já venceu, e a etiqueta diz isso. */
-  vencidos?: boolean;
-  onPagar: (id: string) => void;
-  onRemover: (id: string) => void;
-}) {
-  const t = useT();
-  const tag = useTagDeIdioma();
-  const nomeDaConta = (id: string | null | undefined) =>
-    (id ? contas.find((c) => c.id === id)?.name : null) ?? "—";
-  const th = "px-4 py-3 text-left text-xs font-semibold text-text-subtle";
-  return (
-    <CartaoDoPainel
-      titulo={titulo ?? t("Lançamentos do período")}
-      ferramentas={ferramentas}
-      className="overflow-hidden"
-      data-testid="lancamentos-do-periodo"
-    >
-      {erro ? (
-        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
-          <p>{t("Erro ao carregar lançamentos.")}</p>
-          <Button variant="outline" size="sm" onClick={tentarNovamente}>
-            {t("Tentar novamente")}
-          </Button>
-          {pagina !== undefined && pagina > 1 && onPagina && (
-            <Button variant="outline" size="sm" onClick={() => onPagina(pagina - 1)}>
-              {t("Página anterior")}
-            </Button>
-          )}
-        </div>
-      ) : carregando ? (
-        <p className="text-sm text-text-muted">{t("Carregando…")}</p>
-      ) : lancamentos.length === 0 ? (
-        <EstadoVazio compacto texto={textoVazio ?? t("Nenhum lançamento no período.")} />
-      ) : (
-        <div className="-mx-3.5 overflow-x-auto border-t border-border lg:-mx-[18px]">
-          {/* Abaixo de `lg` (o corte da casca) a linha vira cartão: descrição em
-              cima, tipo/conta/vencimento numa linha pequena, valor/situação e as
-              ações (44px cada) embaixo, sem rolar de lado. */}
-          <table className="w-full text-sm max-lg:block">
-            <thead className="bg-surface-elevated max-lg:hidden">
-              <tr>
-                <th className={th}>{t("Descrição")}</th>
-                <th className={th}>{t("Tipo")}</th>
-                <th className={th}>{t("Conta")}</th>
-                <th
-                  className={th}
-                  aria-sort={onOrdenar ? (ordem === "asc" ? "ascending" : "descending") : undefined}
-                >
-                  {onOrdenar ? (
-                    <button type="button" onClick={onOrdenar}>
-                      {t("Vencimento")} {ordem === "asc" ? "↑" : "↓"}
-                    </button>
-                  ) : (
-                    t("Vencimento")
-                  )}
-                </th>
-                <th className={th}>{t("Situação")}</th>
-                <th className={`${th} text-right`}>{t("Valor")}</th>
-                <th className={`${th} text-right`}>{t("Ações")}</th>
-              </tr>
-            </thead>
-            <tbody className="max-lg:block">
-              {lancamentos.map((l) => (
-                <tr
-                  key={l.id}
-                  className="border-t border-border max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-3 max-lg:px-3.5 max-lg:py-2"
-                >
-                  <td className="px-4 py-3 max-lg:basis-full max-lg:px-0 max-lg:pb-1">
-                    {l.description ?? "—"}
-                    {l.origin !== "manual" ? (
-                      <Badge variant="info" className="ml-2 align-middle">{t("de comanda")}</Badge>
-                    ) : null}
-                  </td>
-                  <td className="px-4 py-3 max-lg:px-0 max-lg:py-1">
-                    {l.direction === "in" ? (
-                      <Badge variant="success">{t("Entrada")}</Badge>
-                    ) : (
-                      <Badge variant="error">{t("Saída")}</Badge>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-text-muted max-lg:px-0 max-lg:py-1 max-lg:text-xs">
-                    {nomeDaConta(l.account_id)}
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-text-muted tabular-nums max-lg:px-0 max-lg:py-1 max-lg:text-xs">
-                    {diaMesAno(l.entry_date, tag) ?? l.entry_date}
-                  </td>
-                  <td className="px-4 py-3 max-lg:px-0">
-                    {l.status === "paid" ? (
-                      <Badge variant="success">{t("Pago")}</Badge>
-                    ) : vencidos ? (
-                      <Badge variant="error">{t("Vencido")}</Badge>
-                    ) : (
-                      <Badge variant="warning">{t("A pagar")}</Badge>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums max-lg:px-0">
-                    {l.direction === "out" ? "− " : ""}
-                    {formatCents(l.amount_cents, l.currency)}
-                  </td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap max-lg:ml-auto max-lg:px-0">
-                    {podeLancar && l.status === "pending" ? (
-                      <div className="inline-flex items-center gap-2">
-                        <Button size="sm" variant="secondary" onClick={() => onPagar(l.id)} data-testid={`pagar-${l.id}`}>
-                          {t("Pagar")}
-                        </Button>
-                        {l.origin === "manual" ? (
-                          <Button size="sm" variant="ghost" onClick={() => onRemover(l.id)}>
-                            {t("Remover lançamento")}
-                          </Button>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {!erro &&
-        !carregando &&
-        pagina !== undefined &&
-        tamanho !== undefined &&
-        total !== undefined &&
-        onPagina && (
-          <Paginacao
-            pagina={pagina}
-            tamanho={tamanho}
-            total={total}
-            totalDePaginas={Math.max(1, Math.ceil(total / tamanho))}
-            onPagina={onPagina}
-            onTamanho={onTamanho}
-          />
-        )}
-    </CartaoDoPainel>
   );
 }

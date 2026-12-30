@@ -370,7 +370,7 @@ test.describe("navegação agrupada", () => {
     await expect(sidebar(page).getByRole("heading", { name: "Atendimento" })).toBeVisible();
   });
 
-  test("a equipe carregada no Inbox continua legível em Financeiro e Faturamento sem recarregar", async ({
+  test("a equipe carregada no Inbox continua legível em Ajustes e Relatórios do Financeiro sem recarregar", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -413,13 +413,23 @@ test.describe("navegação agrupada", () => {
     const erros: string[] = [];
     page.on("pageerror", (erro) => erros.push(erro.message));
 
-    // Configurações mora no grupo Organização do menu (protótipo): abre o grupo antes.
-    await abrirGrupoDoMenu(page, "Organização");
-    await sidebar(page).getByRole("link", { name: "Configurações", exact: true }).click();
-    await expect(page).toHaveURL(/\/app\/settings$/);
-    await page.locator('a[href="/app/settings/tenant/financeiro"]').click();
-    await expect(page).toHaveURL(/\/app\/settings\/tenant\/financeiro$/);
-    await expect(page.getByRole("heading", { name: "Comissão", exact: true })).toBeVisible();
+    // A Visão do Financeiro já pede /reports/financeiro com o mesmo período padrão
+    // de Relatórios (mês corrente) e a MESMA chave de cache: ao abrir Relatórios
+    // o dado vem do cache e nenhum pedido novo sai. Por isso a escuta começa
+    // antes de entrar no Financeiro, e não no clique da aba.
+    const relatorioRecebido = page.waitForResponse(
+      (r) =>
+        new URL(r.url()).pathname === "/api/v1/reports/financeiro" &&
+        r.request().method() === "GET",
+    );
+    // O Financeiro é um item só no menu (fase 1, 30/12/2026); Ajustes é uma das abas.
+    await sidebar(page).getByRole("link", { name: "Financeiro", exact: true }).click();
+    await expect(page).toHaveURL(/\/app\/financeiro/);
+    await page.getByTestId("aba-ajustes").click();
+    await expect(page).toHaveURL(/\/app\/financeiro\/ajustes\/contas$/);
+    await page.getByTestId("abas-dos-ajustes").getByRole("link", { name: "Comissão" }).click();
+    await expect(page).toHaveURL(/\/app\/financeiro\/ajustes\/comissao$/);
+    await page.getByTestId("abrir-adicionar").click();
     await expect(
       page.getByLabel("Pessoa").locator(`option[value="${pessoa!.user_id}"]`),
     ).toHaveText("E2E Admin");
@@ -430,17 +440,10 @@ test.describe("navegação agrupada", () => {
       fullPage: true,
     });
 
-    await abrirGrupoDoMenu(page, "Análise");
-    await sidebar(page).getByRole("link", { name: "Ver tudo em Análise", exact: true }).click();
-    await expect(page).toHaveURL(/\/app\/analise$/);
-    const relatorioRecebido = page.waitForResponse(
-      (r) =>
-        new URL(r.url()).pathname === "/api/v1/reports/financeiro" &&
-        r.request().method() === "GET",
-    );
-    // O hub da Análise é o cartão do conteúdo; o menu aberto também tem o item.
-    await page.getByRole("main").locator('a[href="/app/faturamento"]').click();
-    await expect(page).toHaveURL(/\/app\/faturamento$/);
+    await page.keyboard.press("Escape");
+    // O painel do antigo Faturamento é a aba Relatórios do Financeiro.
+    await page.getByTestId("aba-relatorios").click();
+    await expect(page).toHaveURL(/\/app\/financeiro\/relatorios$/);
     const relatorio = await relatorioRecebido;
     expect(relatorio.ok()).toBe(true);
     const { data: totais } = (await relatorio.json()) as {

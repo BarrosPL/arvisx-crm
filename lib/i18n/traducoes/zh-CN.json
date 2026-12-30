@@ -652,6 +652,7 @@
   "Chave de acesso": "访问密钥",
   "Escolha uma chave": "选择密钥",
   "A chave desta instalação": "此安装的密钥",
+  "Com a IA incluída no plano, o modelo é o Claude Haiku 5.5. Para usar outro modelo, cadastre a sua chave em IA › Credenciais.": "使用套餐内含的 AI 时，模型为 Claude Haiku 5.5。如需使用其他模型，请在 AI › 凭据 中添加您自己的密钥。",
   "validada": "已验证",
   "validando": "验证中",
   "não validada": "未验证",

@@ -25,6 +25,13 @@ interface Props {
   id?: string;
   /** A instalação tem chave deste provedor no `.env`? */
   instalacaoTemChave?: boolean;
+  /**
+   * O provedor da chave da instalação que a opção usa, quando não é o da tela.
+   * Com a IA incluída no plano o agente roda no modelo da plataforma
+   * (`lib/ai/modelo-da-chave-da-plataforma.ts`), e escolher a chave da
+   * instalação leva a ele — o rótulo diz de qual provedor é a chave.
+   */
+  provedorDaChaveDaInstalacao?: string;
 }
 
 export const STATUS_LABEL: Record<ReturnType<typeof credentialStatus>, string> = {
@@ -52,6 +59,7 @@ export function CredentialPicker({
   disabled,
   id,
   instalacaoTemChave = false,
+  provedorDaChaveDaInstalacao,
 }: Props) {
   const t = useT();
   const filtered = credentials.filter((c) => c.provider === provider);
@@ -75,7 +83,7 @@ export function CredentialPicker({
           */}
           {instalacaoTemChave ? (
             <SelectItem value={CHAVE_DA_INSTALACAO}>
-              {t("A chave desta instalação")} ({provider})
+              {t("A chave desta instalação")} ({provedorDaChaveDaInstalacao ?? provider})
             </SelectItem>
           ) : null}
           {filtered.map((c) => {

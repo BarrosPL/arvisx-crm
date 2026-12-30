@@ -46,6 +46,7 @@ import Link from "next/link";
 import { ehToolIdRemoto } from "@/lib/mcp/servidor-externo/ids";
 import { TETO_TOOLS_POR_AGENTE } from "@/lib/mcp/tools/selecao-por-pacote";
 import { PROVEDOR_POR_ASSINATURA, PROVEDORES } from "@/lib/ai/pontos/provedores";
+import { MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES } from "@/lib/ai/modelo-da-chave-da-plataforma";
 
 import { ModelPicker, useModelMeta } from "./ModelPicker";
 import {
@@ -376,8 +377,51 @@ export function buildState(args: {
    */
   provedorPadrao?: string;
   provedoresOferecidos?: readonly string[];
+  /**
+   * As chaves que a instalação tem no ambiente. Com a da Anthropic, a versão
+   * na chave da instalação abre no modelo da plataforma — é o que vai rodar
+   * (`lib/ai/modelo-da-chave-da-plataforma.ts`), e a tela não mostra outro.
+   */
+  provedoresDaInstalacao?: readonly string[];
 }): FormState {
   const { agent, version, t, provedorPadrao, provedoresOferecidos } = args;
+  return noModeloDaChaveDaPlataforma(estadoDaVersao(agent, version, t, provedorPadrao, provedoresOferecidos), args.provedoresDaInstalacao);
+}
+
+/**
+ * O agente pago pela chave da PLATAFORMA roda só no Claude Haiku 5.5 (decisão
+ * do dono do produto, 27/12/2026). Sem chave própria — e com a chave da
+ * Anthropic na instalação, sem a qual o Haiku não teria como rodar —, o
+ * formulário fica no Haiku, e o modelo do Operador volta a "o mesmo que
+ * conversa". A API e o motor aplicam a mesma regra; aqui é para a tela não
+ * prometer um modelo que não vai rodar.
+ */
+export function noModeloDaChaveDaPlataforma(
+  s: FormState,
+  provedoresDaInstalacao: readonly string[] | undefined,
+): FormState {
+  if (!naChaveDaPlataforma(s.credential_id, provedoresDaInstalacao)) return s;
+  const { provider, model } = MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES;
+  const operadorNaRegra = s.operator_model === "" || s.operator_model === model;
+  if (s.provider === provider && s.model === model && operadorNaRegra) return s;
+  return { ...s, provider, model, operator_model: operadorNaRegra ? s.operator_model : "" };
+}
+
+/** A escolha de chave é a da instalação, e a instalação tem a chave do Haiku? */
+function naChaveDaPlataforma(credentialId: string, provedoresDaInstalacao: readonly string[] | undefined): boolean {
+  return (
+    credentialId === CHAVE_DA_INSTALACAO &&
+    (provedoresDaInstalacao ?? []).includes(MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.provider)
+  );
+}
+
+function estadoDaVersao(
+  agent: AgentRow | undefined,
+  version: AgentVersionRow | null,
+  t: (texto: string) => string,
+  provedorPadrao: string | undefined,
+  provedoresOferecidos: readonly string[] | undefined,
+): FormState {
   return {
     name: agent?.name ?? "",
     description: agent?.description ?? "",
@@ -649,13 +693,14 @@ export function AgentForm(props: Props) {
       // O fallback existe para chamadores que ainda não a passam; sem ele, um
       // agente pausado abriria no texto padrão e o prompt "sumiria".
       const ref = props.base ?? props.draft ?? props.published;
-      return buildState({ agent: props.agent, version: ref, t });
+      return buildState({ agent: props.agent, version: ref, t, provedoresDaInstalacao: props.provedoresDaInstalacao });
     }
     return buildState({
       version: null,
       t,
       provedorPadrao: props.provedorPadrao,
       provedoresOferecidos: props.provedoresOferecidos,
+      provedoresDaInstalacao: props.provedoresDaInstalacao,
     });
   }, [isEdit, props, t]);
 
@@ -847,6 +892,24 @@ export function AgentForm(props: Props) {
   function changeProvider(p: Provider) {
     patch({ provider: p, credential_id: "", model: "" });
   }
+
+  // Escolher a chave da instalação leva ao modelo da plataforma: com a IA
+  // incluída no plano, é o único que roda (`noModeloDaChaveDaPlataforma`).
+  function escolherChave(id: string) {
+    setForm((prev) => noModeloDaChaveDaPlataforma({ ...prev, credential_id: id }, props.provedoresDaInstalacao));
+  }
+  const instalacaoTemChaveDoHaiku = (props.provedoresDaInstalacao ?? []).includes(
+    MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.provider,
+  );
+  const noModeloDaPlataforma = naChaveDaPlataforma(form.credential_id, props.provedoresDaInstalacao);
+  const modeloUnico = noModeloDaPlataforma ? MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.model : undefined;
+  const linhaDoModeloDaPlataforma = noModeloDaPlataforma ? (
+    <p className="text-xs text-muted-foreground" data-testid="modelo-da-chave-da-plataforma">
+      {t(
+        "Com a IA incluída no plano, o modelo é o Claude Haiku 5.5. Para usar outro modelo, cadastre a sua chave em IA › Credenciais.",
+      )}
+    </p>
+  ) : null;
 
   const cred = findCredential(props.credentials, form.credential_id);
   const credSt = cred ? credentialStatus(cred) : null;
@@ -1492,7 +1555,9 @@ export function AgentForm(props: Props) {
                   onChange={(modelId) => patch({ model: modelId })}
                   disabled={disabled}
                   id="model"
+                  somenteOModelo={modeloUnico}
                 />
+                {linhaDoModeloDaPlataforma}
                 {mostrarErros && validation.model ? (
                   <p className="text-xs text-destructive">{validation.model}</p>
                 ) : null}
@@ -1506,10 +1571,15 @@ export function AgentForm(props: Props) {
                   provider={form.provider}
                   credentials={props.credentials}
                   value={form.credential_id}
-                  onChange={(id) => patch({ credential_id: id })}
+                  onChange={escolherChave}
                   disabled={disabled}
                   id="credential_id"
-                  instalacaoTemChave={(props.provedoresDaInstalacao ?? []).includes(form.provider)}
+                  instalacaoTemChave={
+                    instalacaoTemChaveDoHaiku || (props.provedoresDaInstalacao ?? []).includes(form.provider)
+                  }
+                  provedorDaChaveDaInstalacao={
+                    instalacaoTemChaveDoHaiku ? MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.provider : undefined
+                  }
                 />
                 {mostrarErros ? <p className="text-xs text-destructive">{validation.credential_id}</p> : null}
               </div>
@@ -1706,6 +1776,7 @@ export function AgentForm(props: Props) {
           model={form.operator_model}
           onModelChange={(v) => patch({ operator_model: v })}
           provider={form.provider}
+          somenteOModelo={modeloUnico}
           toolIds={form.operator_tool_ids}
           onToolIdsChange={(ids) => patch({ operator_tool_ids: ids })}
           modeloDoConversador={form.model}
@@ -2039,7 +2110,9 @@ export function AgentForm(props: Props) {
                 onChange={(modelId) => patch({ model: modelId })}
                 disabled={disabled}
                 id="model"
+                somenteOModelo={modeloUnico}
               />
+              {linhaDoModeloDaPlataforma}
               {validation.model ? (
                 <p className="text-xs text-destructive">{validation.model}</p>
               ) : null}
@@ -2048,10 +2121,15 @@ export function AgentForm(props: Props) {
                 provider={form.provider}
                 credentials={props.credentials}
                 value={form.credential_id}
-                onChange={(id) => patch({ credential_id: id })}
+                onChange={escolherChave}
                 disabled={disabled}
                 id="credential_id"
-                instalacaoTemChave={(props.provedoresDaInstalacao ?? []).includes(form.provider)}
+                instalacaoTemChave={
+                  instalacaoTemChaveDoHaiku || (props.provedoresDaInstalacao ?? []).includes(form.provider)
+                }
+                provedorDaChaveDaInstalacao={
+                  instalacaoTemChaveDoHaiku ? MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.provider : undefined
+                }
               />
               {validation.credential_id ? (
                 <p className="text-xs text-destructive">{validation.credential_id}</p>

@@ -56,6 +56,7 @@ const followupExistente = {
 function adminStub(
   atualizacoes: Record<string, unknown>[],
   followup: Record<string, unknown> = followupExistente,
+  modelo: Record<string, unknown> = {},
 ) {
   return {
     from: () => ({
@@ -70,6 +71,7 @@ function adminStub(
                   agent_id: AGENT,
                   organization_id: ORG,
                   followup,
+                  ...modelo,
                 },
                 error: null,
               }),
@@ -217,5 +219,62 @@ describe("PATCH .../versions/:vid — atualização parcial", () => {
         },
       },
     ]);
+  });
+});
+
+/**
+ * O agente pago pela chave da PLATAFORMA roda só no Haiku (decisão do dono do
+ * produto, 27/12/2026): versão sem `credential_id` com outro modelo é AJUSTADA.
+ * O PATCH é parcial, então a regra lê a versão gravada para saber a chave.
+ */
+describe("PATCH .../versions/:vid — modelo da chave da plataforma", () => {
+  const atualizacoes: Record<string, unknown>[] = [];
+  const CRED = "88888888-8888-4888-8888-888888888888";
+
+  beforeEach(() => {
+    atualizacoes.length = 0;
+    vi.stubEnv("ANTHROPIC_API_KEY", "sk-ant-da-instalacao");
+    vi.mocked(requireSupportWrite).mockResolvedValue(null);
+    vi.mocked(validarEscopoDaVersao).mockResolvedValue({ ok: true } as never);
+  });
+
+  async function patch(corpo: Record<string, unknown>, gravada: Record<string, unknown>) {
+    vi.mocked(createAdminClient).mockReturnValue(adminStub(atualizacoes, followupExistente, gravada) as never);
+    const { PATCH } = await import("./route");
+    const request = new NextRequest("http://localhost/api/v1/ai/agents/x/versions/y", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(corpo),
+    });
+    return PATCH(request, { params: Promise.resolve({ id: AGENT, vid: VERSION }) });
+  }
+
+  it("trocar o modelo numa versão sem chave própria grava o Haiku", async () => {
+    const r = await patch(
+      { model: "claude-sonnet-5" },
+      { provider: "anthropic", model: "claude-haiku-5-5", credential_id: null, operator_model: null },
+    );
+    expect(r.status).toBe(200);
+    expect(atualizacoes).toEqual([{ provider: "anthropic", model: "claude-haiku-5-5", operator_model: null }]);
+  });
+
+  it("tirar a chave própria leva a versão ao Haiku", async () => {
+    const r = await patch(
+      { credential_id: null },
+      { provider: "openai", model: "gpt-6", credential_id: CRED, operator_model: null },
+    );
+    expect(r.status).toBe(200);
+    expect(atualizacoes).toEqual([
+      { credential_id: null, provider: "anthropic", model: "claude-haiku-5-5", operator_model: null },
+    ]);
+  });
+
+  it("com chave própria, o modelo escolhido é gravado como veio", async () => {
+    const r = await patch(
+      { model: "claude-sonnet-5" },
+      { provider: "anthropic", model: "claude-haiku-5-5", credential_id: CRED, operator_model: null },
+    );
+    expect(r.status).toBe(200);
+    expect(atualizacoes).toEqual([{ model: "claude-sonnet-5" }]);
   });
 });

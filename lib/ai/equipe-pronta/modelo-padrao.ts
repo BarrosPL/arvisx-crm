@@ -30,10 +30,15 @@
  */
 import type pg from "pg";
 
+import { MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES } from "../modelo-da-chave-da-plataforma";
 import type { ModeloEscolhido } from "./instalar";
 
-/** O modelo padrão da plataforma. Preço em `lib/agent-engine/edge/llm/pricing.ts`. */
-export const MODELO_PADRAO_DA_PLATAFORMA = { provider: "anthropic", model: "claude-haiku-5-5" } as const;
+/**
+ * O modelo padrão da plataforma — a MESMA constante que a tela, a API e o motor
+ * usam para o agente pago pela chave da plataforma (decisão de 27/12/2026).
+ * Preço em `lib/agent-engine/edge/llm/pricing.ts`.
+ */
+export const MODELO_PADRAO_DA_PLATAFORMA = MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES;
 
 export interface PortasDoModeloPadrao {
   /** A chave de plataforma deste provedor existe no ambiente? Só a resposta, nunca o valor. */
