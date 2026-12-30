@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import ts from "typescript";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { arquivosDeCodigo, caminhoRelativo } from "./helpers/varrer-codigo";
 
@@ -79,9 +79,16 @@ describe("org suspensa só nas rotas permitidas (a CLASSE)", () => {
     expect(LGPD.some((f) => f.fonte.includes("requireRole("))).toBe(true);
   });
 
-  it("permiteOrgSuspensa não aparece fora de LGPD e cobrança", () => {
-    const fora = FONTES.filter((f) => f.arquivo !== DEFINICAO && !permitido(f.arquivo))
+  // A varredura (AST de toda a árvore de produção) roda UMA vez, fora do teto
+  // de 15 s por caso: no executor próprio, com as duas vagas ocupadas, só o
+  // parse passava dos 15 s. A régua e a asserção não mudam.
+  let fora: string[] = [];
+  beforeAll(() => {
+    fora = FONTES.filter((f) => f.arquivo !== DEFINICAO && !permitido(f.arquivo))
       .flatMap((f) => usosDaPermissao(f.fonte, f.arquivo).map((l) => `${f.arquivo}:${l}`));
+  }, 120_000);
+
+  it("permiteOrgSuspensa não aparece fora de LGPD e cobrança", () => {
     expect(fora, "org parada passaria por uma rota que custa ou sai para fora").toEqual([]);
   });
 

@@ -1,0 +1,115 @@
+name: Área do PR
+description: >-
+  Responde qual área o pull_request alcança (completo, codigo ou docs), se ele
+  alcança o banco e a tela, e quais testes unitários são relacionados aos
+  arquivos mudados. Fora de pull_request responde sempre `completo`.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# O CI RÁPIDO POR ÁREA (fork ArvisX, decisão do dono em 27/12/2026).
+#
+# Em PR roda só o que a área mexida alcança; na `main` roda TUDO, sempre — e é
+# o verde completo da `main` que libera o deploy automático
+# (docs/arvisx/ci/DEPLOY-AUTOMATICO.md).
+#
+# A regra por caminho está em scripts/ci-area-do-pr.sh; a lista de testes
+# relacionados sai de scripts/testes-relacionados.mjs (grafo de import, sem
+# node_modules). Precisa do checkout INTEIRO antes: o grafo lê o repositório.
+#
+# Qualquer falha — listar os arquivos, rodar um dos scripts, resposta fora do
+# vocabulário — vira `completo`. Não saber o que mudou nunca vira "não precisa".
+# ─────────────────────────────────────────────────────────────────────────────
+
+inputs:
+  token:
+    description: "Token com `pull-requests: read` para listar os arquivos do PR."
+    required: true
+
+outputs:
+  area:
+    description: completo | codigo | docs
+    value: ${{ steps.area.outputs.area }}
+  banco:
+    description: sim | nao — o PR alcança o que `invariants` mede
+    value: ${{ steps.area.outputs.banco }}
+  tela:
+    description: sim | nao — o PR alcança o que o navegador vê (e2e, build)
+    value: ${{ steps.area.outputs.tela }}
+  relacionados:
+    description: testes unitários relacionados, um por linha (vazio em `completo`)
+    value: ${{ steps.area.outputs.relacionados }}
+  quantos:
+    description: quantos testes relacionados
+    value: ${{ steps.area.outputs.quantos }}
+
+runs:
+  using: composite
+  steps:
+    - name: Que área este PR alcança?
+      id: area
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        PR: ${{ github.event.pull_request.number }}
+        # Acima disto o PR roda o completo: a suíte relacionada já é quase a
+        # inteira e não caberia nas duas partes rápidas.
+        TETO_RELACIONADOS: "1200"
+      run: |
+        set -uo pipefail
+        responde() {
+          local area=$1 banco=$2 tela=$3 rel=${4:-} motivo=$5
+          local quantos=0
+          [ -n "$rel" ] && quantos=$(printf '%s\n' "$rel" | grep -c .)
+          {
+            echo "area=${area}"
+            echo "banco=${banco}"
+            echo "tela=${tela}"
+            echo "quantos=${quantos}"
+            echo "relacionados<<FIM_DOS_RELACIONADOS"
+            [ -n "$rel" ] && printf '%s\n' "$rel"
+            echo "FIM_DOS_RELACIONADOS"
+          } >> "$GITHUB_OUTPUT"
+          echo "area=${area} banco=${banco} tela=${tela} relacionados=${quantos} (${motivo})"
+          {
+            echo "## Área deste PR"
+            echo ""
+            echo "| área | banco | tela | testes relacionados | por quê |"
+            echo "| --- | --- | --- | --- | --- |"
+            echo "| \`${area}\` | ${banco} | ${tela} | ${quantos} | ${motivo} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+        }
+        completo() { responde completo sim sim "" "$1"; exit 0; }
+
+        [ "${GITHUB_EVENT_NAME}" = "pull_request" ] || completo "evento ${GITHUB_EVENT_NAME}: CI completo"
+
+        if ! lista=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR}/files" \
+              --jq '.[] | [.status, .filename] | @tsv'); then
+          echo "::warning::não consegui listar os arquivos do PR — CI completo"
+          completo "lista indisponível"
+        fi
+        nomes=$(printf '%s\n' "$lista" | cut -f2)
+        n=$(printf '%s\n' "$nomes" | grep -c . || true)
+        [ "$n" -lt 3000 ] || completo "lista cortada em ${n} arquivos"
+
+        resposta=$(printf '%s\n' "$nomes" | bash scripts/ci-area-do-pr.sh) || completo "o classificador falhou"
+        area=$(printf '%s\n' "$resposta" | sed -n 's/^area=//p')
+        banco=$(printf '%s\n' "$resposta" | sed -n 's/^banco=//p')
+        tela=$(printf '%s\n' "$resposta" | sed -n 's/^tela=//p')
+        case "$area" in codigo|docs) ;; *) completo "${n} arquivo(s); classificador disse ${area:-<vazio>}" ;; esac
+        case "$banco" in sim|nao) ;; *) completo "resposta de banco estranha" ;; esac
+        case "$tela" in sim|nao) ;; *) completo "resposta de tela estranha" ;; esac
+
+        # Só arquivos que continuam existindo no PR (removido não tem quem importar).
+        existentes=$(printf '%s\n' "$lista" | awk -F'\t' '$1 != "removed" { print $2 }')
+        rel=""
+        if [ "$area" = codigo ]; then
+          rel=$(printf '%s\n' "$existentes" | node scripts/testes-relacionados.mjs) \
+            || completo "o grafo de testes relacionados falhou"
+          q=$(printf '%s\n' "$rel" | grep -c . || true)
+          [ "$q" -le "$TETO_RELACIONADOS" ] || completo "${q} testes relacionados (teto ${TETO_RELACIONADOS})"
+          if [ "$banco" = nao ]; then
+            inv=$(printf '%s\n' "$existentes" | node scripts/testes-relacionados.mjs --invariantes) \
+              || completo "o grafo das invariantes falhou"
+            [ -z "$inv" ] || banco=sim
+          fi
+        fi
+        responde "$area" "$banco" "$tela" "$rel" "${n} arquivo(s) no PR"

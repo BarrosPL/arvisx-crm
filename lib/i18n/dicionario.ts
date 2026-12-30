@@ -27412,6 +27412,7 @@ export const DICIONARIO: Traducoes = {
   "venda(s) em outra moeda: contam em Vendas, mas não no valor.": {
     es: "venta(s) en otra moneda: cuentan en Ventas, pero no en el valor.",
   },
+  "Vendido em outras moedas, sem conversão:": { es: "Vendido en otras monedas, sin conversión:" },
   "Período com muitos negócios: a leitura parou no limite e os números podem estar incompletos.": {
     es: "Período con muchos negocios: la lectura se detuvo en el límite y los números pueden estar incompletos.",
   },

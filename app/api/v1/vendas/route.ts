@@ -4,8 +4,9 @@
  *
  * GET  ?lead_id=… | ?contact_id=…  → a lista (client de SESSÃO: a RLS da
  *      tabela recorta pela organização).
- * POST { lead_id?, contact_id?, valor_cents, data, tags?, observacao? }
- *      → registra uma venda. Papel `agent`+.
+ * POST { lead_id?, contact_id?, valor_cents, data, tags?, observacao?, currency? }
+ *      → registra uma venda. Papel `agent`+. `currency` (moeda servida, ISO-4217)
+ *      vale sobre a do negócio; ausente, a moeda é a do negócio ou a da organização.
  *
  * ─── A organização NUNCA vem do corpo ──────────────────────────────────────
  * Ela vem do cookie (`requireRole`). O negócio e o contato do corpo são
@@ -212,7 +213,9 @@ async function registrar(req: NextRequest, requestId: string, origem: Origem): P
   // O NEGÓCIO: desta organização E visível a quem registra (sessão + RLS).
   let contactId = venda.contact_id ?? null;
   // A moeda da venda é a do NEGÓCIO (a soma do Valor só conta essa); venda só de
-  // contato fica na da organização.
+  // contato fica na da organização. A moeda explícita do pedido vence as duas:
+  // o contrato em euro num card que ficou em real não pode virar "R$ 700". A
+  // venda em outra moeda não entra na soma do Valor do card, que é por moeda.
   let moedaDoNegocio: string | null = null;
   if (venda.lead_id) {
     const sessao = await origem.leitorDoNegocio();
@@ -257,7 +260,7 @@ async function registrar(req: NextRequest, requestId: string, origem: Origem): P
         lead_id: venda.lead_id ?? null,
         contact_id: contactId,
         valor_cents: venda.valor_cents,
-        currency: (moedaDoNegocio || origem.moedaDaOrganizacao?.trim() || MOEDA_PADRAO).toUpperCase(),
+        currency: (venda.currency || moedaDoNegocio || origem.moedaDaOrganizacao?.trim() || MOEDA_PADRAO).toUpperCase(),
         data: venda.data,
         tags: venda.tags,
         observacao: venda.observacao,
