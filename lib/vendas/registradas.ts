@@ -14,6 +14,7 @@
 import { z } from "zod";
 
 import { normalizarTags } from "@/lib/contacts/tag-normalizada";
+import { MOEDAS_SERVIDAS } from "@/lib/money";
 
 export const MAXIMO_DE_TAGS_POR_VENDA = 10;
 export const TAMANHO_MAXIMO_DA_OBSERVACAO = 500;
@@ -63,6 +64,16 @@ export function criarVendaSchema(agora: Date = new Date()) {
         .max(TAMANHO_MAXIMO_DA_OBSERVACAO, { message: "Observação longa demais." })
         .optional()
         .transform((o) => (o ? o : null)),
+      /**
+       * A moeda da venda, quando é outra que a do negócio (o contrato em euro
+       * lançado num card que ficou em real). Ausente = a do negócio, ou a da
+       * organização sem negócio — o comportamento de antes. Só moeda servida.
+       */
+      currency: z
+        .string()
+        .transform((m) => m.trim().toUpperCase())
+        .pipe(z.enum(MOEDAS_SERVIDAS, { message: "Moeda inválida." }))
+        .optional(),
     })
     .refine((v) => v.lead_id !== undefined || v.contact_id !== undefined, {
       message: "A venda precisa de um negócio ou de um contato.",
