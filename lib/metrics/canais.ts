@@ -86,15 +86,30 @@ export function totalDeConversas(linhas: LinhaCanal[]): number {
 
 /**
  * A duração como a tabela por atendente pinta: `—` para "não medido" (o
- * `null` da média), nunca `0s`.
+ * `null` da média), nunca `0 s`.
+ *
+ * Sobe de unidade até DIAS e mostra só as duas maiores: "592 d 13 h", e não
+ * "853303min 52s" (o número de produção que motivou a troca, protótipo
+ * `docs/arvisx/prototipo/ads-desempenho`). O formato é só a apresentação: a
+ * medida (`ttfr` da `fn_metrics_attendants`, migration 9671) não muda aqui.
  */
 export function formatarDuracao(seconds: number | null): string {
   if (seconds == null) return "—";
   const s = Math.round(seconds);
-  if (s < 60) return `${s}s`;
+  if (s < 60) return `${s} s`;
   const m = Math.floor(s / 60);
-  const rest = s % 60;
-  return rest === 0 ? `${m}min` : `${m}min ${rest}s`;
+  if (m < 60) {
+    const resto = s % 60;
+    return resto === 0 ? `${m} min` : `${m} min ${resto} s`;
+  }
+  const h = Math.floor(m / 60);
+  if (h < 24) {
+    const resto = m % 60;
+    return resto === 0 ? `${h} h` : `${h} h ${resto} min`;
+  }
+  const d = Math.floor(h / 24);
+  const resto = h % 24;
+  return resto === 0 ? `${d} d` : `${d} d ${resto} h`;
 }
 
 /**

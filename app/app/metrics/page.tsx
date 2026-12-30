@@ -116,7 +116,10 @@ export default async function MetricsPage({
   const funis = (funisDaOrg ?? []) as Array<{ id: string; name: string }>;
 
   return (
-    <div className="flex h-full flex-col gap-6 md:p-6">
+    // Grade de 12 colunas com largura máxima de 1360px, centrada (protótipo
+    // `docs/arvisx/prototipo/ads-desempenho`): numa tela larga o conteúdo não
+    // estica até a borda. O respiro é o do `<main>` do AppShell.
+    <div className="mx-auto flex h-full w-full max-w-[1360px] flex-col gap-3 lg:gap-4">
       <CabecalhoDaPagina
         titulo={t("Desempenho")}
         sub={canCompare ? t("Atrito, funil e desempenho por atendente.") : t("Atrito, seu funil e seu desempenho.")}

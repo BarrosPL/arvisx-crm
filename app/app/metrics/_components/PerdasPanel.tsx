@@ -17,8 +17,10 @@ import { useState } from "react";
 import {
   BarrasDeRanking,
   CartaoDoPainel,
+  CelulaDoPainel,
   COR_ANTERIOR,
-  corDaSerie,
+  EsqueletoDoPainel,
+  GradeDoPainel,
   SeletorSegmentado,
 } from "@/components/painel";
 import type { JanelaDeMetricas } from "@/lib/metrics/periodo-do-desempenho";
@@ -59,7 +61,13 @@ export function PerdasPanel({ janela }: { janela: JanelaDeMetricas }) {
   const t = useT();
   const [corte, setCorte] = useState<Corte>("motivo");
   const { data, isLoading, isError, isFetching, refetch } = usePerdasMetrics(janela);
-  if (janela === undefined || isLoading) return <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>;
+  if (janela === undefined || isLoading)
+    return (
+      <CartaoDoPainel className="h-full" titulo={t("Perdas")}>
+        <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>
+        <EsqueletoDoPainel forma="ranking" quantidade={3} />
+      </CartaoDoPainel>
+    );
   if (isError || !data)
     return <ErroDoPainel mensagem={t("Erro ao carregar o relatório de perdas.")} tentando={isFetching} onRetry={() => void refetch()} />;
 
@@ -108,6 +116,14 @@ export function PerdasPanel({ janela }: { janela: JanelaDeMetricas }) {
       }
       rodape={t("Moedas nunca são somadas entre si: cada balde é o total da própria moeda.")}
     >
+      {/* Protótipo `ads-desempenho`: o ranking e o "Valor por moeda" lado a
+          lado no computador; sem perda, só a frase. Perda é desfecho ruim: as
+          barras ficam na cor recessiva, sentinelas incluídas. */}
+      {linhas.length === 0 ? (
+        <p className="text-[13px] text-text-subtle">{t("Nenhuma perda na janela.")}</p>
+      ) : (
+      <GradeDoPainel>
+      <CelulaDoPainel colunas={7}>
       <BarrasDeRanking
         rotulo={t("Perdas")}
         textoVazio={t("Nenhuma perda na janela.")}
@@ -116,11 +132,13 @@ export function PerdasPanel({ janela }: { janela: JanelaDeMetricas }) {
           rotulo: rotulo(linha.chave),
           valor: linha.quantidade,
           depois: t("leads"),
-          cor: SENTINELAS.has(linha.chave) ? COR_ANTERIOR : corDaSerie(2),
+          cor: COR_ANTERIOR,
+          testId: SENTINELAS.has(linha.chave) ? "perda-sem-registro" : undefined,
         }))}
       />
+      </CelulaDoPainel>
 
-      <div className="space-y-2">
+      <CelulaDoPainel colunas={5} className="space-y-2">
         <h3 className="font-mono text-[11px] leading-none font-semibold tracking-[.08em] text-text-subtle uppercase">{t("Valor por moeda")}</h3>
         <Table className={TABELA_LISTA_NO_CELULAR}>
           <TableHeader>
@@ -142,7 +160,9 @@ export function PerdasPanel({ janela }: { janela: JanelaDeMetricas }) {
             ))}
           </TableBody>
         </Table>
-      </div>
+      </CelulaDoPainel>
+      </GradeDoPainel>
+      )}
     </CartaoDoPainel>
   );
 }
