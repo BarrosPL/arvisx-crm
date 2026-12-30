@@ -8,26 +8,7 @@ Se você roda o DeskcommCRM numa VPS, **leia a seção da versão para a qual es
 
 ## [Não lançado]
 
-### Alterado
-
-- Qualquer pessoa da equipe devolve a conversa ao automático, mesmo a de um colega.
-- Os guias escolhem a região do Supabase pela distância até a VPS.
-- Todo fechamento de conversa passa pela mesma regra.
-- A tela de conta suspensa mostra o motivo, e a LGPD só aparece com pedido em aberto.
-- Cadastro em dois passos, com o plano escolhido antes dos dados.
-- Conectar o WhatsApp diz onde escanear e nunca fica sem saída.
-- Conexões sem a aba do provedor parceiro, e a aba Facebook / Instagram.
-- Visual novo do ArvisX CRM (design "Folha suave").
-- Equipe pronta nasce no Claude Haiku 5.5 quando a IA é a da instalação.
-- IA incluída no plano com franquia de conversas, e plano sem teto deixa de usar a IA da instalação.
-- Imagem com o logo ao compartilhar qualquer link público.
-- A página inicial diz que a IA vem incluída nos planos.
-- Página inicial pública volta com a landing nova e ganha a página /agendar.
-- Onboarding de acordo com o plano.
-- A instalação ArvisX não consulta nem envia nada ao projeto de origem por padrão.
-- Página inicial com três planos e os Agentes Arvisx como serviço à parte.
-- O painel do Vix mostra onde a conta está e o próximo passo.
-- Vix com visual novo, botão que avisa e implantação que termina para quem trabalha sozinho.
+## [1.180.0-arvisx.1] — 2026-12-30
 
 ### ⚠️ Requer atenção
 
@@ -41,50 +22,292 @@ Se você roda o DeskcommCRM numa VPS, **leia a seção da versão para a qual es
 
 ### Adicionado
 
+- **Fila de aprovação do agente de IA de comentários** Novo item "Comentários" no grupo do Inbox, com o número de sugestões. Gerente ou administrador aprova, edita, descarta ou responde ele mesmo. Em modo de registro nada sai. Sem migration.
+
+- **Base de dados dos agentes de IA de comentários** Aplica uma migration que prepara a base dos agentes de IA de comentários do Instagram e da página do Facebook. Nada muda na tela nem no atendimento; nenhum agente é criado.
+
+- **Motor do agente de IA de comentários (só sugere)** Aplica uma migration que liga o motor do agente de comentários: ele filtra, sugere o que fazer e passa pelas travas. Nada é publicado e nada muda na tela; a fila vem depois.
+
+- **O agente de IA de comentários pode responder sozinho** Em "Responder sozinho", o agente de comentários age sem aprovação; em modo de registro só simula. Resposta leva o selo "Pelo agente" e conta na franquia de IA. Aplica a migration 9845.
+
+- **Aviso na Central quando a sugestão do agente de comentários espera aprovação há mais de 24 horas** Sugestão do agente de comentários parada há mais de 24 horas gera aviso diário na Central para gerente e administrador, apontando Comentários › Para aprovar. Sem migration.
+
+- **Tela do agente de IA de comentários** Em IA › Agentes, "Criar novo" pergunta o tipo: conversas ou comentários (tela própria com Testar). Aplica uma migration. "Responder sozinho" aparece, mas o agente ainda só sugere.
+
+- **Vendas registradas também pela API com token de integração** Registrar, listar e apagar vendas passa a funcionar também por token de integração, com auditoria no token e sem venda em dobro. O botão "Registrar venda" e o painel seguem iguais.
+
+- **Histórico da conversa pelo MCP diz se a mensagem chegou** Pelo MCP, o histórico da conversa diz se cada mensagem foi entregue, lida ou falhou. Agente externo confere se o template chegou. Nada muda para quem já lia o histórico.
+
+- **O dono do negócio é avisado na Central quando o cliente escreve sem atendente** Cliente que escreve sem atendente gera aviso na Central ao dono do negócio aberto, com "Abrir conversa". Um aviso por conversa; nada vai ao cliente. A IA segue respondendo.
+
+- **Comentários da página do Facebook no CRM** Aplica uma migration. Comentários da página do Facebook chegam à tela Comentários pelo bloco "Comentários da página" em Conexões. Exige "Reautorizar para comentários" por página.
+
+- **Token com "Criar e editar contatos" cria contato sem enviar mensagem** Token com "Criar e editar contatos" cria contato pela API e pelo MCP; sem o escopo, recusa. Telefone, documento ou e-mail repetido devolve o existente. Nenhuma mensagem é enviada.
+
+- **Financeiro pelo MCP — contas, resumo, lançamentos, baixa e estorno** Agentes por MCP leem, lançam, dão baixa e estornam no financeiro. Escrever exige a permissão nova marcada em Configurações › Tokens de API; vem desligada nos agentes. Sem migration.
+
+- **Financeiro ganha cadastro de fornecedores, saldo por conta e totais de A receber e A pagar** O Financeiro ganha cadastro de fornecedores, saldo por conta e totais em aberto, vencidos e pagos por moeda. Filtros novos na lista. Aplica sozinha a migration 9904.
+
+- **Lançamento financeiro com cliente, negócio e prova do pagamento; filtro de vencidos na API** O lançamento financeiro pela API liga cliente e negócio, guarda a prova do pagamento e bloqueia baixa repetida; filtra vencidos. Aplica sozinha a migration 9850; nada a fazer.
+
+- **Financeiro em mais de uma moeda na mesma empresa, parcela "n de m" e correção de pendentes** Cada conta em Configurações › Financeiro tem moeda própria; Faturamento ganha o filtro "Moeda" e totais nunca somam moedas. Parcela "n de m" e correção de pendentes. Migration 9854.
+
+- **Guia de uso com as lições do agente de comentários** O Guia de uso (módulo Agentes) ganhou três lições com fotos: criar o agente de comentários, configurá-lo (Redes, Ações, Testar e Autonomia) e aprovar as sugestões na tela Comentários.
+
+- **Nome do contato editável direto no painel do inbox** No painel do contato do inbox, clique no nome ou no lápis para editá-lo ali (Enter salva, Esc cancela). Negócios abertos com o nome antigo no título passam ao nome novo.
+
+- **Etiquetas ao lado do nome no cabeçalho da conversa** As etiquetas aparecem ao lado do nome no cabeçalho da conversa: "+" põe ou cria, "x" tira, "+N" mostra o resto. Saíram do cartão da lista; seguem no painel do contato e no filtro.
+
+- **Modelos prontos por segmento (Imigração e vistos, Clínica de estética, Imobiliária, Advocacia)** Em Configurar › Empresa › Modelos prontos a empresa instala a configuração de um segmento (funis, campos, tags e mais) sem apagar o que já tem. Todos os planos. Aplica uma migration.
+
+- **O painel de vendas mostra o total de cada outra moeda** Venda em outra moeda segue fora do Valor vendido, mas o painel de vendas agora mostra à parte o total de cada outra moeda, e a lista mostra o valor na moeda da venda.
+
+- **Relatório mensal automático por e-mail, com resumo opcional no WhatsApp** No 1º dia útil do mês, o relatório do mês anterior vai por e-mail a quem administra a empresa. Fica em Análise › Relatório mensal; ajuste em Configurações. Aplica uma migration.
+
+- **A conversa mostra o responsável do negócio sem atribuir** A lista do Inbox mostra o responsável do negócio aberto na conversa sem atendente, sem atribuir. Ela entra em "Minhas" do dono, que a vê mesmo fora do setor.
+
+- **Teste grátis com data de início e de fim escolhidas no painel da empresa** Em Admin › Empresas, card Cobrança, o dono da instalação escolhe início e fim do teste grátis (até 90 dias, início até 180 dias à frente) e pode mudar o fim. Aplica uma migration.
+
+- **A venda registrada pela API aceita a moeda** `POST /api/v1/vendas` aceita o campo `currency`: contrato em euro num negócio em real sai em euro. Sem o campo, vale a moeda do negócio ou, sem negócio, a da organização.
+
+- **Ficha do negócio do Vix e cartões reforçados para terminar a implantação** Aba nova "Ficha do negócio" em IA › Vix, lida em toda conversa; só administrador edita. Cartões (digitar confirmar) para regras, Equipe pronta, produtos e Propostas. Aplica uma migration.
+
+- **Vix medido por mensagem, no Claude Sonnet 5.5, com teto de custo por empresa por dia** Vix no claude-sonnet-5-5, com teto diário por empresa (US$ 5; no teto avisa e o CRM segue). Painel de uso do Vix em /admin/chamados. VIX_MODELO volta ao Haiku. Aplica uma migration.
+
+- **A ficha do negócio chega aos agentes da Equipe pronta** A Ficha do negócio entra no texto da Equipe pronta e vale após atualizar a equipe. Ganha seis campos e histórico na aba, com volta ao texto anterior. Aplica uma migration.
+
+- **O material que o Vix ajuda a escrever chega aos agentes** Material do Vix agora chega aos agentes: na Equipe pronta após o cartão "Atualizar a Equipe pronta"; nos avulsos, ao publicar o rascunho. Nada envia mensagem a cliente.
+
 - A IA e as automações escolhem o setor da conversa.
+
 - Editor do funil reordena os campos personalizados: arraste ou use as setas.
+
 - O negócio perdido de minutos atrás pode voltar a ser o mesmo card.
+
 - O agente reescreve o título e o texto de uma tarefa, em vez de abrir outra.
+
 - Os agentes registram quem pede para não receber mais mensagens.
+
 - O que o agente externo faz por token passa a ficar com a autoria dele.
+
 - Contatos duplicados por agente — achar os cadastros repetidos.
+
 - Linha do tempo do negócio por agente, filtros novos na lista de negócios e autoria no histórico da conversa.
+
 - Agentes fecham a conversa que ficou sem resposta.
+
 - Comentários do Instagram chegam ao CRM e avisam um sistema externo.
+
 - Comentários do Instagram podem ser lidos e respondidos pela API e pelo MCP.
+
 - Comentários do Instagram ganham tela, estado em Conexões e reautorização.
+
 - Equipe de IA pronta — questionário, instalação e ativação pela tela.
+
 - Equipe de IA pronta no plano Premium (instalação por questionário).
+
 - Equipe pronta pergunta o tipo de negócio e traz um pacote para advocacia.
+
 - Equipe de IA pronta, versão 2 dos papéis — os agentes gravam direto, trabalham o mesmo negócio e passam a vez.
+
 - Equipe de IA pronta age sem o cliente escrever, e a proposta ganha o botão de aprovar.
+
 - Guia de uso no menu, com lições passo a passo e histórias por nicho.
+
 - Instagram e Facebook Messenger conectam direto na Meta, sem parceiro.
+
 - A implantação conduzida pelo Vix volta a ter o funil e o "ver o agente atender".
+
 - Onboarding guiado dentro do CRM.
+
 - A implantação conduzida pelo Vix registra cada passo e termina mesmo sem abrir o painel.
+
 - A implantação com o Vix fica visual — holofote na tela, mapa de estações e "Faz pra mim".
+
 - Planos com textos que vendem, comparativo por benefício e o plano Equipe Completa.
+
 - Cobrança por Stripe Managed Payments e imposto em três modos.
+
 - O agente externo fica sabendo quando uma pessoa assume a conversa, e a empresa pode barrar mensagens por regra antes da IA.
+
 - Seis gatilhos novos para sistemas externos, texto inteiro no webhook, consulta de proposta e passagem entre agentes.
+
 - Agentes criam tarefa, anotam, anexam documento e propõem a próxima ação.
+
 - Assistente dentro do CRM (Vix), desligado por padrão.
+
 - Follow-up de etapa pode sair mesmo com a conversa atribuída a uma pessoa.
+
 - Em "Os seus e os do seu setor", o atendente vê também os negócios do setor.
+
+### Alterado
+
+- **Documentação e guia de uso do agente de IA de comentários** O agente de IA de comentários ganha guia de uso e documento técnico. O roteiro do App Review da Meta cobre os comentários da página do Facebook. Nada muda no funcionamento.
+
+- **Agente pago pela IA incluída no plano roda no Claude Haiku 5.5** Agente sem chave própria da empresa roda sempre no Claude Haiku 5.5, inclusive os já publicados; o seletor mostra só o Haiku. Com chave própria, a escolha de modelo segue livre.
+
+- **Configurações em cartões com frase e grupos com nome** O índice de Configurações mostra cartões com ícone, nome e frase, em grupos com nome; a busca procura na frase. Nenhuma tela entrou ou saiu, e o acesso segue igual.
+
+- **Telas de números viram painéis com gráficos** Desempenho, Vendas, Faturamento e outras telas de números viram painéis com gráficos e "Ver em tabela". Nenhum número, filtro, botão ou link saiu; no celular cabe em uma coluna.
+
+- **O Financeiro vira um item só no menu, com Visão geral, A receber, A pagar, Relatórios e Ajustes** Faturamento, Vendas, Honorários e Configurações › Financeiro viram o item "Financeiro" do menu, com abas Visão geral, A receber, A pagar, Relatórios e Ajustes. Links antigos levam à tela nova.
+
+- **Página inicial com a conversa de WhatsApp animada, a jornada da IA e as telas do CRM por setor** Página inicial pública nova: conversa de WhatsApp animada, jornada da IA, telas do CRM por setor e teste grátis anunciado de 7 dias. O prazo real segue o de cada plano em Admin › Cobrança.
+
+- **A página inicial perde o selo de Black Friday e passa a anunciar 15 dias de teste grátis** A página inicial perde o selo de Black Friday, diz que cada plano tem limite de canais e pessoas e anuncia 15 dias de teste. O prazo real segue em Admin › Cobrança; plano novo sugere 15.
+
+- **Página inicial nova, com navbar flutuante, carrossel do CRM, faixa da IA, modelos por setor e preços lidos da vitrine** Página inicial pública com layout novo. Os cartões de preço leem só os planos "oferecido ao cliente" de Admin › Cobrança; Mensal | Anual só aparece com plano anual oferecido.
+
+- **Meta Ads e Desempenho com o desenho do protótipo aprovado** Análise › Meta Ads ganhou o seletor "Com gasto · Todas", Custo por Resultado e Impressões e alcance. Desempenho ganhou quatro números no topo e cartões no celular.
+
+- **A videochamada aparece só como "Videochamada"** Em recursos opcionais, a videochamada aparece só como "Videochamada", com exemplo de servidor genérico. Nada muda: JITSI_SERVER_URL segue igual e o botão Vídeo só aparece com ela preenchida.
+
+- **Painel da instalação com o título do desenho Órbita** As telas do painel da instalação ganham o título de página do desenho Órbita. Nenhuma função mudou.
+
+- **Agenda no desenho Órbita** A Agenda ganha o desenho Órbita: título maior, seletor Dia/Semana/Mês em segmento e o dia de hoje marcado em dourado na grade. Nenhuma função mudou.
+
+- **Agentes de IA no desenho Órbita (lista)** A lista de agentes de IA ganha o desenho Órbita: título maior, cartões com mais respiro e a Equipe de IA pronta em destaque, com os papéis em dourado. Nenhuma função mudou.
+
+- **Telas de atendimento com o título do desenho Órbita** Comentários, Respostas rápidas, Radar de risco e Atividades ganham o título de página maior do desenho Órbita. Nenhuma função mudou.
+
+- **Mais telas com o título do desenho Órbita** Webhooks, Cadências, LGPD, Ouvidoria, Auditoria, Análise, Métricas, Ajuda, Hotelaria, Serviços, Vendas, Operação e outras ganham o título do desenho Órbita. Nenhuma função mudou.
+
+- **Configurações com o título do desenho Órbita** As telas de Configurações, Equipe, Conexões e os hubs ganham o título de página do desenho Órbita. Nenhuma função mudou.
+
+- **Contatos no desenho Órbita** Lista e ficha do contato ganham o desenho Órbita: título maior, selos "Ativo" azul, "Cliente" verde e "Bloqueado" vermelho, e o que o assistente ouviu em dourado. Nenhuma função mudou.
+
+- **Visual novo: no computador, organização, busca, avisos e conta moram no menu lateral** No computador, a barra do topo saiu: organização, busca (Ctrl K), Central de avisos e módulo conectado vão ao alto do menu lateral; conta, idioma e tema, ao rodapé. Celular igual.
+
+- **Conversas no desenho Órbita** A lista de conversas ganha cabeçalho com "Iniciar conversa" como ação principal e a conversa aberta marcada em ouro. A conversa segue o protótipo aprovado. Nenhuma função mudou.
+
+- **Telas de CRM com o título do desenho Órbita** Empresas, Pessoas, Produtos e Importações ganham o título de página do desenho Órbita. Nenhuma função mudou.
+
+- **Financeiro com o título do desenho Órbita** Comandas, Honorários e Faturamento ganham o título de página do desenho Órbita. Nenhuma função mudou.
+
+- **Visual novo do CRM: tema escuro por padrão, novas fontes e menu redesenhado** O CRM ganha o visual Órbita: tema escuro padrão (claro no menu do usuário; quem já escolheu mantém), navy e ouro, fontes Onest e Familjen Grotesk e menu lateral novo. Nada saiu.
+
+- **Funil no desenho Órbita (lista, calendário, funis e dossiê)** Lista de funis, visão Lista, Calendário e dossiê ganham o desenho Órbita: título maior, seletor de visão em segmento, hoje e negócios do calendário em ouro. Nenhuma função mudou.
+
+- **Funil no desenho Órbita (colunas e cartões)** As colunas do quadro ganham fundo opaco sem contorno, etapa na fonte de título e contagem em mono. Os cartões ganham sombra leve e valor em destaque. Nenhuma função mudou.
+
+- **Telas de IA com o título do desenho Órbita** As telas de IA (follow-ups, conhecimento, memória, provedores, roteadores, execuções, uso e demais) ganham o título do desenho Órbita. Nenhuma função mudou.
+
+- **Integrações com o título do desenho Órbita** Nuvemshop, Dados externos e Extensões ganham o título de página do desenho Órbita. Nenhuma função mudou.
+
+- **Tela de entrada com as cores do Órbita** A tela de entrada mantém layout, textos e elementos. Só as cores mudam: painel em navy e ouro e formulário no tema escolhido (escuro por padrão).
+
+- **Marketing com o título do desenho Órbita** Prospecção, Campanhas e Meta Ads ganham o título de página do desenho Órbita. Nenhuma função mudou.
+
+- **Aviso de fora do plano com o título do desenho Órbita** O aviso "Isso não está no seu plano" ganha o título maior do desenho Órbita. Nenhuma função mudou.
+
+- **Propostas no desenho Órbita** A lista de propostas ganha o desenho Órbita: título maior e status em etiqueta colorida (mesmo texto). "Aguardando revisão" segue o tema escuro. Nenhuma função mudou.
+
+- **Tarefas no desenho Órbita** Tarefas e Planos de tarefa ganham o título maior do desenho Órbita, e o seletor de visão vira segmento. Nenhuma função mudou.
+
+- **Chamadas com o título do desenho Órbita** A tela de Chamadas ganha o título de página maior do desenho Órbita. Nenhuma função mudou.
+
+- **O Vix abre pelo "Perguntar ao Vix" do menu** O botão redondo do Vix saiu. Ele abre em "Perguntar ao Vix" no pé do menu lateral (no celular, em "Mais"), na busca e em Ctrl/⌘+J. O andamento da implantação fica no painel.
+
+- Qualquer pessoa da equipe devolve a conversa ao automático, mesmo a de um colega.
+
+- Os guias escolhem a região do Supabase pela distância até a VPS.
+
+- Todo fechamento de conversa passa pela mesma regra.
+
+- A tela de conta suspensa mostra o motivo, e a LGPD só aparece com pedido em aberto.
+
+- Cadastro em dois passos, com o plano escolhido antes dos dados.
+
+- Conectar o WhatsApp diz onde escanear e nunca fica sem saída.
+
+- Conexões sem a aba do provedor parceiro, e a aba Facebook / Instagram.
+
+- Visual novo do ArvisX CRM (design "Folha suave").
+
+- Equipe pronta nasce no Claude Haiku 5.5 quando a IA é a da instalação.
+
+- IA incluída no plano com franquia de conversas, e plano sem teto deixa de usar a IA da instalação.
+
+- Imagem com o logo ao compartilhar qualquer link público.
+
+- A página inicial diz que a IA vem incluída nos planos.
+
+- Página inicial pública volta com a landing nova e ganha a página /agendar.
+
+- Onboarding de acordo com o plano.
+
+- A instalação ArvisX não consulta nem envia nada ao projeto de origem por padrão.
+
+- Página inicial com três planos e os Agentes Arvisx como serviço à parte.
+
+- O painel do Vix mostra onde a conta está e o próximo passo.
+
+- Vix com visual novo, botão que avisa e implantação que termina para quem trabalha sozinho.
 
 ### Corrigido
 
+- **Tipo de agendamento troca "Onde acontece" na edição e reaproveita o nome de um desativado** Em Configurações › Sua empresa › Tipos de agendamento, "Editar" troca "Onde acontece" e o local (vale para os próximos). Nome de tipo desativado pode ser reusado; dois ativos iguais, não.
+
+- **Telas sem nome de plano escrito e criação de empresa sem o rótulo antigo de plano** As telas não citam mais plano pelo nome. A criação de empresa não pede o rótulo antigo "Plano". Em IA › Provedores, sem chave própria, aparece nota de que ela é opcional.
+
+- **Checklist da Equipe pronta confere se as propostas estão ligadas** No checklist da Equipe pronta, o item de propostas fica pendente se "Ligar propostas comerciais para esta organização" estiver desligado, e leva até lá. Nada é ligado sozinho.
+
+- **Equipe pronta ativa sem chave de embedding quando os agentes usam a leitura direta** O item de base do checklist da Equipe pronta fica verde quando os agentes estão em "Leitura direta", sem chave de embedding. Em "Busca por assunto" segue exigindo base preparada.
+
+- **Equipe pronta num funil que não é o padrão agora recebe o negócio da conversa** Equipe pronta num funil não padrão agora recebe o negócio da conversa nova na etapa "Novo". Quem já instalou corrige instalando de novo ou escolhendo o funil do canal em Conexões.
+
+- **Um lançamento só se estorna uma vez, mesmo com dois pedidos ao mesmo tempo** Dois estornos simultâneos do mesmo lançamento não passam mais; o segundo é recusado. Aplica a migration 9853, que marca repetidos sem apagar nada. O saldo fica com quem cuida do caixa.
+
+- **O botão Ganho do card pede o motivo quando o funil o exige** Com "Exigir motivo de ganho" ligado, o botão Ganho do card e "Marcar como ganho" agora abrem a caixa do motivo em vez de só mostrar o erro. Preenchido, o negócio fecha como ganho.
+
+- **O Histórico da agenda volta a mostrar os compromissos das próximas semanas** O Histórico da agenda volta a mostrar em "Próximos" os compromissos até oito semanas à frente, e Remarcar e Cancelar pela lista voltam a alcançá-los.
+
+- **Lançamento ligado ao cliente e ao negócio pela tela e pela comanda** O "Novo lançamento" do Faturamento ganhou os campos opcionais Cliente e Negócio. O lançamento da comanda herda cliente e negócio e aparece na ficha. Aplica uma migration.
+
+- **Automação "quando uma mensagem for enviada" passa a rodar** Novos gatilhos: "Quando alguém enviar mensagem pelo CRM" e "Quando o WhatsApp confirmar uma mensagem enviada". Regras já gravadas passam a rodar. Neles a automação não envia mensagem.
+
+- **O nome dito no chat do site substitui "Visitante do site"** No chat do site, o nome que o cliente informa agora substitui "Visitante do site" na ficha e no negócio aberto. Nome de gente nunca é trocado.
+
+- **Painel da conversa mostra o negócio aberto antes dos fechados** O painel lateral da conversa mostra primeiro os negócios abertos do contato e depois os fechados. A conversa não aparece mais como "Perdido" com negócio aberto.
+
+- **A 1ª resposta é medida por atendimento** O tempo da 1ª resposta agora conta por atendimento. Um novo começa quando o cliente volta após encerrar, resolver ou abandono (72 h por padrão). Vale também para períodos passados.
+
+- **"Conferir promessas em texto livre" aparece ligada quando o motor a roda** Em IA › Agentes › Confere antes de enviar, "Conferir promessas em texto livre" aparece ligada quando o motor a roda. Para respostas mais rápidas, desligue-a na tela do agente.
+
+- **Proposta enviada pelo chat do site chega como link do PDF** No chat do site e no Telegram, a proposta agora sai como texto com o número e o link do PDF, em vez de falhar. No WhatsApp o PDF segue indo como documento.
+
+- **Ganho e Perdido voltam a ser as últimas colunas do quadro** Ganho e Perdido voltam a ser as últimas colunas no quadro, no seletor do card e no "Mover para" do Inbox, como em Configurações › Etapas.
+
+- **Responder uma conversa de número excluído leva a mensagem ao número certo** Responder conversa de número excluído agora envia pelo número conectado do mesmo contato, com aviso no compositor. "Abrir conversa" abre a do número conectado.
+
+- **Trocar o telefone principal por um número que já é extra da ficha funciona** Pela API, tornar principal um telefone extra da ficha agora faz a troca, como o botão "Tornar principal". Número de outra ficha responde 409, não erro interno.
+
+- **No celular, o título da tela cabe inteiro no cabeçalho** No celular, o título da tela não vira mais reticências: diminui de 30px até 20px para caber numa linha e, se ainda não couber, usa duas. Nenhum botão saiu do lugar; o computador não muda.
+
+- **Menu do usuário com nome acessível que inclui o texto à vista** O botão do menu do usuário no menu lateral passa a anunciar a leitores de tela o nome e a organização que já mostra, além das iniciais.
+
+- **O Vix não diz mais que fez algo que ainda não aconteceu** O Vix não diz mais "Montei o funil" sem cartão executado: a frase sai e ele avisa que a mudança acontece quando a pessoa confirmar o cartão. O painel troca o texto já mostrado.
+
 - A busca da janela Encaminhar acha o contato digitado sem acento.
+
 - Abrir a conversa de quem acabou de ser cadastrado só acontece no canal que pode enviar.
+
 - O agente de IA corrige sozinho o tipo de agenda errado, e o registro do turno mostra o que cada ferramenta respondeu.
+
 - O agente não fecha conversa que uma pessoa acabou de assumir.
+
 - Cards de plano da página inicial centralizados.
+
 - Ficha do contato no Inbox e tela de Auditoria.
+
 - Logo enviado pela empresa volta ao tamanho certo no login e perde a moldura branca no tema claro.
+
 - Modelo da Meta com nome comprido não empurra mais a tela para o lado no celular.
+
 - O guia de montagem não mostra mais a tela antiga do onboarding.
+
 - A busca das respostas rápidas e da menção passa a achar o nome mesmo quando o acento está só de um lado.
+
 ## [1.180.0] — 2026-12-30
 
 ### Adicionado
@@ -26931,6 +27154,7 @@ Primeira versão marcada do DeskcommCRM. O projeto vinha sendo desenvolvido publ
 - **Node 22 é obrigatório para desenvolvimento.** A suíte de invariantes instancia o cliente do Supabase, que exige o `WebSocket` global — nativo apenas a partir do Node 22. Isso não afeta quem apenas hospeda: a VPS roda a imagem pronta.
 
 [Não lançado]: https://github.com/melgarafael/DeskcommCRM/compare/v1.180.0...HEAD
+[1.180.0-arvisx.1]: https://github.com/BarrosPL/arvisx-crm/compare/v1.180.0...main
 [1.180.0]: https://github.com/melgarafael/DeskcommCRM/compare/v1.179.0...v1.180.0
 [1.179.0]: https://github.com/melgarafael/DeskcommCRM/compare/v1.178.0...v1.179.0
 [1.178.0]: https://github.com/melgarafael/DeskcommCRM/compare/v1.177.0...v1.178.0
