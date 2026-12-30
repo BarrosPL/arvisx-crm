@@ -116,7 +116,7 @@ export function BarraInferior() {
     ).map((d) => d.href),
   );
   const abas = ABAS.filter((a) => visiveis.has(a.href));
-  // Upstream 1.180: a mesma regra da barra lateral (o quadro em `/app/pipelines/<id>` mantém Funis aceso).
+  // Upstream 1.180: a mesma regra da barra lateral (a página de um funil mantém a aba Funis acesa).
   const naRota = (href: string) => destinoAberto(pathname, href);
   const naAba = (aba: (typeof ABAS)[number]) => naRota(aba.href) || (aba.irmas ?? []).some(naRota);
   const emAlgumaAba = abas.some(naAba);

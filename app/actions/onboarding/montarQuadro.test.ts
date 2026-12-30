@@ -19,6 +19,28 @@ vi.mock("./_shared", () => ({
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: mocks.admin }));
 vi.mock("@/lib/onboarding/quadro-do-passo", () => ({ carregarQuadroAtual: mocks.ler }));
 vi.mock("@/lib/audit", () => ({ audit: mocks.audit }));
+// ArvisX: a gravação é a mesma do Vix (`lib/onboarding/aplicar-quadro.ts`), que chama a
+// `fn_aplicar_quadro_do_onboarding`; aqui ela é trocada por uma que repassa ao `rpc` do teste.
+vi.mock("@/lib/onboarding/aplicar-quadro", () => ({
+  gravarQuadroAprovado: async (
+    _admin: unknown,
+    { orgId, proposta }: { orgId: string; proposta: { nome: string; etapas: { nome: string }[] } },
+  ) => {
+    await mocks.rpc("fn_aplicar_quadro_do_onboarding", {
+      p_organization_id: orgId,
+      p_pipeline_id: "funil",
+      p_nome: proposta.nome,
+      p_etapas: proposta.etapas.map((e) => ({ nome: e.nome })),
+    });
+    return { ok: true, pipelineId: "funil", etapas: proposta.etapas.length };
+  },
+}));
+// O roteiro do onboarding (ArvisX) termina num redirect, como o do upstream.
+vi.mock("./_seguir", () => ({
+  seguirNoRoteiro: async () => {
+    throw Error("redirecionou");
+  },
+}));
 vi.mock("next/navigation", () => ({
   redirect: () => {
     throw Error("redirecionou");

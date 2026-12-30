@@ -28,10 +28,18 @@ export interface ChaveDeRecados {
  * Lista vazia desliga o canal inteiro (`canalAtivo`): sem faixa, sem ícone, sem
  * pedido de rede. É o que um fork faz para não ter canal nenhum.
  */
-export const CHAVES_EMBUTIDAS: readonly ChaveDeRecados[] = [
+export const CHAVES_DO_DESKCOMM: readonly ChaveDeRecados[] = [
   { id: "R1", papel: "uso", spki: "MCowBQYDK2VwAyEAXygwxrM+qNZ50sdsaamEO9QnZwzYKwcZovru4Kk7HhQ=" },
   { id: "R0", papel: "reserva", spki: "MCowBQYDK2VwAyEAoZclNTTu4WknoAkwB7jhwvcp1B9rVCr707a+TjsWjdg=" },
 ];
+
+/**
+ * ArvisX: a instalação não busca recados no repositório de origem
+ * (tests/unit/sem-upstream-em-codigo-de-execucao.test.ts). As chaves do upstream
+ * ficam acima só para os testes de assinatura dele; o canal daqui fica dormente
+ * até ter chave própria (`RECADOS_CHAVE_PUBLICA` no `.env`).
+ */
+export const CHAVES_EMBUTIDAS: readonly ChaveDeRecados[] = [];
 
 /** O id que a chave do `.env` recebe — uma só, de uso. */
 const ID_DA_CHAVE_DO_AMBIENTE = "LOCAL";

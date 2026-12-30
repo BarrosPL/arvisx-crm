@@ -282,6 +282,7 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
   "/api/v1/onboarding": LIVRE,
   "/api/v1/operacao": { destino: "/app/operacao", tambem: ["/app/operacao/relatorios"] },
   "/api/v1/pacotes-de-ramo": LIVRE, // Modelos prontos: valem em todo plano (decisão do dono); portas no onboarding, no Vix e em Organização
+  "/api/v1/pagamentos": LIVRE, // cobranças na conversa e na ficha (Inbox); gate próprio pelo módulo opcional (_portao.ts)
   "/api/v1/people": "/app/people",
   "/api/v1/phone-numbers": LIVRE, // Conexões
   "/api/v1/profile": LIVRE, // foto do perfil da própria pessoa (conta): casca e Minha conta
@@ -311,6 +312,7 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
   "/api/v1/settings/assinatura": LIVRE, // assinatura das mensagens do Inbox
   "/api/v1/settings/assistente-do-crm": LIVRE, // chave da empresa, em /app/settings/tenant (porta essencial)
   "/api/v1/settings/atendimento": "/app/settings/atendimento", // pesquisa de satisfação, na tela Distribuição de atendimento
+  "/api/v1/settings/aviso-de-quem-atende": "/app/settings/atendimento", // aviso de quem atende, na tela Distribuição de atendimento
   "/api/v1/settings/campanhas": "/app/campaigns",
   "/api/v1/settings/catalogo": LIVRE, // chave da empresa, em /app/settings/tenant (porta essencial)
   "/api/v1/settings/links-de-contato": "/app/settings/links-de-contato",

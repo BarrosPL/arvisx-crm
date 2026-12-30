@@ -13,6 +13,10 @@ import { bancoEmMemoria, type BancoEmMemoria } from "../helpers/banco-em-memoria
 
 const h = vi.hoisted(() => ({ audit: vi.fn(async (..._args: unknown[]) => undefined) }));
 vi.mock("@/lib/audit", () => ({ audit: h.audit }));
+// Desde a 1.179 o recibo da Idempotency-Key é do servidor (`createAdminClient`):
+// aqui ele lê e grava no mesmo banco em memória do teste.
+const recibo = vi.hoisted(() => ({ cliente: null as unknown }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => recibo.cliente }));
 
 const { crmAttachToLead, crmListLeadAttachments } = await import("@/lib/mcp/tools/anexos-do-negocio");
 const { objetoDaUrlAssinada, TAMANHO_MAXIMO_DO_ANEXO, MIMES_ACEITOS_NO_ANEXO } = await import(
@@ -183,6 +187,7 @@ describe("crm_attach_to_lead — a partir de uma mensagem da conversa", () => {
     expect(gravadosNoBucketDosAnexos()).toEqual([`internal-media/${linha!.storage_path}`]);
     expect(banco.downloads).toEqual([`whatsapp-media/${CAMINHO_PDF}`]);
   });
+  recibo.cliente = banco.cliente;
 
   it("⭐ audita com o agente como ator e deixa a linha 'documento anexado' na timeline", async () => {
     await anexar({ lead_id: NEGOCIO_A, message_id: MSG_PDF });

@@ -19,7 +19,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { verificarArquivo, type ContextoDaVerificacao } from "./assinatura";
-import { CHAVES_EMBUTIDAS, type ChaveDeRecados } from "./chaves";
+import { CHAVES_DO_DESKCOMM as CHAVES_EMBUTIDAS, type ChaveDeRecados } from "./chaves";
 import { recadosVisiveis } from "./exibicao";
 
 const PASTA = path.join(process.cwd(), "lib/recados/__fixtures__");

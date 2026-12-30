@@ -40,6 +40,7 @@ vi.mock("@/hooks/ai/useAiUsage", () => ({
 import { UsageDashboardClient } from "@/app/app/ai/usage/_client";
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
 
+// ArvisX: a taxa sai no formato do idioma, com até uma casa (12%, 12,5%), e não 12.00%.
 function cartao(taxa: number | null, desde: string | null | undefined, locale = "pt-BR"): string {
   uso.taxa = taxa;
   uso.desde = desde;
@@ -64,13 +65,13 @@ it("período inteiro anterior ao registro: traço, nunca 0,00%", () => {
 
 it("registro que começou no primeiro dia do período: a taxa e desde quando ela conta", () => {
   expect(cartao(0.12, "2026-07-01T15:00:00+00:00")).toContain(
-    "12.00%Contado desde 01/07/2026. Antes disso, as passagens para uma pessoa não eram registradas.",
+    "12%Contado desde 01/07/2026. Antes disso, as passagens para uma pessoa não eram registradas.",
   );
 });
 
 it.each([null, undefined, "2026-07-01T00:00:00+00:00"])("%s: a taxa, sem aviso", (desde) => {
   const texto = cartao(0.12, desde);
-  expect(texto).toContain("12.00%das mensagens recebidas");
+  expect(texto).toContain("12%das mensagens recebidas");
   expect(texto).not.toMatch(/começou em|Contado desde|registradas/);
 });
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ImportsListClient } from "./_client";
 
@@ -63,6 +63,8 @@ function mountImport(post: (form: FormData) => Promise<Response>) {
   ));
   const user = userEvent.setup();
   render(<ImportsListClient />);
+  // ArvisX: a escolha do arquivo mora na gaveta aberta por "Importar arquivo" (protótipo `importacao-nova`).
+  fireEvent.click(screen.getByTestId("importar-arquivo"));
   return { user, input: screen.getByLabelText<HTMLInputElement>("Arquivo") };
 }
 

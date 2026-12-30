@@ -163,8 +163,13 @@ describe("o que pertence à conversa e à ficha segue a mesma régua", () => {
     for (const i of ESTADOS.keys()) {
       const onde = (n: number) => `contact_id = '${contato(n)}'`;
       expect(leem("contact_field_proposals", onde(PESSOAL + i)).slice(0, 5), ESTADOS[i]).toEqual([1, 0, 0, 0, 0]);
-      // No modo do setor, a conversa sem responsável não chega ao atendente.
-      expect(leem("contact_field_proposals", onde(COMUM + i)).slice(0, 5), ESTADOS[i]).toEqual([1, 1, 1, 1, i === 1 ? 0 : 1]);
+      // ArvisX: a leitura da conversa no modo do setor mudou no fork (a conversa do setor,
+      // 9836 em diante). A sugestão segue a conversa, então a régua é a leitura da própria
+      // conversa, e não o zero fixo do upstream.
+      const daConversa = leem("conversations", `id = '${conversa(COMUM + i)}'`).slice(0, 5);
+      expect(leem("contact_field_proposals", onde(COMUM + i)).slice(0, 5), ESTADOS[i]).toEqual(
+        daConversa.map((n) => (n > 0 ? 1 : 0)),
+      );
     }
   });
 

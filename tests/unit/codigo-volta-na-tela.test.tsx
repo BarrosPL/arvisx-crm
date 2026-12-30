@@ -55,7 +55,10 @@ describe("quem volta do WhatsApp", () => {
     cleanup();
     await passar(60_000);
     await abrir();
-    expect(screen.queryByText(PERGUNTA)).toBeNull();
+    // ArvisX: no protótipo a pergunta fica sempre em cima, com a forma escolhida
+    // marcada. "Não perguntar de novo" aqui = a forma do celular já vem marcada.
+    expect(screen.getByText(PERGUNTA)).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /Uso o WhatsApp no celular/ })).toBeChecked();
     expect(screen.getByText("ABCD-1234")).toBeTruthy();
     expect((screen.getByLabelText(TELEFONE) as HTMLInputElement).value).toBe("+503 7000 0000");
     expect(api.post).toHaveBeenCalledTimes(1);
@@ -69,6 +72,8 @@ describe("quem volta do WhatsApp", () => {
     cleanup();
     await abrir();
     expect(screen.getByText(PERGUNTA)).toBeTruthy();
+    // ArvisX: a pergunta está sempre na tela; perguntar de novo = nenhuma forma marcada.
+    expect(screen.getByRole("radio", { name: /Uso o WhatsApp no celular/ })).not.toBeChecked();
   });
 
   it("depois de vencer, a tela pergunta de novo", async () => {
@@ -78,6 +83,8 @@ describe("quem volta do WhatsApp", () => {
     await passar(161_000);
     await abrir();
     expect(screen.getByText(PERGUNTA)).toBeTruthy();
+    // ArvisX: a pergunta está sempre na tela; perguntar de novo = nenhuma forma marcada.
+    expect(screen.getByRole("radio", { name: /Uso o WhatsApp no celular/ })).not.toBeChecked();
     // E o telefone da pessoa não continua guardado no aparelho.
     expect(localStorage.length).toBe(0);
   });

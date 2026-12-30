@@ -136,7 +136,8 @@ describe.each([
   it("quem só lê vê o cartão inteiro, sem link", () => {
     abrir(false);
     expect(screen.getByText("Retomada pós-venda")).toBeVisible();
-    expect(screen.getAllByText(/Atualizado em/)).toHaveLength(LISTA.length);
+    // ArvisX: a lista é a tabela do protótipo (uma linha por fluxo), não cartões.
+    expect(screen.getAllByRole("row")).toHaveLength(LISTA.length + 1);
     expect(screen.queryByRole("link")).toBeNull();
   });
 });

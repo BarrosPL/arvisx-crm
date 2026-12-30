@@ -173,8 +173,12 @@ describe("quem pode executar e o que o assistente alcança", () => {
   );
 
   it("só a rota de confirmação importa o executor de escrita confirmada", () => {
-    const importadores = DE_PRODUCAO.filter((a) => a !== "lib/assistente/confirmar.ts").filter((a) =>
-      /from\s+["'](?:@\/lib\/assistente\/confirmar|\.{1,2}\/(?:.*\/)?confirmar)["']/.test(ler(a)),
+    // O import relativo só conta dentro de lib/assistente: `lib/pagamentos/confirmar.ts` (1.180)
+    // é outro arquivo com o mesmo nome.
+    const importadores = DE_PRODUCAO.filter((a) => a !== "lib/assistente/confirmar.ts").filter(
+      (a) =>
+        /from\s+["'](?:@\/lib\/assistente\/confirmar|\.{1,2}\/(?:.*\/)?assistente\/confirmar)["']/.test(ler(a)) ||
+        (a.startsWith("lib/assistente/") && /from\s+["']\.{1,2}\/(?:.*\/)?confirmar["']/.test(ler(a))),
     );
     expect(importadores.filter((a) => a !== "app/api/v1/assistente/acoes/[id]/confirmar/route.ts")).toEqual([]);
   });

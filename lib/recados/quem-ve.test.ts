@@ -16,7 +16,7 @@ vi.mock("@/lib/branding/instalacao", () => ({ marcaDaInstalacaoOuErro: async () 
 
 import type { SupportContext } from "@/lib/impersonate/support";
 
-import { CHAVES_EMBUTIDAS } from "./chaves";
+import { CHAVES_DO_DESKCOMM as CHAVES_EMBUTIDAS } from "./chaves";
 import { podeVerRecados, temMarcaPropria } from "./quem-ve";
 
 const suporte: SupportContext = {
@@ -64,9 +64,11 @@ describe("podeVerRecados", () => {
     }
   });
 
-  it("sem chave no `.env`, valem as embutidas: o dono vê", () => {
+  // ArvisX: as embutidas são vazias (o canal do upstream fica de fora), então sem chave no
+  // `.env` o canal não existe e ninguém vê.
+  it("sem chave no `.env`, o canal do ArvisX fica dormente: nem o dono vê", () => {
     h.env.RECADOS_CHAVE_PUBLICA = "";
-    expect(podeVerRecados({ is_platform_admin: true, platform_admin_scope: "full", support: null })).toBe(true);
+    expect(podeVerRecados({ is_platform_admin: true, platform_admin_scope: "full", support: null })).toBe(false);
   });
 });
 

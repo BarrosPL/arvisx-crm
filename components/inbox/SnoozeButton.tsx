@@ -103,7 +103,16 @@ export function SnoozeButton({ conversationId, snoozeUntil, disabled, modo = "ba
           {rotulo}
           <CaretDown className={expandido ? "ml-auto rotate-180" : "ml-auto"} aria-hidden />
         </DropdownMenuItem>
-        {expandido && <div className="pl-6">{opcoes}</div>}
+        {expandido && (
+          <div
+            className="pl-6"
+            // ArvisX: no celular o menu do cabeçalho é a folha "Ações da conversa", mais
+            // longa que a do upstream; os horários abertos rolam para dentro da tela.
+            ref={(no) => no?.lastElementChild?.scrollIntoView?.({ block: "nearest" })}
+          >
+            {opcoes}
+          </div>
+        )}
       </DropdownMenuGroup>
     );
   }

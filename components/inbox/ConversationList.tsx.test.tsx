@@ -86,8 +86,11 @@ describe("busca da lista na coluna padrão (#6051)", () => {
     // «Grupos» não divide a linha com o campo: mora na gaveta de filtros.
     expect(linha.textContent).not.toContain("Grupos");
 
-    // Os irmãos do campo na linha são só «Não lidos» e a porta da gaveta.
-    const irmaos = Array.from(linha.children).filter((el) => el !== involucro);
+    // Os irmãos do campo na linha são só «Não lidos» e a porta da gaveta. A vaga do
+    // Assistente do CRM (upstream 1.180) é um `span.contents` sem caixa: não ocupa largura.
+    const irmaos = Array.from(linha.children).filter(
+      (el) => el !== involucro && !el.hasAttribute("data-vaga-do-assistente"),
+    );
     expect(irmaos).toHaveLength(2);
     expect(irmaos).toContain(naoLidos);
     expect(irmaos).toContain(screen.getByTestId("abrir-filtros"));

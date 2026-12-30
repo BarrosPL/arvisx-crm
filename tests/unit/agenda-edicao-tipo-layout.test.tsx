@@ -138,7 +138,9 @@ it.each([30, null])("shows the saved slot interval and submits %s", async (inter
   const user = userEvent.setup();
   render(editorDeIntervalo(TIPO));
 
-  await user.click(screen.getByTestId(`editar-${ID}`));
+  // ArvisX: o "Editar" mora no menu "Ações do tipo".
+  await user.click(screen.getByRole("button", { name: "Ações do tipo" }));
+  await user.click(await screen.findByTestId(`editar-${ID}`));
   const campo = screen.getByTestId(`editar-intervalo-${ID}`);
   expect(campo).toHaveValue(720);
   await user.clear(campo);
@@ -157,7 +159,9 @@ it.each([720, null])("omits an untouched interval of %s when saving another sett
   const tipo = { ...TIPO, slot_interval_minutes: saved };
   render(editorDeIntervalo(tipo));
 
-  await user.click(screen.getByTestId(`editar-${ID}`));
+  // ArvisX: o "Editar" mora no menu "Ações do tipo".
+  await user.click(screen.getByRole("button", { name: "Ações do tipo" }));
+  await user.click(await screen.findByTestId(`editar-${ID}`));
   expect(screen.getByTestId(`editar-intervalo-${ID}`)).toHaveValue(saved);
   const name = screen.getByTestId(`editar-nome-${ID}`);
   await user.clear(name);
@@ -174,7 +178,9 @@ it("keeps the opened interval as the comparison point after a server refresh", a
   const user = userEvent.setup();
   const view = render(editorDeIntervalo(TIPO));
 
-  await user.click(screen.getByTestId(`editar-${ID}`));
+  // ArvisX: o "Editar" mora no menu "Ações do tipo".
+  await user.click(screen.getByRole("button", { name: "Ações do tipo" }));
+  await user.click(await screen.findByTestId(`editar-${ID}`));
   const campo = screen.getByTestId(`editar-intervalo-${ID}`);
   await user.clear(campo);
   await user.type(campo, "720");

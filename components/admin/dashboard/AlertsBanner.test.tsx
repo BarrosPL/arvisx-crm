@@ -1,16 +1,13 @@
 import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 
 import type { AlertItem as AlertItemType } from "@/app/api/v1/admin/dashboard/kpis/route";
 import { AlertsBanner } from "./AlertsBanner";
 
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (key: string) => key }));
 
-it("lets the operator open every alert returned by the dashboard", async () => {
-  const user = userEvent.setup();
+it("lets the operator open every alert returned by the dashboard", () => {
   const alerts = Array.from({ length: 20 }, (_, i): AlertItemType => {
     const tenantId = `synthetic-${i + 1}`;
     return {
@@ -27,14 +24,13 @@ it("lets the operator open every alert returned by the dashboard", async () => {
   render(<AlertsBanner alerts={alerts} />);
 
   expect(screen.getByText("20 alertas")).toBeInTheDocument();
-  const items = screen.getAllByRole("button");
+  // ArvisX: no desenho do protótipo cada alerta é um link (<Link href>) e não um
+  // botão com router.push; a prova é a mesma: os 20 alertas aparecem e cada um
+  // (inclusive depois do 10º) leva à página do alerta.
+  const items = screen.getAllByRole("link");
   expect(items).toHaveLength(20);
   for (const [i, alert] of alerts.entries()) {
     expect(within(items[i]!).getByText(alert.tenant_name)).toBeInTheDocument();
-  }
-
-  for (const i of [10, 19]) {
-    await user.click(items[i]!);
-    expect(push).toHaveBeenLastCalledWith(alerts[i]!.link);
+    expect(items[i]).toHaveAttribute("href", alert.link);
   }
 });

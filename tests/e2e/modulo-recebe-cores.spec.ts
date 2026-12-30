@@ -193,9 +193,10 @@ async function noCrm(page: Page, token: string): Promise<string> {
 
 async function trocarTema(page: Page, tema: "light" | "dark"): Promise<void> {
   const html = page.locator("html");
-  // O botão do topo percorre claro, escuro e sistema: no máximo três cliques.
-  for (let i = 0; i < 3 && (await html.getAttribute("data-theme")) !== tema; i++) {
-    await page.getByRole("button", { name: /^Tema/ }).first().click();
+  // ArvisX: o tema mora no menu da conta ("Alternar tema", claro e escuro), não num botão do topo.
+  for (let i = 0; i < 2 && (await html.getAttribute("data-theme")) !== tema; i++) {
+    await page.getByRole("button", { name: "Menu do usuário" }).click();
+    await page.getByTestId("alternar-tema").click();
   }
   await expect(html).toHaveAttribute("data-theme", tema);
 }

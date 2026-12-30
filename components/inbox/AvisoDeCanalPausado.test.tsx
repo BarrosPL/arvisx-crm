@@ -94,7 +94,9 @@ describe("Inbox com canal pausado (#6216)", () => {
     cena.canais = [canal("c-1", "Vendas", false)];
     montar();
     await waitFor(() => expect(pediu("/api/v1/channel-sessions")).toBe(true));
-    await screen.findByText(/Sem conversas/);
+    // ArvisX: a lista vazia é o vazio da aba do protótipo (VazioDaAba), não o
+    // "Sem conversas por aqui" genérico; o teste só precisa da lista já vazia na tela.
+    await screen.findByTestId("vazio-da-aba");
     expect(screen.queryByTestId("aviso-de-canal-pausado")).toBeNull();
     expect(pediu(ROTA)).toBe(false);
   });
@@ -103,7 +105,9 @@ describe("Inbox com canal pausado (#6216)", () => {
     cena.ocultas = [];
     montar();
     await waitFor(() => expect(pediu(ROTA)).toBe(true));
-    await screen.findByText(/Sem conversas/);
+    // ArvisX: a lista vazia é o vazio da aba do protótipo (VazioDaAba), não o
+    // "Sem conversas por aqui" genérico; o teste só precisa da lista já vazia na tela.
+    await screen.findByTestId("vazio-da-aba");
     expect(screen.queryByTestId("aviso-de-canal-pausado")).toBeNull();
   });
 

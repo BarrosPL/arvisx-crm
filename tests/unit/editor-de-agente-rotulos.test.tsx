@@ -55,9 +55,12 @@ function editor() {
 }
 
 describe("editor do agente de voz: nomes dos campos ligados (#7149)", () => {
+  // ArvisX: no agente de voz não há aba RAG — "Trechos buscados" e "Limiar"
+  // moram na aba "Modelo" (protótipo). E a velocidade é um controle deslizante
+  // (input range), cujo valor o jest-dom devolve como texto, não número.
   it.each([
-    ["RAG", "Trechos buscados (1–20)", "5"],
-    ["RAG", "Limiar de semelhança (0–1)", "0.4"],
+    ["Modelo", "Trechos buscados (1–20)", 5],
+    ["Modelo", "Limiar de semelhança (0–1)", 0.4],
     ["Voz", "Velocidade da fala (0,25–1,5)", "0.85"],
   ] as const)("na aba %s, clicar em «%s» leva ao campo certo", async (aba, nome, valor) => {
     editor();
@@ -65,7 +68,7 @@ describe("editor do agente de voz: nomes dos campos ligados (#7149)", () => {
     await user.click(screen.getByRole("tab", { name: aba }));
 
     const campo = screen.getByLabelText(nome);
-    expect(campo).toHaveValue(Number(valor));
+    expect(campo).toHaveValue(valor);
 
     await user.click(screen.getByText(nome));
     expect(campo).toHaveFocus();
@@ -75,7 +78,8 @@ describe("editor do agente de voz: nomes dos campos ligados (#7149)", () => {
     editor();
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("tab", { name: "RAG" }));
+    // ArvisX: na voz, os dois campos de busca ficam na aba "Modelo".
+    await user.click(screen.getByRole("tab", { name: "Modelo" }));
     const trechos = screen.getByLabelText("Trechos buscados (1–20)");
     const limiar = screen.getByLabelText("Limiar de semelhança (0–1)");
 

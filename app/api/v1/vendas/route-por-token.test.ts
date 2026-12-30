@@ -318,8 +318,10 @@ describe("POST /api/v1/vendas — token de integração", () => {
     expect(res.status).toBe(201);
     expect(admin.inserts).toHaveLength(1);
     expect(vi.mocked(comIdempotencia)).toHaveBeenCalledWith(
-      expect.objectContaining({ organizationId: ORG, chave: CHAVE, endpoint: "POST /api/v1/vendas", db: admin.cliente }),
+      expect.objectContaining({ organizationId: ORG, chave: CHAVE, endpoint: "POST /api/v1/vendas" }),
     );
+    // Desde a 1.179 o recibo é sempre do admin client, dentro de `comIdempotencia`: a rota não o passa.
+    expect(vi.mocked(comIdempotencia).mock.calls[0]![0]).not.toHaveProperty("db");
   });
 
   it("reenvio da mesma chave devolve a venda já gravada, sem novo INSERT", async () => {

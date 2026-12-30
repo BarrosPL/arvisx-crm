@@ -199,7 +199,8 @@ describe("Tarefas › Planos preserva o que outra pessoa gravou com a tela abert
     await screen.findByText("Plano A");
     noServidor = [plano("a", "Plano A"), plano("b", "Plano B novo"), plano("j", "Plano do João")];
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Excluir" })[0]!);
+    // ArvisX: Excluir mora no menu "…" do cartão.
+    fireEvent.click((await abrirMenuDoPlano(0)).excluir);
 
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
     expect(nomes()).toEqual(["Plano B novo", "Plano do João"]);
@@ -208,7 +209,8 @@ describe("Tarefas › Planos preserva o que outra pessoa gravou com a tela abert
   it("editar um plano muda só ele", async () => {
     montar();
     await screen.findByText("Plano A");
-    fireEvent.click(screen.getAllByRole("button", { name: "Editar" })[0]!);
+    // ArvisX: Editar mora no menu "…" do cartão.
+    fireEvent.click((await abrirMenuDoPlano(0)).editar);
     noServidor = [plano("a", "Plano A"), plano("b", "Plano B novo"), plano("j", "Plano do João")];
 
     preencherESalvar("Plano A mudado");
@@ -250,7 +252,8 @@ describe("Tarefas › Planos preserva o que outra pessoa gravou com a tela abert
   it("editar um plano excluído por outra pessoa avisa e não grava, nem na segunda tentativa", async () => {
     montar();
     await screen.findByText("Plano A");
-    fireEvent.click(screen.getAllByRole("button", { name: "Editar" })[0]!);
+    // ArvisX: Editar mora no menu "…" do cartão.
+    fireEvent.click((await abrirMenuDoPlano(0)).editar);
     noServidor = [plano("b", "Plano B")];
 
     for (let tentativa = 0; tentativa < 2; tentativa++) {
@@ -272,7 +275,8 @@ describe("Tarefas › Planos preserva o que outra pessoa gravou com a tela abert
     await screen.findByText("Plano A");
     vi.mocked(apiClient.get).mockRejectedValue(new Error("falha de rede"));
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Excluir" })[0]!);
+    // ArvisX: Excluir mora no menu "…" do cartão.
+    fireEvent.click((await abrirMenuDoPlano(0)).excluir);
 
     await screen.findByText("falha de rede");
     expect(apiClient.patch).not.toHaveBeenCalled();

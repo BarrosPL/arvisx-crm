@@ -54,7 +54,9 @@ describe("CNPJ lookup in the new company dialog", () => {
     ));
     const user = userEvent.setup();
     render(<CompaniesListClient />);
-    await user.click(screen.getByRole("button", { name: "Nova empresa" }));
+    // ArvisX: com a lista vazia, o estado vazio traz um segundo "Nova empresa"
+    // (APP.empty); o primeiro é o do cabeçalho.
+    await user.click(screen.getAllByRole("button", { name: "Nova empresa" })[0]!);
     const cnpj = screen.getByPlaceholderText("00.000.000/0000-00");
     await user.type(cnpj, originalCnpj);
     return { user, cnpj };
@@ -97,7 +99,8 @@ describe("CNPJ lookup in the new company dialog", () => {
     expect(lookup.mock.calls[0]?.[1].signal.aborted).toBe(true);
     await act(async () => pending.resolve(companyResponse(originalCnpj, "Earlier company")));
 
-    await user.click(screen.getByRole("button", { name: "Nova empresa" }));
+    // ArvisX: o estado vazio também tem "Nova empresa"; usa o do cabeçalho.
+    await user.click(screen.getAllByRole("button", { name: "Nova empresa" })[0]!);
     expect(screen.getByRole("button", { name: "Consultar CNPJ" })).toBeEnabled();
     expect(screen.queryByDisplayValue("Earlier company")).not.toBeInTheDocument();
   });
