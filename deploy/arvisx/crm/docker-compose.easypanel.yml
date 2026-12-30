@@ -150,9 +150,13 @@ services:
   #   - a API HTTP do WaCalls fica so na rede `internal` (nada de TCP publicado);
   #   - a unica porta publicada e UDP, igual no host e no conteiner (o numero entra no candidato SDP do navegador);
   #   - imagem do upstream fixada por digest, nunca republicada (docs/doctrine/packaging.md); `missing` porque digest e imutavel.
+  #   - a imagem e a MESMA do docker-compose.prod.yml (fork mantido ghcr.io/desklabs-opensource/wacalls).
+  #     A dos autores (ghcr.io/jotadev66/wacalls) e recusada pelo WhatsApp com "Client outdated (405)":
+  #     a sessao fica em "connecting" para sempre e o QR nunca sai (producao, 29/12/2026).
+  #     tests/unit/arvisx-compose-wacalls.test.ts exige que os dois digests sejam iguais.
   wacalls:
     profiles: ["voz"]
-    image: ${WACALLS_IMAGE:-ghcr.io/jotadev66/wacalls@sha256:9ff52ef9455cf42125a911c38bb8c855f0cc205516cada2054e5c05546909022}
+    image: ${WACALLS_IMAGE:-ghcr.io/desklabs-opensource/wacalls@sha256:03f9e47fadc1afa909f512bbdda0fa4091d4646310f9a76ce3c752f05eafd1ff}
     pull_policy: ${WACALLS_PULL_POLICY:-missing}
     restart: unless-stopped
     mem_limit: 256m
