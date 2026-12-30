@@ -241,11 +241,15 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
     leituras: {
       "/api/v1/financeiro/catalogo/formas": ["/app/comandas", "/app/faturamento", "/app/honorarios"],
       "/api/v1/financeiro/catalogo/contas": ["/app/comandas", "/app/faturamento", "/app/honorarios"],
+      // A receber e A pagar (telas do Faturamento) mostram a categoria e escolhem o fornecedor (9904).
+      "/api/v1/financeiro/catalogo/planos_de_conta": ["/app/faturamento"],
+      "/api/v1/financeiro/catalogo/fornecedores": ["/app/faturamento"],
     },
   },
   "/api/v1/financeiro/comandas": "/app/comandas",
   "/api/v1/financeiro/fidelidade": "/app/comandas",
   "/api/v1/financeiro/lancamentos": "/app/faturamento",
+  "/api/v1/financeiro/saldos": "/app/faturamento", // saldo por conta da Visão geral (migration 9904)
   "/api/v1/health": LIVRE,
   "/api/v1/honorarios": "/app/honorarios",
   // Hotelaria (1.145): LIVRE porque `entrada/[token]` recebe a reserva do sistema do hotel (vem de

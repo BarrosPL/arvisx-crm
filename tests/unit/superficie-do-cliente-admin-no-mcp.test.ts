@@ -125,6 +125,7 @@ const INVENTARIO: readonly Declarada[] = [
   { funcao: "getQueueStatus", origem: "lib/routing/queue.ts", classe: "dual" },
   { funcao: "gravarListaDoCanal", origem: "lib/channels/mensagens-do-aparelho-ignoradas-do-canal.ts", classe: "dual" },
   { funcao: "hojeNaOrganizacao", origem: "lib/financeiro/lancamentos.ts", classe: "dual" },
+  { funcao: "saldoDasContas", origem: "lib/financeiro/saldos.ts", classe: "dual" },
   { funcao: "horariosLivresDaOrg", origem: "lib/agenda/consulta.ts", classe: "dual" },
   { funcao: "hotelariaLigada", origem: "lib/hotelaria/modulo.ts", classe: "dual" },
   { funcao: "idDoTipoPorSlug", origem: "lib/agenda/consulta.ts", classe: "dual" },

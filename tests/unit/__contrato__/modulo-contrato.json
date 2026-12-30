@@ -196,6 +196,8 @@
     ],
     "analise": [
       "GET /api/v1/financeiro/lancamentos",
+      "GET /api/v1/financeiro/lancamentos/totais",
+      "GET /api/v1/financeiro/saldos",
       "GET /api/v1/honorarios/contratos",
       "GET /api/v1/honorarios/contratos/[id]/parcelas",
       "GET /api/v1/metrics/atrito",
@@ -1383,12 +1385,22 @@
         {
           "nome": "criarLancamentoSchema",
           "origem": "@/lib/financeiro/lancamentos",
-          "hash": "d7e1dfb63dda0316"
+          "hash": "0bfe0e795fb67026"
         },
         {
           "nome": "filtroDeLancamentosSchema",
           "origem": "@/lib/financeiro/lancamentos",
-          "hash": "f83af75cd6d37d6a"
+          "hash": "2a38c101aa882943"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/financeiro/lancamentos/totais": {
+      "corpo": [
+        {
+          "nome": "filtroDosTotaisSchema",
+          "origem": "@/lib/financeiro/saldos",
+          "hash": "4ed970ec543fd30c"
         }
       ],
       "resposta": []

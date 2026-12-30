@@ -205,10 +205,14 @@ export const MODELOS_DA_OPERACAO: readonly ModeloDePorta[] = [
   "/api/v1/financeiro/comandas/[id]",
   "/api/v1/financeiro/fidelidade",
   "/api/v1/financeiro/lancamentos",
+  // Módulo Financeiro fase 1 (migration 9904): os totais por moeda da seleção e o
+  // saldo por conta, só leitura (`mcp:read` + `viewer`), pela mesma `resolveAuthDual`.
+  "/api/v1/financeiro/lancamentos/totais",
+  "/api/v1/financeiro/saldos",
   {
     caminho: "/api/v1/financeiro/catalogo/[tipo]",
     segmentos: {
-      tipo: "contas|formas_de_pagamento|planos_de_conta|regras_de_comissao|recorrencias",
+      tipo: "contas|formas_de_pagamento|planos_de_conta|regras_de_comissao|recorrencias|fornecedores",
     },
     amostras: { tipo: "contas" },
   },
