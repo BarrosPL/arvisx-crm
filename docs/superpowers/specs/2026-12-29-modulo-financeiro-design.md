@@ -1,6 +1,6 @@
 # Módulo Financeiro — design (29/12/2026)
 
-Status: **rascunho para revisão**. Desenho aprovado pelo Lucas em 29/12/2026 (sete telas, duas
+Status: **TELAS APROVADAS pelo Lucas em 30/12/2026** (todas as telas do protótipo, inclusive o lugar do item "Financeiro" no menu e Fornecedores na fase 1). Desenho aprovado pelo Lucas em 29/12/2026 (sete telas, duas
 fases) e ajustado às decisões de 30/12/2026 (um item só "Financeiro" no menu, com a navegação entre
 as sete telas dentro do Financeiro; saldo por conta na fase 1; fornecedor com cadastro próprio). Este documento fixa o desenho antes do código; o protótipo clicável
 está em `docs/arvisx/prototipo/financeiro/index.html` e a revisão crítica das telas em
@@ -301,3 +301,4 @@ Abertas depois das decisões de 30/12 (o protótipo já mostra a proposta):
    A pagar escolhe o fornecedor desse cadastro. É tabela e tela novas: entra na fase em que A pagar
    precisar dele (definir na revisão das telas).
 6. A aba "Cadastros" passa a se chamar **"Ajustes"** (endereço `/app/financeiro/ajustes/...`).
+7. **Todas as telas do protótipo aprovadas** (30/12), inclusive os itens que estavam "a confirmar" (lugar do item no menu, Fornecedores na fase 1).
