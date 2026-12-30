@@ -1,7 +1,8 @@
 # Módulo Financeiro — design (29/12/2026)
 
-Status: **rascunho para revisão**. Desenho aprovado pelo Lucas em 29/12/2026 (grupo "Financeiro" no
-menu, sete telas, duas fases). Este documento fixa o desenho antes do código; o protótipo clicável
+Status: **rascunho para revisão**. Desenho aprovado pelo Lucas em 29/12/2026 (sete telas, duas
+fases) e ajustado às decisões de 30/12/2026 (um item só "Financeiro" no menu, com a navegação entre
+as sete telas dentro do Financeiro; saldo por conta na fase 1; fornecedor com cadastro próprio). Este documento fixa o desenho antes do código; o protótipo clicável
 está em `docs/arvisx/prototipo/financeiro/index.html` e a revisão crítica das telas em
 `docs/superpowers/specs/2026-12-29-modulo-financeiro-analise.md`.
 
@@ -24,7 +25,8 @@ troca do XFIN numa empresa de serviços — mas **nada aqui é desenhado para um
 
 ## 2. Metas
 
-1. Grupo **Financeiro** no menu, aberto, com sete telas, cada uma com endereço próprio:
+1. **Um item "Financeiro"** no menu lateral. Ao entrar, a navegação entre as sete telas fica
+   **dentro** do Financeiro (abas no topo da área de conteúdo), e cada tela tem endereço próprio:
    Visão geral · A receber · A pagar · Vendas · Honorários · Relatórios · Cadastros.
 2. **Fase 1 só reorganiza**: nenhuma função nova para o usuário; o que já existe muda de lugar e a
    lista única de lançamentos se divide em A receber e A pagar.
@@ -58,7 +60,10 @@ entrada e saída, e Cadastros continua escondido em Configurações. **Recusada.
 Menos rotas, mas viola a regra "sub-tela = página própria" (não dá para mandar o link de "A pagar
 vencidos" a ninguém, nem o agente apontar para ela) e pesa no celular. **Recusada.**
 
-### C. Grupo próprio no menu, sete páginas com endereço, reaproveitando os componentes atuais (**escolhida**)
+### C. Sete páginas com endereço, reaproveitando os componentes atuais (**escolhida**)
+Em 30/12 o Lucas trocou o grupo de sete itens no menu por **um item só, "Financeiro"**, e a troca
+entre as telas passou para dentro do Financeiro (seção 7). Continua valendo o que recusou a B:
+cada aba interna é uma página do App Router com endereço próprio, não estado escondido na tela.
 - Cada tela é uma página do App Router; os componentes de hoje (`ListaDeLancamentos`,
   `NovoLancamento`, `BlocoDaMoeda`, painel de vendas, honorários, cadastros) são **movidos**, não
   reescritos.
@@ -73,11 +78,11 @@ vencidos" a ninguém, nem o agente apontar para ela) e pesa no celular. **Recusa
 |---|---|---|---|---|
 | 1 | Visão geral | `/app/financeiro` | saldo por conta e moeda; a receber e a pagar dos próximos 30 dias; vencidos (receber/pagar); entrou × saiu no mês; o que vence nos próximos 7 dias | botão "Conferir extrato" |
 | 2 | A receber | `/app/financeiro/a-receber` | lançamentos `direction=in`; filtros Situação (Em aberto · Vencidos · Recebidos · Todos), período de vencimento, pessoa, negócio, moeda (só com mais de uma), conta; totais da seleção; "Novo a receber"; "Receber" (baixa cheia) | baixa parcial com juros/multa/desconto; "Importar títulos" |
-| 3 | A pagar | `/app/financeiro/a-pagar` | o mesmo, `direction=out`; "Pagar" | idem |
+| 3 | A pagar | `/app/financeiro/a-pagar` | o mesmo, `direction=out`; "Pagar". O filtro e o "Novo a pagar" escolhem o **fornecedor** do cadastro próprio (não o contato do CRM) | idem |
 | 4 | Vendas | `/app/vendas` (não muda) | painel de vendas, igual | — |
 | 5 | Honorários | `/app/honorarios` (não muda) | igual; só aparece com o módulo `honorarios` instalado e ligado | — |
 | 6 | Relatórios | `/app/financeiro/relatorios` (Resumo do período) · `/relatorios/dre` · `/relatorios/fluxo-de-caixa` | **Resumo do período** = o painel do Faturamento de hoje (faturado, entrou/saiu/saldo, ticket médio, por forma de pagamento, comissão por pessoa, serviços, clientes, rankings de negócios ganhos) | DRE por categoria; fluxo de caixa realizado + projetado |
-| 7 | Cadastros | `/app/financeiro/cadastros/contas` · `/formas-de-pagamento` · `/plano-de-contas` · `/comissao` · `/recorrencias` | o que hoje está em Configurações › Financeiro, uma sub-página por bloco; criar/editar em modal pequeno | grupo da DRE no plano de contas |
+| 7 | Cadastros | `/app/financeiro/cadastros/contas` · `/formas-de-pagamento` · `/plano-de-contas` · `/comissao` · `/recorrencias` · `/fornecedores` | o que hoje está em Configurações › Financeiro, uma sub-página por bloco; criar/editar em modal pequeno. **Fornecedores** (novo, fase 1 a confirmar — seção 7.1) | grupo da DRE no plano de contas |
 
 **Endereços antigos continuam funcionando** (redirect permanente, preservando a query):
 
@@ -101,9 +106,12 @@ vencidos" a ninguém, nem o agente apontar para ela) e pesa no celular. **Recusa
 | Faturamento › filtro "Vencidos" + cartões Vencidos a receber/a pagar | Situação "Vencidos" em cada lista; o resumo dos dois na Visão geral |
 | Faturamento › filtro de moeda | igual, em cada lista |
 | Configurações › Financeiro › Contas · Formas · Plano de contas · Comissão · Recorrências | Cadastros, uma sub-página cada |
-| Menu › Análise › Faturamento, Vendas, Honorários | Menu › Financeiro |
+| Menu › Análise › Faturamento, Vendas, Honorários | Menu › **um item** "Financeiro"; as telas viram abas dentro dele |
 
 Nada sai do produto. Comandas fica em Vendas e CRM.
+
+**Exceções aprovadas à regra "fase 1 só reorganiza"** (30/12): o saldo por conta (leitura, abaixo) e,
+se confirmado, o cadastro de Fornecedores (seção 7.1).
 
 **O que a fase 1 precisa no servidor (leitura, sem tabela nova):**
 1. `GET /api/v1/financeiro/lancamentos` aceitar `direction=in|out` e `account_id` (o MCP já filtra
@@ -115,13 +123,22 @@ Nada sai do produto. Comandas fica em Vendas e CRM.
 3. Totais da seleção de A receber/A pagar (em aberto, vencido, recebido/pago no período) calculados
    no servidor, por moeda — a tela não soma página (regra já escrita no cabeçalho do `_client.tsx`).
 
-Isso é leitura do que já existe. Se o Lucas entender que "saldo por conta" é função nova, ela desce
-para a fase 2 e a Visão geral da fase 1 mostra só o entrou × saiu e os títulos (ver seção 12).
+Isso é leitura do que já existe. **Decidido em 30/12: saldo por conta entra na fase 1.** O protótipo
+já o mostra na Visão geral (cartão "Saldo nas contas": total por moeda e a lista conta por conta).
 
 ## 7. Menu, catálogo e gating por plano
 
-- `lib/navigation/menu-lateral.ts`: grupo novo `financeiro` ("Financeiro"), entre "Vendas e CRM" e
-  "Agentes de IA", com os sete itens. Saem de Análise: Faturamento, Vendas, Honorários.
+- `lib/navigation/menu-lateral.ts`: **um item só, "Financeiro"** (`/app/financeiro`). Proposta do
+  protótipo: no grupo "Vendas e CRM", logo depois de Comandas (**a confirmar**; a alternativa é o
+  lugar de Faturamento em Análise). Saem de Análise: Faturamento, Vendas, Honorários. O item fica
+  ativo em qualquer tela do Financeiro — inclusive em `/app/vendas` e `/app/honorarios`, que mantêm
+  o endereço.
+- **Navegação interna** (componente novo do layout de `/app/financeiro`, reaproveitado por
+  `/app/vendas` e `/app/honorarios`): uma faixa de abas no topo da área de conteúdo, com o rótulo
+  "Financeiro" e as sete telas (ícone + nome; A receber e A pagar com o número de vencidos;
+  Honorários com a marca "módulo"). Cada aba é um link para o endereço da tela, com
+  `aria-current="page"` na ativa. Aba de tela fora do plano não aparece (mesma regra do menu).
+  Relatórios e Cadastros mantêm, abaixo do título, as suas abas de seção (segundo nível).
 - `lib/navigation/catalogo.ts`: grupo novo `financeiro` em `NAV_GROUPS`; os destinos
   `/app/faturamento`, `/app/vendas`, `/app/honorarios` e `/app/settings/tenant/financeiro` passam
   para esse grupo (o `href` do destino continua o mesmo — é a chave que os planos guardam).
@@ -137,19 +154,45 @@ para a fase 2 e a Visão geral da fase 1 mostra só o entrou × saiu e os títul
   instalado e ligado, como hoje.
 - Papel: ver é `viewer`; lançar, dar baixa, importar e cadastrar seguem `manager+` (RLS decide),
   como hoje.
-- **Teto do menu**: `tests/unit/interface-por-empresa.test.ts` mede 15 itens visíveis. O grupo novo
-  soma 7 e tira 3 de Análise. O teste precisa ser revisto com o Lucas (o teto é decisão de produto,
-  não do teste) — ver riscos.
-- Living System (DoD 13/14): as páginas novas têm porta (menu + hub + ⌘K), e o mapa
-  `docs/architecture/` ganha o grupo.
+- **Teto do menu**: `tests/unit/interface-por-empresa.test.ts` mede 15 itens visíveis. Com o item
+  único, o Financeiro soma 1 e tira 3 de Análise: o teto continua valendo sem mudar o teste.
+- Living System (DoD 13/14): as páginas novas têm porta (item do menu + abas internas + ⌘K), e o
+  mapa `docs/architecture/` ganha o Financeiro. No catálogo, as sete telas continuam declaradas
+  (é o que o `navegacao-completude` mede); o menu mostra só o item de entrada.
+
+### 7.1 Fornecedores (decidido em 30/12: cadastro próprio)
+
+- **Tela:** Financeiro › Cadastros › Fornecedores (`/app/financeiro/cadastros/fornecedores`). Lista
+  com nome, CPF/CNPJ/NIF, e-mail · telefone, categoria padrão e observação; Editar e Desativar por
+  linha (nada é apagado). Criar e editar em **modal pequeno** sobre a lista.
+- **Campos mínimos:** nome (obrigatório); documento CPF, CNPJ ou NIF (opcional); e-mail; telefone;
+  categoria padrão (opcional, do plano de contas de saída); observação.
+- **A pagar:** o filtro "Fornecedor" e o campo "Fornecedor" do "Novo a pagar" escolhem deste
+  cadastro. A categoria padrão do fornecedor vem preenchida no novo a pagar. O modal traz o atalho
+  "Cadastrar fornecedor", que abre o modal de fornecedor sem sair da tela.
+- **Importar títulos (A pagar):** a coluna de pessoa casa com o cadastro de fornecedores (por
+  documento, depois por nome); o que não casar entra sem fornecedor e se liga depois.
+- **Modelo (para o plano de implementação):** tabela `financial_suppliers` (`organization_id`, RLS
+  `tenant_isolation_*`, `name`, `document` opcional, `email`, `phone`, `default_account_plan_id`
+  FK opcional, `notes`, `active`); `financial_entries.supplier_id` FK opcional, usada só em saída.
+  Os lançamentos de saída que hoje apontam para contato continuam com o contato; a migração não
+  converte contato em fornecedor sozinha. MCP e REST ganham a mesma leitura e escrita (regra "a
+  mesma regra nas duas portas").
+- **Fase — proposta: fase 1 (a confirmar).** Motivo: A pagar nasce na fase 1 e a decisão é que ele
+  escolha o fornecedor deste cadastro; começar por contato e trocar na fase 2 seria fazer o filtro
+  duas vezes e migrar dados no meio. É uma tabela pequena, sem regra de dinheiro. Se o Lucas preferir
+  a fase 1 sem tabela nova, Fornecedores desce para a fase 2 e, até lá, A pagar segue filtrando por
+  contato como hoje.
 
 ## 8. Celular (abaixo de 1024 px)
 
 - Casca de sempre: cabeçalho + barra inferior de 5 abas (Conversas · Funil · Agenda · Contatos ·
-  Mais). Financeiro se abre pelo **Mais**, onde o grupo aparece com os sete itens.
-- Dentro do Financeiro, o cabeçalho mostra o nome da tela com um seletor ("A receber ▾") que abre
-  uma folha de baixo com as sete telas — troca de tela sem voltar ao Mais. Nada de fileira de abas
-  cortada.
+  Mais). Financeiro se abre pelo **Mais**, onde aparece como um item só (igual ao menu lateral).
+- A navegação interna do celular é a mesma do computador em outra forma: o cabeçalho mostra
+  "Financeiro" e o nome da tela com um seletor ("A receber ▾") que abre uma folha de baixo com as
+  sete telas (com os vencidos) — troca de tela sem voltar ao Mais. A faixa de abas do computador
+  não aparece no celular, para não virar fileira cortada; as abas de seção de Relatórios e
+  Cadastros (seis, com Fornecedores) quebram linha em pílulas de toque normal.
 - Listas viram cartões (vencimento, pessoa, valor, situação, ação principal). Filtros ficam num
   botão "Filtros (n)" que abre uma folha; a Situação fica visível como seletor segmentado de 4
   opções que cabe em 358 px.
@@ -209,7 +252,8 @@ Todas idempotentes, com `-- manifest:` e apêndice no `baseline.sql`.
 
 | Risco | Efeito | Mitigação |
 |---|---|---|
-| Teto de 15 itens do menu | grupo de 7 estoura o teste | decidir com o Lucas: grupo conta como bloco; ou Vendas/Honorários só no hub do grupo |
+| Teto de 15 itens do menu | ~~grupo de 7 estoura o teste~~ resolvido em 30/12: um item só | a navegação entre as telas fica dentro do Financeiro (seção 7) |
+| Abas internas divergem do plano | aba de tela que a empresa não tem leva a 403/redirect | a faixa de abas usa o mesmo filtro de plano/módulo do menu; teste de unidade da lista de abas |
 | Links antigos (bloco Financeiro do contato/negócio, e-mails, agentes, curso) para `/app/faturamento` | 404 ou tela errada | redirect preservando query + teste; trocar links internos no mesmo PR |
 | Planos guardam `href` do destino | renomear destino tiraria tela de quem paga | fase 1 não renomeia destino; páginas novas herdam pelo `PAGINAS_COM_DESTINO` |
 | Total da seleção somado na tela | relatório que mente | totais sempre do servidor, por moeda |
@@ -237,6 +281,12 @@ continua inteira — mas a reorganização é de tela de núcleo, não extensão
    pelo script do agente — ou um conector XFIN dedicado?
 5. Fornecedor: hoje A pagar filtra "pessoa" pelos contatos do CRM. Fornecedor vira contato com
    marca "fornecedor", ou cadastro próprio? (proposta na análise)
+
+Abertas depois das decisões de 30/12 (o protótipo já mostra a proposta):
+
+6. Onde fica o item "Financeiro" no menu lateral: em "Vendas e CRM", depois de Comandas (proposta),
+   ou no lugar de Faturamento em Análise?
+7. Fornecedores entra na fase 1 (proposta, seção 7.1) ou na fase 2?
 
 ### Decididas pelo Lucas (30/12/2026)
 

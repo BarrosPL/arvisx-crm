@@ -12,9 +12,12 @@
 
   Endereço do protótipo (estado na hash, cada tela tem o seu):
     #tela=visao|receber|pagar|vendas|honorarios|relatorios|cadastros|extrato
-    &sub=resumo|dre|fluxo (relatórios) · contas|formas|plano|comissao|recorrencias (cadastros)
+    &sub=resumo|dre|fluxo (relatórios) · contas|formas|plano|comissao|recorrencias|fornecedores (cadastros)
     &visor=desk|cel  &estado=dados|carregando|vazio  &fase=1|2
-    &modal=novo|baixa|extrato|titulos|conta|menu  &sit=aberto|vencidos|pagos|todos
+    &modal=novo|baixa|extrato|titulos|conta|fornecedor|fornecedor-editar|menu  &sit=aberto|vencidos|pagos|todos
+  Menu lateral: UM item "Financeiro" (decisão de 30/12). A troca entre as sete telas fica dentro do
+  Financeiro: abas no topo da área de conteúdo no computador; no celular, o seletor no cabeçalho
+  abre a folha com as sete telas.
   ?shot=1 esconde a barra do protótipo (para os prints).
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -88,6 +91,17 @@ body.shot.visor-desk .app{min-height:100vh}
 .fechado{opacity:.85}
 
 .principal{flex:1;min-width:0;padding:32px 40px 48px;display:flex;flex-direction:column;gap:20px}
+/* navegação interna do Financeiro (um item no menu; as sete telas aqui dentro, cada uma com endereço) */
+.fin-nav{margin:-32px -40px 4px;padding:0 40px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:stretch;gap:2px}
+.fin-nav .rotulo{font:500 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--subtle);display:flex;align-items:center;padding-right:14px;margin-right:6px;border-right:1px solid var(--border)}
+.fin-nav a{display:flex;align-items:center;gap:6px;height:48px;padding:0 12px;color:var(--muted);font-weight:500;font-size:14px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.fin-nav a:hover{color:var(--text);background:var(--elev)}
+.fin-nav a i{font-size:17px}
+.fin-nav a.ativa{color:var(--text);font-weight:600;border-bottom-color:var(--ouro)}
+.fin-nav a.ativa i{color:var(--ouro-texto)}
+.fin-nav .cont{background:var(--err);color:#fff;border-radius:999px;font-size:11px;font-weight:600;padding:0 6px;line-height:18px}
+.fin-nav .tag2{font-size:10px;color:var(--subtle);border:1px solid var(--border);border-radius:4px;padding:0 4px}
+.visor-cel .fin-nav{display:none}
 .cab{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
 .cab .tt{flex:1;min-width:0}
 .migalha{font-size:12px;color:var(--subtle);margin-bottom:4px;display:flex;gap:6px;align-items:center}
@@ -198,7 +212,7 @@ td .sec2{font-size:12px;color:var(--subtle)}
 .modal header p{font-size:13px;color:var(--subtle);margin-top:2px}
 .modal .corpo{padding:10px 20px;overflow:auto;display:grid;gap:12px}
 .modal footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
-.modal .ctrl{width:100%}
+.modal .ctrl{width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .duas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tres{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
 .resumo-baixa{background:var(--elev);border-radius:var(--r-md);padding:12px;font-size:13px;display:grid;gap:4px}
@@ -312,6 +326,16 @@ const PAGAR = [
   { v: "2026-12-05", d: "Aluguel da sala — dezembro", p: "Imobiliária Exemplo", n: "—", c: "Banco principal", cat: "Aluguel", s: "pago", val: 380000, m: "BRL", parc: null },
 ];
 
+// Cadastro próprio de fornecedores (decisão de 30/12): A pagar escolhe daqui, não dos contatos do CRM.
+const FORNECEDORES = [
+  { nome: "Imobiliária Exemplo", doc: "12.345.678/0001-90", email: "financeiro@imobiliaria.exemplo", tel: "(11) 3000-1000", cat: "Aluguel", obs: "Boleto até o dia 5" },
+  { nome: "Distribuidora Modelo", doc: "23.456.789/0001-01", email: "vendas@distribuidora.exemplo", tel: "(11) 3000-2000", cat: "Peças e materiais", obs: "" },
+  { nome: "Escritório Contábil Modelo", doc: "34.567.890/0001-12", email: "contato@contabil.exemplo", tel: "(11) 3000-3000", cat: "Contabilidade", obs: "" },
+  { nome: "Operadora Exemplo", doc: "45.678.901/0001-23", email: "", tel: "0800 000 0000", cat: "Internet e telefone", obs: "Débito automático" },
+  { nome: "Loja de Ferramentas Exemplo", doc: "", email: "", tel: "(11) 3000-5000", cat: "", obs: "Compra no cartão, em parcelas" },
+  { nome: "Fornecedor de Software", doc: "NIF 500 000 000", email: "billing@software.exemplo", tel: "", cat: "Software", obs: "Cobra em euro" },
+];
+
 /* ═════════════ ESTADO NA HASH ═════════════ */
 const PADRAO = { tela: "visao", sub: "", visor: "desk", estado: "dados", fase: "1", modal: "", sit: "aberto" };
 function ler() {
@@ -362,6 +386,7 @@ const SUBS = {
     { id: "plano", nome: "Plano de contas", url: "/app/financeiro/cadastros/plano-de-contas" },
     { id: "comissao", nome: "Comissão", url: "/app/financeiro/cadastros/comissao" },
     { id: "recorrencias", nome: "Recorrências", url: "/app/financeiro/cadastros/recorrencias" },
+    { id: "fornecedores", nome: "Fornecedores", url: "/app/financeiro/cadastros/fornecedores", novo: true },
   ],
 };
 function subAtual() {
@@ -397,20 +422,23 @@ function proto() {
 
 /* ═════════════ CASCA (menu, cabeçalho do celular, barra inferior) ═════════════ */
 function lateral() {
-  const fin = Object.entries(TELAS).map(([k, t]) =>
-    `<a class="item ${E.tela === k || (E.tela === "extrato" && k === "visao") ? "ativo" : ""}" href="javascript:ir({tela:'${k}',sub:'',modal:''})">${ic(t.icone)}${t.menu}${t.cont ? `<span class="cont" title="vencidos">${t.cont}</span>` : ""}${t.modulo ? `<span class="tag2">módulo</span>` : ""}</a>`).join("");
+  const fin = `<a class="item ativo" href="javascript:ir({tela:'visao',sub:'',modal:''})">${ic("currency-circle-dollar")}Financeiro</a>`;
   const g = (nome, itens, aberto = true) => `<div class="grupo-menu ${aberto ? "" : "fechado"}"><h4>${nome}${ic(aberto ? "caret-down" : "caret-right")}</h4>${aberto ? itens : ""}</div>`;
   const it = (i, n) => `<a class="item" href="javascript:void 0">${ic(i)}${n}</a>`;
   return `<nav class="lateral" aria-label="Menu">
     <div class="marca">${ic("planet")}ArvisX CRM</div>
     <div class="empresa"><span class="av">${EMPRESA.sigla}</span><div><b>${EMPRESA.nome}</b><small>${EMPRESA.plano}</small></div></div>
     ${g("Atendimento", it("chat-circle", "Conversas") + it("calendar-blank", "Agenda"))}
-    ${g("Vendas e CRM", it("kanban", "Funis") + it("address-book", "Contatos") + it("receipt", "Comandas"))}
-    ${g("Financeiro", fin)}
+    ${g("Vendas e CRM", it("kanban", "Funis") + it("address-book", "Contatos") + it("receipt", "Comandas") + fin)}
     ${g("Agentes de IA", "", false)}
     ${g("Análise", it("chart-line", "Painel") + it("trophy", "Desempenho"))}
     ${g("Organização", it("gear", "Configurações"))}
   </nav>`;
+}
+function finNav() {
+  const ativa = E.tela === "extrato" ? "visao" : E.tela;
+  return `<nav class="fin-nav" aria-label="Telas do Financeiro"><span class="rotulo">Financeiro</span>${Object.entries(TELAS).map(([k, t]) =>
+    `<a class="${ativa === k ? "ativa" : ""}" href="javascript:ir({tela:'${k}',sub:'',modal:''})" ${ativa === k ? 'aria-current="page"' : ""}>${ic(t.icone)}${t.menu}${t.cont ? `<span class="cont" title="vencidos">${t.cont}</span>` : ""}${t.modulo ? `<span class="tag2">módulo</span>` : ""}</a>`).join("")}</nav>`;
 }
 function celCab() {
   const nome = E.tela === "extrato" ? "Conferir extrato" : TELAS[E.tela].menu;
@@ -499,13 +527,13 @@ function telaLista(dir) {
   const cont = { aberto: dados.filter((x) => x.s !== "pago").length, vencidos: dados.filter((x) => x.s === "venc").length, pagos: dados.filter((x) => x.s === "pago").length, todos: dados.length };
   const rotSit = [["aberto", "Em aberto"], ["vencidos", "Vencidos"], ["pagos", rec ? "Recebidos" : "Pagos"], ["todos", "Todos"]];
   const segm = `<div class="segm" role="group" aria-label="Situação">${rotSit.map(([v, r]) => `<button aria-pressed="${E.sit === v}" onclick="ir({sit:'${v}'})">${r}<span class="c">${E.estado === "dados" ? cont[v] : ""}</span></button>`).join("")}</div>`;
-  const pessoa = rec ? "Cliente" : "Fornecedor ou pessoa";
+  const pessoa = rec ? "Cliente" : "Fornecedor";
   h += `<div class="cartao" style="padding:14px 16px">
     <div class="filtros so-desk">
       <label class="campo">Situação ${segm}</label>
       <label class="campo">Vencimento de<span class="ctrl">01/12/2026 ${ic("calendar-blank")}</span></label>
       <label class="campo">até<span class="ctrl">31/01/2027 ${ic("calendar-blank")}</span></label>
-      <label class="campo">${pessoa}<span class="ctrl larga">${ic("magnifying-glass")}<span style="color:var(--subtle)">Buscar por nome</span></span></label>
+      <label class="campo">${pessoa}<span class="ctrl larga">${ic(rec ? "magnifying-glass" : "truck")}<span style="color:var(--subtle)">${rec ? "Buscar por nome" : "Todos os fornecedores"}</span>${rec ? "" : ic("caret-down")}</span></label>
       <label class="campo">Negócio<span class="ctrl larga">${ic("kanban")}<span style="color:var(--subtle)">Todos</span></span></label>
       <button class="ctrl" title="Mais filtros: conta e moeda">${ic("sliders-horizontal")}Conta, moeda</button>
     </div>
@@ -573,7 +601,7 @@ function telaHonorarios() {
 /* ═════════════ 6. RELATÓRIOS ═════════════ */
 function abasSub() {
   const s = subAtual();
-  return `<nav class="abas" aria-label="Seções">${SUBS[E.tela].filter((x) => !x.f2 || F2()).map((x) => `<a class="${x.id === s.id ? "ativa" : ""}" href="javascript:ir({sub:'${x.id}'})">${x.nome}${x.f2 ? ' <span class="fase2">fase 2</span>' : ""}</a>`).join("")}</nav>`;
+  return `<nav class="abas" aria-label="Seções">${SUBS[E.tela].filter((x) => !x.f2 || F2()).map((x) => `<a class="${x.id === s.id ? "ativa" : ""}" href="javascript:ir({sub:'${x.id}'})">${x.nome}${x.f2 ? ' <span class="fase2">fase 2</span>' : ""}${x.novo ? ' <span class="fase2">novo</span>' : ""}</a>`).join("")}</nav>`;
 }
 function telaRelatorios() {
   const s = subAtual();
@@ -627,8 +655,9 @@ function telaRelatorios() {
 /* ═════════════ 7. CADASTROS ═════════════ */
 function telaCadastros() {
   const s = subAtual();
-  const botao = { contas: "Adicionar conta", formas: "Adicionar forma", plano: "Adicionar plano", comissao: "Adicionar regra", recorrencias: "Adicionar" }[s.id];
-  let h = cabecalho("Cadastros", "Contas, formas de pagamento e como cada lançamento é classificado.", `<button class="btn" onclick="ir({modal:'conta'})">${ic("plus")}${botao}</button>`);
+  const botao = { contas: "Adicionar conta", formas: "Adicionar forma", plano: "Adicionar plano", comissao: "Adicionar regra", recorrencias: "Adicionar", fornecedores: "Adicionar fornecedor" }[s.id];
+  const abre = s.id === "fornecedores" ? "fornecedor" : "conta";
+  let h = cabecalho("Cadastros", "Contas, formas de pagamento e como cada lançamento é classificado.", `<button class="btn" onclick="ir({modal:'${abre}'})">${ic("plus")}${botao}</button>`);
   h += abasSub();
   const subt = {
     contas: "Onde o dinheiro fica. A moeda da conta não muda depois de criada.",
@@ -636,10 +665,11 @@ function telaCadastros() {
     plano: "Como cada lançamento é classificado. Entrada e saída são coisas diferentes.",
     comissao: "Quanto cada pessoa recebe por atendimento. Sem regra, a comissão é zero.",
     recorrencias: "Aluguel, internet, contador. O sistema abre a conta no dia certo.",
+    fornecedores: "Para quem a empresa paga. É um cadastro do Financeiro, separado dos contatos do CRM: A pagar escolhe o fornecedor daqui.",
   }[s.id];
   h += `<p class="aviso">${subt}</p>`;
   if (E.estado === "carregando") return h + esqLista();
-  if (E.estado === "vazio") return h + vazio("list-checks", { contas: "Nenhuma conta cadastrada.", formas: "Nenhuma forma de pagamento cadastrada.", plano: "Nenhum plano de contas cadastrado.", comissao: "Nenhuma regra de comissão. Todo item entra com zero.", recorrencias: "Nenhum lançamento recorrente." }[s.id], "", `<button class="btn" onclick="ir({modal:'conta'})">${ic("plus")}${botao}</button>`);
+  if (E.estado === "vazio") return h + vazio("list-checks", { contas: "Nenhuma conta cadastrada.", formas: "Nenhuma forma de pagamento cadastrada.", plano: "Nenhum plano de contas cadastrado.", comissao: "Nenhuma regra de comissão. Todo item entra com zero.", recorrencias: "Nenhum lançamento recorrente.", fornecedores: "Nenhum fornecedor cadastrado." }[s.id], "", `<button class="btn" onclick="ir({modal:'${abre}'})">${ic("plus")}${botao}</button>`);
   const tab = (cab, linhas) => CEL()
     ? `<div class="cartoes-lista">${linhas.map((l) => `<div class="c-tit"><div class="l1"><b>${l[0]}</b><span>${l[l.length - 1]}</span></div><div class="l2">${l.slice(1, -1).map((c) => `<span>${c}</span>`).join("")}</div></div>`).join("")}</div>`
     : `<div class="tabela-wrap"><table><thead><tr>${cab.map((c, i) => `<th class="${i === cab.length - 1 ? "dir" : ""}">${c}</th>`).join("")}</tr></thead><tbody>${linhas.map((l) => `<tr>${l.map((c, i) => `<td class="${i === l.length - 1 ? "dir" : ""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
@@ -652,6 +682,22 @@ function telaCadastros() {
       : tab(["Nome do plano de contas", "Entrada ou saída", ""], pl.map((p) => [p[0], p[1], acoes]));
   }
   if (s.id === "comissao") h += tab(["Pessoa", "Serviço", "Percentual", ""], [["Paulo", "Qualquer serviço", "10%"], ["Renata", "Instalação", "12%"], ["Qualquer pessoa", "Laudo técnico", "8%"]].map((l) => [...l, `<button class="btn fant peq">Remover regra</button>`]));
+  if (s.id === "fornecedores") {
+    const sem = `<span style="color:var(--subtle)">—</span>`;
+    const acF = `<button class="btn fant peq" onclick="ir({modal:'fornecedor-editar'})">Editar</button><button class="btn fant peq">Desativar</button>`;
+    if (CEL()) h += `<div class="cartoes-lista">${FORNECEDORES.map((f) => `<div class="c-tit">
+      <div class="l1"><b>${f.nome}</b>${f.cat ? `<span class="badge b-neu">${f.cat}</span>` : ""}</div>
+      ${f.doc ? `<div class="l2"><span class="mono">${f.doc}</span></div>` : ""}
+      ${f.email || f.tel ? `<div class="l2" style="flex-wrap:wrap;justify-content:flex-start;gap:2px 10px">${[f.email, f.tel].filter(Boolean).map((x) => `<span style="overflow-wrap:anywhere">${x}</span>`).join("")}</div>` : ""}
+      <div class="l3"><span style="font-size:12px;color:var(--subtle)">${f.obs}</span><span style="display:flex;gap:4px;flex:none">${acF}</span></div>
+    </div>`).join("")}</div>`;
+    else h += tab(["Fornecedor", "CPF, CNPJ ou NIF", "E-mail · telefone", "Categoria padrão", ""], FORNECEDORES.map((f) => [
+      `<b style="font-weight:600">${f.nome}</b>${f.obs && !CEL() ? `<div class="sec2">${f.obs}</div>` : ""}`,
+      f.doc ? `<span class="mono">${f.doc}</span>` : sem,
+      [f.email, f.tel].filter(Boolean).join(" · ") || sem,
+      f.cat ? `<span class="badge b-neu">${f.cat}</span>` : sem,
+      acF]));
+  }
   if (s.id === "recorrencias") h += tab(["Nome do lançamento", "Entrada ou saída", "Dia do mês", "Conta", "Valor", ""], [["Aluguel da sala", "Saída", "dia 5", "Banco principal", fmt(380000)], ["Internet e telefone", "Saída", "dia 20", "Banco principal", fmt(42000)], ["Contador", "Saída", "dia 30", "Banco principal", fmt(90000)], ["Manutenção mensal — cliente fixo", "Entrada", "dia 20", "Banco principal", fmt(135000)]].map((l) => [...l, `<button class="btn fant peq">Remover lançamento recorrente</button>`]));
   return h;
 }
@@ -690,6 +736,8 @@ function modal() {
     m = `<div class="modal"><header><div><h2>Novo ${rec ? "a receber" : "a pagar"}</h2><p>${rec ? "Entrada" : "Saída"} — o tipo já vem da tela.</p></div>${fechar}</header><div class="corpo">
       <label class="campo">Descrição<span class="ctrl">${rec ? "Manutenção mensal — janeiro" : "Aluguel da sala — fevereiro"}</span></label>
       <div class="duas"><label class="campo">Valor<span class="ctrl">R$ 1.350,00</span></label><label class="campo">Vencimento<span class="ctrl">20/01/2027 ${ic("calendar-blank")}</span></label></div>
+      ${rec ? "" : `<label class="campo">Fornecedor<span class="ctrl">${ic("truck")}Imobiliária Exemplo <span style="margin-left:auto">${ic("caret-down")}</span></span></label>
+      <p class="aviso" style="font-size:12px;margin-top:-4px">${ic("info")}<span>A categoria padrão do fornecedor (Aluguel) vem preenchida. Não está na lista? <a class="link" href="javascript:ir({modal:'fornecedor'})">Cadastrar fornecedor</a></span></p>`}
       <label class="campo">Conta<span class="ctrl">Banco principal ${ic("caret-down")}</span></label>
       <label class="chk">${ic("square")}Já pago</label>
     </div>${rodape("Lançar")}</div>`;
@@ -718,13 +766,27 @@ function modal() {
       <div class="solta">${ic("file-xls")}<b>Planilha de títulos em aberto</b><span>CSV ou Excel exportado do seu sistema anterior</span></div>
       <p class="aviso" style="font-size:12px">${ic("info")}Cada título leva o código do sistema de origem: importar de novo o mesmo arquivo não cria títulos repetidos.</p>`
       : passo === 2 ? `<p class="aviso" style="font-size:13px">Diga qual coluna da planilha é cada campo.</p>
-      ${[["Descrição", "Historico"], ["Valor", "Valor"], ["Vencimento", "Data Vencimento"], ["Cliente (nome)", "Pessoa"], ["CPF/CNPJ ou NIF", "Documento"], ["Categoria", "Plano de Contas"], ["Conta", "Banco"], ["Código no sistema de origem", "Id"]].map(([a, b]) => `<div class="duas" style="align-items:center"><span style="font-weight:600;font-size:13px">${a}</span><span class="ctrl">${b} ${ic("caret-down")}</span></div>`).join("")}`
-      : `<div class="resumo-baixa"><div><span>Títulos lidos</span><b>263</b></div><div><span>Já importados antes (pulados)</span><b>0</b></div><div><span>Total em reais</span><b>${fmt(16578366)}</b></div><div><span>Total em euros</span><b>${fmt(1267565, "EUR")}</b></div><div><span>Cliente encontrado no CRM</span><b>26 de 71</b></div><div><span>Categoria ou conta sem par</span><b style="color:var(--err)">4</b></div></div>
-      <p class="aviso" style="font-size:12px">${ic("info")}Quem não foi encontrado entra sem contato e pode ser ligado depois. Os 4 sem par precisam de categoria/conta antes de gravar.</p>`;
+      ${[["Descrição", "Historico"], ["Valor", "Valor"], ["Vencimento", "Data Vencimento"], [rec ? "Cliente (nome)" : "Fornecedor (nome)", "Pessoa"], ["CPF/CNPJ ou NIF", "Documento"], ["Categoria", "Plano de Contas"], ["Conta", "Banco"], ["Código no sistema de origem", "Id"]].map(([a, b]) => `<div class="duas" style="align-items:center"><span style="font-weight:600;font-size:13px">${a}</span><span class="ctrl">${b} ${ic("caret-down")}</span></div>`).join("")}`
+      : `<p class="aviso" style="font-size:13px">${ic("flask")}Simulação: nada foi gravado ainda. Confira os números antes de importar.</p>
+      <div class="resumo-baixa"><div><span>Títulos lidos</span><b>263</b></div><div><span>Já importados antes (pulados)</span><b>0</b></div><div><span>Total em reais</span><b>${fmt(16578366)}</b></div><div><span>Total em euros</span><b>${fmt(1267565, "EUR")}</b></div><div><span>${rec ? "Cliente encontrado no CRM" : "Fornecedor encontrado no cadastro"}</span><b>26 de 71</b></div><div><span>Categoria ou conta sem par</span><b style="color:var(--err)">4</b></div></div>
+      <p class="aviso" style="font-size:12px">${ic("info")}${rec ? "Quem não foi encontrado entra sem contato e pode ser ligado depois." : "Quem não foi encontrado entra sem fornecedor e pode ser ligado depois, em Cadastros › Fornecedores."} Os 4 sem par precisam de categoria/conta antes de gravar.</p>`;
     m = `<div class="modal media"><header><div><h2>Importar títulos <span class="fase2">fase 2</span></h2><p>Trazer os títulos em aberto de outro sistema.</p></div>${fechar}</header>
       <div class="passos">${ps.map((p, i) => `<span class="${i < passo ? "ok" : ""}">${i + 1}. ${p}</span>`).join("")}</div>
       <div class="corpo">${corpo}</div>
       <footer><button class="btn sec" onclick="${passo > 1 ? "passo--;desenhar()" : "ir({modal:''})"}">${passo > 1 ? "Voltar" : "Cancelar"}</button>${passo < 3 ? `<button class="btn" onclick="passo++;desenhar()">Próximo</button>` : `<button class="btn" onclick="passo=1;salvar()" ${salvando ? "disabled" : ""}>${salvando ? '<span class="spin"></span>' : ""}Importar 263 títulos</button>`}</footer></div>`;
+  }
+  if (E.modal === "fornecedor" || E.modal === "fornecedor-editar") {
+    const ed = E.modal === "fornecedor-editar";
+    const f = FORNECEDORES[1];
+    const v = (val, ph) => ed && val ? `<span class="ctrl">${val}</span>` : `<span class="ctrl" style="color:var(--subtle)">${ph}</span>`;
+    m = `<div class="modal"><header><div><h2>${ed ? "Editar fornecedor" : "Novo fornecedor"}</h2><p>Para quem a empresa paga. Não vira contato do CRM.</p></div>${fechar}</header><div class="corpo">
+      <label class="campo">Nome${v(f.nome, "Ex.: Distribuidora Modelo")}</label>
+      <label class="campo">CPF, CNPJ ou NIF (opcional)${v(f.doc, "Só números")}</label>
+      <div class="duas"><label class="campo">E-mail${v(f.email, "nome@empresa.com")}</label><label class="campo">Telefone${v(f.tel, "(00) 0000-0000")}</label></div>
+      <label class="campo">Categoria padrão (opcional)<span class="ctrl">${ed ? f.cat : '<span style="color:var(--subtle)">Nenhuma</span>'} <span style="margin-left:auto">${ic("caret-down")}</span></span></label>
+      <label class="campo">Observação<span class="ctrl" style="height:64px;align-items:flex-start;padding-top:8px;color:var(--subtle)">Ex.: paga por boleto até o dia 10</span></label>
+      <p class="aviso" style="font-size:12px">${ic("info")}A categoria padrão já vem escolhida em cada novo a pagar deste fornecedor.</p>
+    </div>${rodape("Salvar")}</div>`;
   }
   if (E.modal === "conta") {
     m = `<div class="modal"><header><div><h2>Adicionar conta</h2></div>${fechar}</header><div class="corpo">
@@ -743,7 +805,7 @@ function desenhar() {
   if (!F2() && (E.tela === "extrato" || ["baixa", "extrato", "titulos"].includes(E.modal))) E.fase = "2";
   proto();
   const corpo = { visao: telaVisao, receber: () => telaLista("in"), pagar: () => telaLista("out"), vendas: telaVendas, honorarios: telaHonorarios, relatorios: telaRelatorios, cadastros: telaCadastros, extrato: telaExtrato }[E.tela] || telaVisao;
-  document.getElementById("app").innerHTML = `${lateral()}${celCab()}<main class="principal">${corpo()}</main>${celBarra()}${modal()}`;
+  document.getElementById("app").innerHTML = `${lateral()}${celCab()}<main class="principal">${finNav()}${corpo()}</main>${celBarra()}${modal()}`;
   document.title = `${E.tela === "extrato" ? "Conferir extrato" : TELAS[E.tela]?.menu || ""} — Financeiro (protótipo)`;
 }
 desenhar();
