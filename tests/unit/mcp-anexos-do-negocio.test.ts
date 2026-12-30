@@ -154,6 +154,7 @@ beforeEach(() => {
       [`whatsapp-media/${CAMINHO_B}`]: { bytes: new Uint8Array(8), tipo: "application/pdf" },
     },
   );
+  recibo.cliente = banco.cliente;
 });
 
 afterEach(() => vi.unstubAllEnvs());
@@ -187,7 +188,6 @@ describe("crm_attach_to_lead — a partir de uma mensagem da conversa", () => {
     expect(gravadosNoBucketDosAnexos()).toEqual([`internal-media/${linha!.storage_path}`]);
     expect(banco.downloads).toEqual([`whatsapp-media/${CAMINHO_PDF}`]);
   });
-  recibo.cliente = banco.cliente;
 
   it("⭐ audita com o agente como ator e deixa a linha 'documento anexado' na timeline", async () => {
     await anexar({ lead_id: NEGOCIO_A, message_id: MSG_PDF });
