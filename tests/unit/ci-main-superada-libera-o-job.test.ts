@@ -157,15 +157,41 @@ it("verify executa sua asserção real: cancelado/skipped/failure não são prov
     corpo.push(linha.slice(indent));
   }
   const script = corpo.join("\n");
-  expect(script).toContain("needs.verify-parte.result");
-  for (const resultado of ["success", "failure", "skipped", "cancelled"]) {
-    const concreto = script.replace(/\$\{\{ needs\.verify-parte\.result \}\}/g, resultado);
-    const filho = spawnSync("bash", ["-e", "-c", concreto], {
-      encoding: "utf8",
-      env: { PATH: process.env.PATH, NODE_ENV: "test" },
-      timeout: 5000,
-    });
-    expect(filho.error).toBeUndefined();
-    expect(filho.status === 0).toBe(resultado === "success");
-  }
-});
+  for (const v of ["$PARTES", "$RAPIDO", "$AREA", "$PORTAO", "$EVENTO"])
+    expect(script).toContain(v);
+  // CI rápido por área (fork ArvisX): da matriz inteira de desfechos, passa
+  // exatamente o declarado — o completo exige as partes; o PR de código ou de
+  // docs exige o `verify-rapido` e as partes puladas. Cancelado nunca passa.
+  const R = ["success", "failure", "skipped", "cancelled"];
+  const aceitas: string[] = [];
+  for (const EVENTO of ["pull_request", "push"])
+    for (const AREA of ["completo", "codigo", "docs", ""])
+      for (const PORTAO of R)
+        for (const PARTES of R)
+          for (const RAPIDO of R) {
+            const filho = spawnSync("bash", ["-e", "-c", script], {
+              encoding: "utf8",
+              env: {
+                PATH: process.env.PATH,
+                NODE_ENV: "test",
+                EVENTO,
+                AREA,
+                PORTAO,
+                PARTES,
+                RAPIDO,
+              },
+              timeout: 5000,
+            });
+            expect(filho.error).toBeUndefined();
+            if (filho.status === 0)
+              aceitas.push([EVENTO, AREA || "vazio", PORTAO, PARTES, RAPIDO].join(" "));
+          }
+  expect(aceitas.sort()).toEqual(
+    [
+      "pull_request completo success success skipped",
+      "pull_request codigo success skipped success",
+      "pull_request docs success skipped success",
+      "push completo success success skipped",
+    ].sort(),
+  );
+}, 120_000);
