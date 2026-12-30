@@ -174,7 +174,8 @@ it("na visão do atendente (sem canCompare), «Sua performance» é só a linha 
   montarPainel(false);
 
   await waitFor(() => expect(screen.getByText("Sua performance")).toBeTruthy());
-  const linhaDaAna = screen.getByText("Ana").closest("tr");
+  // O esqueleto já leva o título do cartão: espera a linha chegar.
+  const linhaDaAna = (await screen.findByText("Ana")).closest("tr");
   expect(linhaDaAna?.querySelector('[data-rotulo="Ganhos"]')?.textContent).toContain("4");
   expect(screen.queryByTestId("linha-sem-atendente")).toBeNull();
   expect(screen.queryByText("Sem atendente")).toBeNull();

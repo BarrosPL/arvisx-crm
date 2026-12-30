@@ -46,9 +46,11 @@ const linhaDoTempo = vi.hoisted(() => ({ itens: [] as Array<{ id: string; type: 
 // e le pela API; aqui ele sai do caminho como os outros blocos com consulta.
 vi.mock("@/components/financeiro/FinanceiroDoVinculo", () => ({ FinanceiroDoVinculo: () => null }));
 vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
+vi.mock("@/components/pagamentos/CobrancasDoCliente", () => ({ CobrancasDoCliente: () => null }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
 vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useTagDeIdioma: () => "pt-BR" }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
+  useModulosLigados: () => [],
   useUser: () => ({ id: "u1", is_platform_admin: false, support: false }),
   useActiveOrg: () => ({ role: "agent" }),
   // O seletor de etapa do cabeçalho (#3272) lê a régua de mover card.

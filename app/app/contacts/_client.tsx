@@ -48,7 +48,9 @@ import { queryDaExportacao, type FormatoDeExport } from "@/lib/contacts/exportar
 import { roleAtLeast } from "@/lib/auth/types";
 import { ORIGEM_AGENDA_DO_CELULAR } from "@/lib/leads/origem-do-contato";
 import { type ModoDeEtiqueta } from "@/lib/inbox/marcador-da-conversa";
-import { useActiveOrg, usePermission } from "@/hooks/auth/AuthProvider";
+import { useActiveOrg, usePermission, useUser } from "@/hooks/auth/AuthProvider";
+import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
+import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
 import { EmptyContacts } from "@/components/empty";
 import type { ContactOrderBy } from "@/lib/schemas/contacts";
 import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
@@ -86,6 +88,7 @@ export function ContactsListClient() {
   const duplicados = useContactDuplicates(true);
   const nDuplicados = duplicados.data?.data.length;
   const orgAtiva = useActiveOrg();
+  const usuario = useUser();
   const clientesLigado = orgAtiva?.cliente_pela_agenda === true;
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -96,6 +99,8 @@ export function ContactsListClient() {
   const [opcoesDaSelecao, setOpcoesDaSelecao] = useState<string[]>([]);
   const [tagMode, setTagMode] = useState<ModoDeEtiqueta | undefined>(undefined);
   const [source, setSource] = useState<string | undefined>(undefined);
+  // Responsável: `undefined` = todos, `ninguem` = sem responsável, senão o id.
+  const [responsavel, setResponsavel] = useState<string | undefined>(undefined);
   // Só pessoais (spec 21, etapa 15 — filtro "Pessoais"): ligado lista SÓ
   // pessoais (`?pessoais=true`, etapa 13); desligado é o padrão que exclui.
   const [soPessoais, setSoPessoais] = useState(false);
@@ -123,12 +128,13 @@ export function ContactsListClient() {
       tag: tags.length > 0 ? tags : undefined,
       tagMode,
       source,
+      responsavel,
       pessoais: soPessoais || undefined,
       order_by: orderBy,
       order_dir: orderDir,
       limit,
     }),
-    [search, tags, tagMode, source, soPessoais, orderBy, orderDir, limit],
+    [search, tags, tagMode, source, responsavel, soPessoais, orderBy, orderDir, limit],
   );
   const chaveDoFiltro = JSON.stringify(filters);
   const [chaveDaPagina, setChaveDaPagina] = useState(chaveDoFiltro);
@@ -149,6 +155,19 @@ export function ContactsListClient() {
   // este portão é de tela, a fonte da regra é a API.)
   const podeAgirEmLote = usePermission("contact.update");
   const podeMudarResponsavel = usePermission("contact.carteira");
+  // O filtro é de Atendente para cima, a mesma régua da carteira.
+  const { data: membros } = useAssignableMembers(podeAgirEmLote);
+  const colegas = (membros ?? []).filter((m) => m.user_id !== usuario.id);
+  const escolhido = colegas.find((m) => m.user_id === responsavel);
+  const rotuloDoResponsavel = !responsavel
+    ? t("Todos")
+    : responsavel === usuario.id
+      ? t("Meus")
+      : responsavel === "ninguem"
+        ? t("Sem responsável")
+        : escolhido
+          ? rotuloDoMembro(escolhido, t)
+          : "";
   const selecao = useSelecaoEmLote();
   const lote = useBulkContacts();
 
@@ -237,6 +256,7 @@ export function ContactsListClient() {
         tags,
         tagMode,
         source,
+        responsavel,
         pessoais: soPessoais,
         order_by: orderBy,
         order_dir: orderDir,
@@ -245,7 +265,7 @@ export function ContactsListClient() {
       // não navegar — o mesmo gesto do "Exportar CSV" da tela de auditoria.
       window.location.href = `/api/v1/contacts/export?${qs}`;
     },
-    [search, tags, tagMode, source, soPessoais, orderBy, orderDir],
+    [search, tags, tagMode, source, responsavel, soPessoais, orderBy, orderDir],
   );
 
   /**
@@ -876,6 +896,32 @@ export function ContactsListClient() {
           </DropdownMenuContent>
         </DropdownMenu>
 
+        {podeAgirEmLote && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" ativo={!!responsavel} data-testid="filtro-responsavel">
+              {/* Sem filtro, o rótulo é curto: no celular o longo abria mais uma linha. */}
+              {responsavel ? `${t("Responsável")}: ${rotuloDoResponsavel}` : t("Responsável")}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuRadioGroup
+              value={responsavel ?? "todos"}
+              onValueChange={(v) => setResponsavel(v === "todos" ? undefined : v)}
+            >
+              <DropdownMenuRadioItem value="todos">{t("Todos")}</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value={usuario.id}>{t("Meus")}</DropdownMenuRadioItem>
+              {colegas.map((m) => (
+                <DropdownMenuRadioItem key={m.user_id} value={m.user_id}>
+                  {rotuloDoMembro(m, t)}
+                </DropdownMenuRadioItem>
+              ))}
+              <DropdownMenuRadioItem value="ninguem">{t("Sem responsável")}</DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        )}
+
         {/* Só pessoais: o filtro que acha quem saiu da operação — e a porta do
             desmarcar em lote mental (abre a ficha e desmarca um a um). O
             `data-testid` é contrato do e2e da spec. */}
@@ -921,6 +967,7 @@ export function ContactsListClient() {
               setOpcoesDaSelecao([]);
               setTagMode(undefined);
               setSource(undefined);
+              setResponsavel(undefined);
               setSoPessoais(false);
             }}
           >

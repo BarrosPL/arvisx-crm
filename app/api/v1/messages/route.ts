@@ -19,6 +19,7 @@ import { ApiError } from "@/lib/api/types";
 import { fail, ok } from "@/lib/api/wrappers";
 import { roleAtLeast } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { podeAbrirConversa } from "@/lib/inbox/conversa-ao-alcance";
 import { assumirConversaAposEnvio } from "@/lib/inbox/assumir-conversa-apos-envio";
 import { JANELA_SEGUNDOS, TETO_DE_ESCRITA, TETO_POR_ORGANIZACAO } from "@/lib/mcp/rate-limit";
 import { openSharedContactConversation } from "@/lib/messaging/open-shared-contact-conversation";
@@ -105,16 +106,23 @@ async function conversaDoTelefone(p: {
   telefone: string;
   /** O canal que quem chamou escolheu (#5028); ausente = a escolha de sempre. */
   canalEscolhido?: string;
+  /** Só na sessão: a conversa existente está ao alcance de quem envia? */
+  podeAbrir?: (conversationId: string) => Promise<boolean>;
   requestId: string;
   t: (texto: string) => string;
 }): Promise<string> {
   try {
-    const aberta = await openSharedContactConversation(createAdminClient(), p.organizationId, {
-      phone_number: p.telefone.trim(),
-      // Ausente continua ausente: o helper distingue "escolhida pelo chamador"
-      // de "escolha de sempre" por `Boolean(input.channel_session_id)`.
-      ...(p.canalEscolhido ? { channel_session_id: p.canalEscolhido } : {}),
-    });
+    const aberta = await openSharedContactConversation(
+      createAdminClient(),
+      p.organizationId,
+      {
+        phone_number: p.telefone.trim(),
+        // Ausente continua ausente: o helper distingue "escolhida pelo chamador"
+        // de "escolha de sempre" por `Boolean(input.channel_session_id)`.
+        ...(p.canalEscolhido ? { channel_session_id: p.canalEscolhido } : {}),
+      },
+      ...(p.podeAbrir ? [p.podeAbrir] : []),
+    );
     return aberta.conversation_id;
   } catch (err) {
     throw recusaDaAbertura(err, p);
@@ -154,6 +162,15 @@ function recusaDaAbertura(
       ),
     );
   }
+  if (motivo === "sem_canal_de_telefone") {
+    return new ApiError(
+      p.canalEscolhido ? 422 : 409,
+      p.canalEscolhido ? "validation_error" : "state_conflict",
+      p.canalEscolhido ? { campo: "channel_session_id" } : undefined,
+      p.requestId,
+      p.t(FRASES_DE_FALHA.sem_canal_de_telefone!),
+    );
+  }
   if (motivo === ApiErrorCodes.numero_sem_whatsapp) {
     return new ApiError(
       422,
@@ -161,6 +178,15 @@ function recusaDaAbertura(
       undefined,
       p.requestId,
       p.t(FRASES_DE_FALHA.numero_sem_whatsapp!),
+    );
+  }
+  if (motivo === "conversation_out_of_reach") {
+    return new ApiError(
+      409,
+      "state_conflict",
+      undefined,
+      p.requestId,
+      p.t("Este contato já tem uma conversa em atendimento na equipe. Peça a um gerente para passá-la a você."),
     );
   }
   if (motivo === "invalid_phone") {
@@ -226,6 +252,8 @@ async function conversaNoNumeroVivo(p: {
   conversationId: string;
   /** O número escolhido no seletor da tela, quando havia mais de um. */
   canalEscolhido?: string;
+  /** Só na sessão: a conversa existente está ao alcance de quem envia? */
+  podeAbrir?: (conversationId: string) => Promise<boolean>;
   requestId: string;
   t: (texto: string) => string;
 }): Promise<string> {
@@ -260,10 +288,17 @@ async function conversaNoNumeroVivo(p: {
     );
   }
   try {
-    const aberta = await openSharedContactConversation(admin, p.organizationId, {
-      contact_id: leitura.contactId,
-      channel_session_id: decisao.canalId,
-    });
+    // A mesma régua da conversa do telefone: a conversa do contato no número
+    // vivo, se já existe, só é reaberta por quem a alcança.
+    const aberta = await openSharedContactConversation(
+      admin,
+      p.organizationId,
+      {
+        contact_id: leitura.contactId,
+        channel_session_id: decisao.canalId,
+      },
+      ...(p.podeAbrir ? [p.podeAbrir] : []),
+    );
     return aberta.conversation_id;
   } catch (err) {
     throw recusaDaAbertura(err, { canalEscolhido: decisao.canalId, requestId: p.requestId, t: p.t });
@@ -528,6 +563,12 @@ export async function POST(req: NextRequest): Promise<Response> {
         organizationId,
         telefone: entrada.phone_number ?? "",
         canalEscolhido: entrada.channel_session_id,
+        ...(authz.via === "session"
+          ? {
+              podeAbrir: (id: string) =>
+                podeAbrirConversa(supabase, createAdminClient(), { organizationId, actor }, id, requestId),
+            }
+          : {}),
         requestId,
         t,
       }));
@@ -542,6 +583,12 @@ export async function POST(req: NextRequest): Promise<Response> {
             organizationId,
             conversationId: entrada.conversation_id,
             canalEscolhido: entrada.channel_session_id,
+            ...(authz.via === "session"
+              ? {
+                  podeAbrir: (id: string) =>
+                    podeAbrirConversa(supabase, createAdminClient(), { organizationId, actor }, id, requestId),
+                }
+              : {}),
             requestId,
             t,
           })
@@ -618,7 +665,6 @@ export async function POST(req: NextRequest): Promise<Response> {
       chave === null
         ? { tipo: "executou", resposta: await enviar(), status: 201 }
         : await comIdempotencia({
-            db: supabase,
             organizationId,
             endpoint: ENDPOINT,
             chave,

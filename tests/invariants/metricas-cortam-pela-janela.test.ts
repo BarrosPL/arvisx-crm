@@ -309,7 +309,10 @@ beforeAll(() => {
       ('${ORG}', '${CV_BOT}', '${SESSION}', ${CT(5)}, 'text', 'outbound', 'ai',   null,        '${DE_CURTO}T12:00:10+00'),
       ('${ORG}', '${CV_FORA_BOT}', '${SESSION}', ${CT(6)}, 'text', 'inbound',  'crm',  null,    '2026-06-10T10:00:00+00'),
       ('${ORG}', '${CV_FORA_BOT}', '${SESSION}', ${CT(6)}, 'text', 'outbound', 'user', '${AGENT}', '2026-06-10T10:05:00+00'),
-      ('${ORG}', '${CV_FORA_BOT}', '${SESSION}', ${CT(6)}, 'text', 'inbound',  'crm',  null,    '${DE_CURTO}T09:00:00+00'),
+      -- (9905) Sem recebida nova em julho: com ela, julho seria um ATENDIMENTO novo
+      -- (35 dias parada > régua do abandono) com 1ª resposta dentro da janela, e o
+      -- caso deixaria de ser o que ele prova. A régua por atendimento tem teste
+      -- próprio em ttfr-por-atendimento.test.ts.
       ('${ORG}', '${CV_FORA_BOT}', '${SESSION}', ${CT(6)}, 'text', 'outbound', 'user', '${AGENT}', '${DE_CURTO}T09:30:00+00'),
       ('${ORG}', '${CV_DEPOIS}', '${SESSION}', ${CT(7)}, 'text', 'inbound',  'crm',  null,       '${DE_CURTO}T13:00:00+00'),
       ('${ORG}', '${CV_DEPOIS}', '${SESSION}', ${CT(7)}, 'text', 'outbound', 'user', '${AGENT}', '2026-08-05T13:01:00+00'),

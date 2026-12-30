@@ -41,6 +41,8 @@ interface Props {
   /** O agente desta página. A medida do papel é DELE — ver `ComoOPapelEstaIndo`. */
   agentId: string | null;
   disabled?: boolean;
+  /** Com a IA incluída no plano, o único modelo possível (ver `ModelPicker`). */
+  somenteOModelo?: string;
 }
 
 /**
@@ -179,6 +181,7 @@ export function PainelDoOperador(props: Props) {
               value={props.model}
               onChange={props.onModelChange}
               disabled={desabilitado}
+              somenteOModelo={props.somenteOModelo}
               // O estado vazio é legítimo aqui e precisa ter NOME: chamá-lo de
               // "Selecione um modelo" faria parecer pendência o que é escolha.
               placeholder={

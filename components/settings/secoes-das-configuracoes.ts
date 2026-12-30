@@ -166,6 +166,13 @@ const DO_PROTOTIPO: ReadonlyArray<{ titulo: string; itens: ReadonlyArray<ItemDas
           frase: "Contas, categorias e moeda",
         },
         {
+          // 1.180: a conta em que a empresa recebe pela conversa (módulo opcional).
+          href: "/app/settings/pagamentos",
+          label: "Receber pagamentos",
+          icone: "money",
+          frase: "Conta para receber dos clientes",
+        },
+        {
           href: "/app/settings/conversoes",
           label: "Conversões",
           icone: "chart",

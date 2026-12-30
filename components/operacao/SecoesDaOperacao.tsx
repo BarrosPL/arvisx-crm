@@ -9,6 +9,7 @@
  */
 import Link from "next/link";
 
+import { LinkPorPapel } from "@/components/auth/LinkPorPapel";
 import { useT } from "@/hooks/i18n/useT";
 import { kindLabel } from "@/lib/ai/agent-inbox-copy";
 import { rotuloDoEstadoDoCanal } from "@/lib/channels/estado";
@@ -495,9 +496,9 @@ export function SecoesDaOperacao({
               {corte.estadoDoMomento && f.canais.length === 0 && <li className="text-xs text-text-muted">{t("Nenhum.")}</li>}
               {f.canais.map((c) => (
                 <li key={c.channel_session_id} className="text-xs">
-                  <Link href="/app/connections" className="font-semibold text-ouro-texto hover:underline">
+                  <LinkPorPapel href="/app/connections" className="font-semibold text-ouro-texto hover:underline" semAcesso={c.numero ?? nr}>
                     {c.numero ?? nr}
-                  </Link>{" "}
+                  </LinkPorPapel>{" "}
                   · {c.provedor} · {rotuloDoEstadoDoCanal(c.status, t)}
                   {c.motivo ? ` · ${c.motivo}` : ""}
                 </li>

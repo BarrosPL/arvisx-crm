@@ -64,6 +64,7 @@ const ORG = "11111111-1111-4111-8111-111111111111";
 const OUTRA_ORG = "99999999-9999-4999-8999-999999999999";
 const LEAD = "22222222-2222-4222-8222-222222222222";
 const LEAD_DE_FORA = "66666666-6666-4666-8666-666666666666";
+const LEAD_EM_REAL = "77777777-7777-4777-8777-777777777777";
 const CONTATO = "33333333-3333-4333-8333-333333333333";
 const CONTATO_DE_FORA = "44444444-4444-4444-8444-444444444444";
 const TOKEN = "a0a0a0a0-0000-4000-8000-0000000000a1";
@@ -79,9 +80,14 @@ function banco(tabelas: Record<string, Linha[]>) {
   const leituras: Array<{ tabela: string; filtros: Array<[string, unknown]> }> = [];
   function from(tabela: string) {
     const filtros: Array<[string, unknown]> = [];
+    const listas: Array<[string, unknown[]]> = [];
     leituras.push({ tabela, filtros });
     let inserida: Linha | null = null;
-    const casa = () => (tabelas[tabela] ?? []).filter((l) => filtros.every(([c, v]) => l[c] === v));
+    const casa = () =>
+      (tabelas[tabela] ?? []).filter(
+        (l) =>
+          filtros.every(([c, v]) => l[c] === v) && listas.every(([c, vs]) => vs.includes(l[c])),
+      );
     const q: Record<string, unknown> = {
       select: () => q,
       eq(c: string, v: unknown) {
@@ -90,6 +96,16 @@ function banco(tabelas: Record<string, Linha[]>) {
       },
       order: () => q,
       limit: () => q,
+      // `.in` da régua do contato pessoal (`semLinhasPessoais`).
+      in(c: string, vs: unknown[]) {
+        listas.push([c, vs]);
+        return q;
+      },
+      // A lista lê paginada (`lerPaginado`): devolve a página inteira e a contagem.
+      range: async (de: number, ate: number) => {
+        const todas = casa();
+        return { data: todas.slice(de, ate + 1), error: null, count: todas.length };
+      },
       insert(linha: Linha) {
         inserida = { id: "venda-nova", created_at: "2026-12-29T00:00:00Z", ...linha };
         inserts.push({ tabela, linha });
@@ -106,6 +122,9 @@ function banco(tabelas: Record<string, Linha[]>) {
   return { cliente: { from: vi.fn(from) }, inserts, leituras };
 }
 
+/** O negócio e o contato da venda são pessoais? (régua do contato pessoal) */
+const estado = { leadPessoal: false };
+
 const VENDAS = [
   { id: "v-org", organization_id: ORG, lead_id: LEAD, valor_cents: 100 },
   { id: "v-outra", organization_id: OUTRA_ORG, lead_id: LEAD, valor_cents: 999 },
@@ -118,11 +137,18 @@ function montar() {
       { id: OUTRA_ORG, currency: "brl" },
     ],
     crm_leads: [
-      { id: LEAD, organization_id: ORG, contact_id: CONTATO, currency: null },
+      {
+        id: LEAD,
+        organization_id: ORG,
+        contact_id: CONTATO,
+        currency: null,
+        contato_pessoal: estado.leadPessoal,
+      },
       { id: LEAD_DE_FORA, organization_id: OUTRA_ORG, contact_id: CONTATO_DE_FORA, currency: null },
+      { id: LEAD_EM_REAL, organization_id: ORG, contact_id: CONTATO, currency: "BRL", contato_pessoal: false },
     ],
     contacts: [
-      { id: CONTATO, organization_id: ORG },
+      { id: CONTATO, organization_id: ORG, is_personal: estado.leadPessoal },
       { id: CONTATO_DE_FORA, organization_id: OUTRA_ORG },
     ],
     vendas_registradas: VENDAS,
@@ -153,6 +179,7 @@ function postar(corpo: unknown, headers: Record<string, string> = BEARER) {
 }
 
 beforeEach(() => {
+  estado.leadPessoal = false;
   vi.clearAllMocks();
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true, count: 1, limit: 30, window_sec: 60 } as never);
 });
@@ -193,6 +220,36 @@ describe("POST /api/v1/vendas — token de integração", () => {
     expect(leituraDoNegocio?.filtros).toContainEqual(["organization_id", ORG]);
     expect(createClient).not.toHaveBeenCalled();
     expect(requireRole).not.toHaveBeenCalled();
+  });
+
+  it("a moeda do pedido vence a do negócio: contrato em euro num card em real", async () => {
+    tokenDe();
+    const admin = montar();
+
+    const res = await postar({ lead_id: LEAD_EM_REAL, valor_cents: 70_000, data: "2026-12-25", currency: "eur" });
+
+    expect(res.status, await res.clone().text()).toBe(201);
+    expect(admin.inserts[0]!.linha).toMatchObject({ lead_id: LEAD_EM_REAL, valor_cents: 70_000, currency: "EUR" });
+  });
+
+  it("sem moeda no pedido, a do negócio continua valendo", async () => {
+    tokenDe();
+    const admin = montar();
+
+    const res = await postar({ lead_id: LEAD_EM_REAL, valor_cents: 70_000, data: "2026-12-25" });
+
+    expect(res.status, await res.clone().text()).toBe(201);
+    expect(admin.inserts[0]!.linha).toMatchObject({ currency: "BRL" });
+  });
+
+  it("moeda que o produto não serve: 422 e nada gravado", async () => {
+    tokenDe();
+    const admin = montar();
+
+    const res = await postar({ lead_id: LEAD, valor_cents: 100, data: "2026-12-20", currency: "XYZ" });
+
+    expect(res.status).toBe(422);
+    expect(admin.inserts).toHaveLength(0);
   });
 
   it("token inválido: 401 e nada gravado", async () => {
@@ -261,8 +318,10 @@ describe("POST /api/v1/vendas — token de integração", () => {
     expect(res.status).toBe(201);
     expect(admin.inserts).toHaveLength(1);
     expect(vi.mocked(comIdempotencia)).toHaveBeenCalledWith(
-      expect.objectContaining({ organizationId: ORG, chave: CHAVE, endpoint: "POST /api/v1/vendas", db: admin.cliente }),
+      expect.objectContaining({ organizationId: ORG, chave: CHAVE, endpoint: "POST /api/v1/vendas" }),
     );
+    // Desde a 1.179 o recibo é sempre do admin client, dentro de `comIdempotencia`: a rota não o passa.
+    expect(vi.mocked(comIdempotencia).mock.calls[0]![0]).not.toHaveProperty("db");
   });
 
   it("reenvio da mesma chave devolve a venda já gravada, sem novo INSERT", async () => {
@@ -324,6 +383,19 @@ describe("GET /api/v1/vendas — token de integração", () => {
     expect(corpo.data.map((v) => v.id)).toEqual(["v-org"]);
     const leitura = admin.leituras.find((l) => l.tabela === "vendas_registradas");
     expect(leitura?.filtros).toContainEqual(["organization_id", ORG]);
+  });
+
+  it("venda de contato pessoal não sai para o token (token não é pessoa)", async () => {
+    tokenDe({ scopes: ["mcp:read"] });
+    estado.leadPessoal = true;
+    montar();
+
+    const res = await GET(
+      new NextRequest(`http://localhost/api/v1/vendas?lead_id=${LEAD}`, { headers: BEARER }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { data: unknown[] }).data).toEqual([]);
   });
 
   it("token sem mcp:read: 403", async () => {

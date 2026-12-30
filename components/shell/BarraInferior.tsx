@@ -8,6 +8,7 @@ import { IconeDoMenu, type NomeDoIcone } from "@/components/shell/IconeDoMenu";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { destinosDaInterface } from "@/lib/navigation/interface";
+import { destinoAberto } from "@/lib/navigation/destino-aberto";
 import { usePecaDoRodape, type PecaDoRodape } from "@/lib/ui/rodape-ocupado";
 import { usePrefetchPorIntencao } from "@/hooks/navigation/prefetchPorIntencao";
 import { cn } from "@/lib/utils";
@@ -115,7 +116,8 @@ export function BarraInferior() {
     ).map((d) => d.href),
   );
   const abas = ABAS.filter((a) => visiveis.has(a.href));
-  const naRota = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  // Upstream 1.180: a mesma regra da barra lateral (a página de um funil mantém a aba Funis acesa).
+  const naRota = (href: string) => destinoAberto(pathname, href);
   const naAba = (aba: (typeof ABAS)[number]) => naRota(aba.href) || (aba.irmas ?? []).some(naRota);
   const emAlgumaAba = abas.some(naAba);
 

@@ -38,8 +38,15 @@ import {
   versionCreateSchema,
 } from "@/lib/ai/agents/validation";
 import { publicarVersao, reverterParaVersao, salvarRascunhoDaVersao } from "@/lib/ai/agents/edicao";
+import {
+  MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES,
+  versaoNoModeloDaChaveDaPlataforma,
+} from "@/lib/ai/modelo-da-chave-da-plataforma";
+import { lerAmbiente } from "@/lib/instalacao/ambiente";
 
 const UUID_RX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** A forma de `impressaoDaVersao`: sha256 em hexadecimal. */
+const IMPRESSAO_RX = /^[0-9a-f]{64}$/;
 
 type ActionResult<T = void> =
   | { ok: true; data?: T }
@@ -222,8 +229,20 @@ export async function saveAgentDraftAction(
 export async function publishAgentAction(
   agentId: string,
   versionId: string,
+  /**
+   * A impressão do rascunho que a caixa de publicar mostrou (a página a calcula
+   * com `impressaoDaVersao`). OBRIGATÓRIA: pela tela só se publica o que foi
+   * visto. Se a linha de agora já não der a mesma, a resposta é `rascunho_mudou`
+   * e nada é publicado.
+   */
+  impressaoVista: string,
 ): Promise<ActionResult<{ version_id: string; previous_version_id: string | null }>> {
-  if (!UUID_RX.test(agentId) || !UUID_RX.test(versionId)) {
+  if (
+    !UUID_RX.test(agentId) ||
+    !UUID_RX.test(versionId) ||
+    typeof impressaoVista !== "string" ||
+    !IMPRESSAO_RX.test(impressaoVista)
+  ) {
     return { ok: false, error: "invalid_request" };
   }
   const guard = await ensureAdmin();
@@ -240,6 +259,7 @@ export async function publishAgentAction(
     agentId,
     versionId,
     ator: { userId: authUser.id, apiTokenId: null, requestId },
+    impressaoVista,
   });
   if (!r.ok) return r;
 
@@ -350,7 +370,12 @@ export async function createMcpAgentAction(
     return { ok: false, error: "internal_error", message: agentErr?.message };
   }
 
-  const v = parsed.data.version;
+  // O agente pago pela chave da PLATAFORMA roda só no Haiku (decisão do dono do
+  // produto, 27/12/2026 — `lib/ai/modelo-da-chave-da-plataforma.ts`).
+  const v = versaoNoModeloDaChaveDaPlataforma(
+    parsed.data.version,
+    lerAmbiente().chavesDeProvedor[MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.provider] === true,
+  ).versao;
   const { error: versionErr } = await admin.from("ai_agent_versions").insert({
     organization_id: activeOrg.orgId,
     agent_id: agentRow.id,

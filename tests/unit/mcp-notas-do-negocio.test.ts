@@ -11,6 +11,10 @@ import { bancoEmMemoria, type BancoEmMemoria } from "../helpers/banco-em-memoria
 
 const h = vi.hoisted(() => ({ audit: vi.fn(async (..._args: unknown[]) => undefined) }));
 vi.mock("@/lib/audit", () => ({ audit: h.audit }));
+// Desde a 1.179 o recibo da Idempotency-Key é do servidor (`createAdminClient`):
+// aqui ele lê e grava no mesmo banco em memória do teste.
+const recibo = vi.hoisted(() => ({ cliente: null as unknown }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => recibo.cliente }));
 
 const { crmAddLeadNote, crmListLeadNotes } = await import("@/lib/mcp/tools/notas-do-negocio");
 import type { McpContext } from "@/lib/mcp/types";
@@ -97,6 +101,7 @@ beforeEach(() => {
       },
     ],
   });
+  recibo.cliente = banco.cliente;
 });
 
 type Resposta = Record<string, unknown>;

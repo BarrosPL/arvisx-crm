@@ -279,7 +279,9 @@ describe("a release chega à página de changelog da LP", () => {
 
   it("toda seção do CHANGELOG segue o cabeçalho que a LP sabe ler", () => {
     // A mesma expressão de deskcomm-site/lib/changelog.ts (CABECALHO_VERSAO).
-    const CABECALHO_VERSAO = /^## \[(\d+\.\d+\.\d+)\]\s*[—–-]\s*(\d{4}-\d{2}-\d{2})\s*$/;
+    // ArvisX: aceita também a versão do fork (`1.180.0-arvisx.1`), numeração própria que
+    // não colide com a do upstream (docs/doctrine/versionamento.md, tags de fork).
+    const CABECALHO_VERSAO = /^## \[(\d+\.\d+\.\d+(?:-arvisx\.\d+)?)\]\s*[—–-]\s*(\d{4}-\d{2}-\d{2})\s*$/;
     const cabecalhos = changelog.split("\n").filter((l) => l.startsWith("## "));
     const fora = cabecalhos.filter((l) => !CABECALHO_VERSAO.test(l) && l.trim() !== "## [Não lançado]");
     expect(fora, "seção que a página de changelog da LP não reconheceria").toEqual([]);

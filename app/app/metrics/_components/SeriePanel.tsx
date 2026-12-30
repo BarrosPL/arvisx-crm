@@ -20,7 +20,6 @@ import {
   BarrasPorDia,
   CartaoDoPainel,
   corDaSerie,
-  CurvaDoPeriodo,
   SeletorSegmentado,
   VerEmTabela,
 } from "@/components/painel";
@@ -143,23 +142,16 @@ export function SeriePanel({ funis, janela }: { funis: FunilDaSerie[]; janela: J
         <p className="text-sm text-muted-foreground">{t("Sem ganhos no período.")}</p>
       ) : (
         <>
-          {granularidade === "dia" ? (
-            <CurvaDoPeriodo
-              testId="ganhos-no-tempo"
-              titulo={tituloDoGrafico}
-              rotulos={rotulos}
-              series={series}
-              semTabela
-            />
-          ) : (
-            <BarrasPorDia
-              testId="ganhos-no-tempo"
-              titulo={tituloDoGrafico}
-              rotulos={rotulos}
-              series={series}
-              semTabela
-            />
-          )}
+          {/* Colunas em toda granularidade, como no protótipo `ads-desempenho`:
+              ganho é contagem por balde, e a coluna mostra o dia parado como
+              vão, sem a linha "inventar" a passagem entre dois pontos. */}
+          <BarrasPorDia
+            testId="ganhos-no-tempo"
+            titulo={tituloDoGrafico}
+            rotulos={rotulos}
+            series={series}
+            semTabela
+          />
 
           <VerEmTabela
             rotulo={t("Ver em tabela (Período · Ganhos)")}

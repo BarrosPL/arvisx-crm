@@ -162,6 +162,7 @@ function ItemDeResposta({
                 size="sm"
                 className={celular ? "hidden" : "w-10 shrink-0 px-0 lg:w-8"}
                 aria-label={t("Ações de {nome}").replace("{nome}", template.title)}
+                title={t("Ações de {nome}").replace("{nome}", template.title)}
               >
                 <DotsThree weight="bold" />
               </Button>

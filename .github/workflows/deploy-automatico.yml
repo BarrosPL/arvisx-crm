@@ -1,0 +1,195 @@
+name: deploy-automatico
+
+# O DEPLOY DO CRM DA ARVISX (Easypanel, serviço arvisx/crm) — fork ArvisX.
+#
+# Regra (decisão do dono, 27/12/2026): nada vai ao ar sem o CI COMPLETO verde
+# na `main`. Única exceção (30/12/2026): o passo "O acervo de .changes/ cabe na
+# tela da VPS?" do ci.yml, que pede corte de release (colide com o upstream). Este workflow espera, para o MESMO commit da `main`:
+#   ci, e2e, perf                       → todos `success`
+#   Publicar imagem Docker (GHCR)       → `success`, com o artefato
+#                                         `digests-imagens` do job juntar-manifestos
+# e só então troca APP_IMAGE, WORKER_IMAGE e SCHEDULER_IMAGE pelos digests
+# daquele commit e pede a publicação ao Easypanel. Quem dispara é o fim de
+# qualquer um desses quatro workflows; o último a terminar verde é o que
+# encontra tudo pronto. As migrações do banco NÃO rodam aqui: o init do
+# serviço (deploy/arvisx/crm/init.sh) as aplica quando ele sobe.
+#
+# Desligar sem PR:     gh variable set DEPLOY_AUTOMATICO --body off
+# Religar:             gh variable delete DEPLOY_AUTOMATICO
+# Rollback / à mão:    gh workflow run deploy-automatico.yml -f commit=<sha>
+# Manual completo:     docs/arvisx/ci/DEPLOY-AUTOMATICO.md
+
+on:
+  workflow_run:
+    workflows: [ci, e2e, perf, "Publicar imagem Docker (GHCR)"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "SHA (completo) do commit da main a pôr no ar — também serve de rollback"
+        required: true
+        type: string
+
+# Só leitura: listar runs e baixar o artefato dos digests. Quem escreve no
+# Easypanel é o token dele (secret), não o GITHUB_TOKEN.
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  conferir:
+    # Só no repositório da ArvisX (nunca em fork) e só para runs de PUSH na
+    # `main` deste mesmo repositório — `branches: [main]` sozinho também casaria
+    # com PR vindo de uma branch chamada `main` de um fork.
+    if: github.repository == 'BarrosPL/arvisx-crm' && ( github.event_name == 'workflow_dispatch' || ( github.event.workflow_run.event == 'push' && ( github.event.workflow_run.conclusion == 'success' || ( github.event.workflow_run.path == '.github/workflows/ci.yml' && github.event.workflow_run.conclusion == 'failure' ) ) && github.event.workflow_run.head_repository.full_name == github.repository ) )
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      publicar: ${{ steps.conferir.outputs.publicar }}
+      commit: ${{ steps.conferir.outputs.commit }}
+      run_imagens: ${{ steps.conferir.outputs.run_imagens }}
+    steps:
+      - name: O commit tem o CI completo verde e as imagens publicadas?
+        id: conferir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENTO: ${{ github.event_name }}
+          COMMIT_MANUAL: ${{ inputs.commit }}
+          COMMIT_RUN: ${{ github.event.workflow_run.head_sha }}
+          LIGADO: ${{ vars.DEPLOY_AUTOMATICO }}
+        run: |
+          set -euo pipefail
+          nao() { echo "publicar=nao" >> "$GITHUB_OUTPUT"; echo "$1" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
+
+          if [ "$EVENTO" = "workflow_dispatch" ]; then
+            commit=$(printf '%s' "$COMMIT_MANUAL" | tr -d '[:space:]')
+            [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::informe o SHA completo (40 caracteres) do commit"; exit 1; }
+            # O commit tem de estar CONTIDO na main (identical/behind).
+            estado=$(gh api "repos/${GITHUB_REPOSITORY}/compare/main...${commit}" --jq .status)
+            case "$estado" in
+              identical|behind) ;;
+              *) echo "::error::o commit ${commit:0:12} não está contido na main (${estado})"; exit 1 ;;
+            esac
+          else
+            commit="$COMMIT_RUN"
+            if [ "${LIGADO:-}" = "off" ]; then
+              nao "Deploy automático DESLIGADO (variável DEPLOY_AUTOMATICO=off). Nada foi publicado."
+            fi
+            # Só o topo da main vai ao ar sozinho: se a main já andou, quem
+            # publica é o run do commit novo (o mais velho já foi superado).
+            topo=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
+            [ "$topo" = "$commit" ] || nao "O commit ${commit:0:12} já não é o topo da main (${topo:0:12}); quem publica é o run do commit novo."
+          fi
+          echo "commit=${commit}" >> "$GITHUB_OUTPUT"
+
+          # O run mais recente de cada workflow para este commit, em push na main.
+          runs=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${commit}&event=push&per_page=100" \
+            --jq '.workflow_runs[] | select(.head_branch == "main") | [.path, (.id|tostring), .status, (.conclusion // ""), .created_at] | @tsv')
+          falta=""
+          run_imagens=""
+          for wf in .github/workflows/ci.yml .github/workflows/e2e.yml .github/workflows/perf.yml .github/workflows/publish-image.yml; do
+            linha=$(printf '%s\n' "$runs" | awk -F'\t' -v w="$wf" '$1 == w' | sort -t$'\t' -k5 | tail -1)
+            if [ -z "$linha" ]; then falta="${falta} ${wf##*/}(sem run)"; continue; fi
+            id=$(cut -f2 <<<"$linha"); status=$(cut -f3 <<<"$linha"); concl=$(cut -f4 <<<"$linha")
+            echo "${wf##*/}: run ${id} ${status} ${concl}"
+            if [ "$wf" = .github/workflows/ci.yml ] && [ "$status" = "completed" ] && [ "$concl" = "failure" ]; then
+              # EXCEÇÃO ÚNICA (decisão do Lucas, 30/12/2026): o passo do acervo de
+              # .changes/ pede corte de release, e cortar release no fork colide
+              # com a numeração do upstream. Ele é o ÚNICO vermelho aceito: só
+              # passa se os jobs que falharam forem `verify` (o agregador) e
+              # `verify-parte (1)`, e se nesta o único passo vermelho for o do
+              # acervo. Qualquer outro passo ou job vermelho barra o deploy.
+              outros=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/jobs?per_page=100" --jq '
+                .jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")
+                | . as $j
+                | if $j.name == "verify" then empty
+                  elif $j.name == "verify-parte (1)" then
+                    ($j.steps[] | select(.conclusion == "failure" or .conclusion == "cancelled")
+                      | select(.name != "O acervo de .changes/ cabe na tela da VPS?")
+                      | "\($j.name) › \(.name)")
+                  else $j.name end')
+              acervo=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/jobs?per_page=100" --jq '
+                .jobs[] | select(.name == "verify-parte (1)") | .steps[]
+                | select(.name == "O acervo de .changes/ cabe na tela da VPS?" and .conclusion == "failure") | .name')
+              if [ -z "$outros" ] && [ -n "$acervo" ]; then
+                echo "ci.yml: vermelho SÓ no passo do acervo de .changes/ (exceção aprovada) — conta como verde." | tee -a "$GITHUB_STEP_SUMMARY"
+                concl=success
+              else
+                echo "ci.yml: vermelho fora da exceção do acervo: $(paste -sd ';' - <<<"$outros")" | tee -a "$GITHUB_STEP_SUMMARY"
+              fi
+            fi
+            if [ "$status" != "completed" ] || [ "$concl" != "success" ]; then
+              falta="${falta} ${wf##*/}(${status}/${concl:-…})"
+            fi
+            [ "$wf" = .github/workflows/publish-image.yml ] && run_imagens="$id"
+          done
+          if [ -n "$falta" ]; then
+            if [ "$EVENTO" = "workflow_dispatch" ]; then
+              echo "::error::o commit ${commit:0:12} não tem o CI completo verde:${falta}"; exit 1
+            fi
+            nao "Ainda não: o commit ${commit:0:12} espera${falta}. O deploy sai quando o último terminar verde."
+          fi
+          echo "run_imagens=${run_imagens}" >> "$GITHUB_OUTPUT"
+          echo "publicar=sim" >> "$GITHUB_OUTPUT"
+          echo "Commit ${commit:0:12}: ci, e2e, perf e imagens verdes — segue para o deploy." | tee -a "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: [conferir]
+    if: needs.conferir.outputs.publicar == 'sim'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Um deploy por vez, e nunca cancelar um que já começou: se outro chegar no
+    # meio, ele espera (o GitHub mantém só o pendente mais novo na fila). O
+    # script é idempotente — digests iguais aos do ar não publicam de novo.
+    concurrency:
+      group: deploy-crm-arvisx
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            deploy/arvisx/crm/publicar-no-easypanel.py
+            hostgator-setup-kit/_common.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Baixar os digests do commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ needs.conferir.outputs.run_imagens }}
+          COMMIT: ${{ needs.conferir.outputs.commit }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n digests-imagens -D "$RUNNER_TEMP/digests"
+          arquivo="$RUNNER_TEMP/digests/digests.env"
+          grep -qx "COMMIT=${COMMIT}" "$arquivo" || { echo "::error::o artefato do run ${RUN} não é do commit ${COMMIT:0:12}"; exit 1; }
+          for var in APP_DIGEST WORKER_DIGEST SCHEDULER_DIGEST; do
+            d=$(sed -n "s/^${var}=//p" "$arquivo")
+            [[ "$d" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::${var} ausente ou inválido no artefato"; exit 1; }
+            echo "${var}=${d}" >> "$GITHUB_ENV"
+          done
+
+      - name: Trocar as imagens no Easypanel e publicar
+        env:
+          EASYPANEL_URL: ${{ secrets.EASYPANEL_URL }}
+          EASYPANEL_TOKEN: ${{ secrets.EASYPANEL_TOKEN }}
+        run: python3 deploy/arvisx/crm/publicar-no-easypanel.py --publicar
+
+      # Não prova que a versão NOVA já está no ar (a antiga responde igual até
+      # a troca); prova que o domínio continua servindo o app depois do pedido:
+      # `/` 200 e `/app` 307 (CLAUDE.md, "Deploy em produção").
+      - name: O CRM continua no ar?
+        env:
+          URL: ${{ vars.CRM_URL || 'https://crm.arvisx.com.br' }}
+        run: |
+          set -uo pipefail
+          sleep 60
+          for i in $(seq 1 30); do
+            raiz=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$URL/")
+            app=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$URL/app")
+            echo "tentativa ${i}: / ${raiz} · /app ${app}"
+            if [ "$raiz" = 200 ] && [ "$app" = 307 ]; then exit 0; fi
+            sleep 20
+          done
+          echo "::error::depois de ~11 min o CRM não respondeu / 200 e /app 307 — confira o Easypanel"
+          exit 1

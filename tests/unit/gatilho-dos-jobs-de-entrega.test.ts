@@ -157,9 +157,29 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
   // --- os outros checks obrigatórios ------------------------------------------
   // Mesmo mecanismo, mesmo desfecho: `skipped` conta como check satisfeito.
   // Desligar qualquer um destes faz o PR entrar sem ter sido testado.
-  "ci.yml::verify-parte": {
+  // CI rápido por área (fork ArvisX, 27/12/2026): as 10 partes só rodam no CI
+  // COMPLETO — sempre fora de pull_request (a área é `completo` por construção)
+  // e no PR que mexe em infraestrutura. No PR de código ou de docs quem mede é
+  // o `verify-rapido`, e o agregador `verify` só aceita o pulo nesse caso
+  // (ci-main-superada-libera-o-job.test.ts).
+  "ci.yml::area": {
     condicao: null,
-    efeito: "São as partes da suíte (typecheck + lint + test:unit); sem elas o `verify` não tem o que ler.",
+    efeito:
+      "Este job responde a área do PR (scripts/ci-area-do-pr.sh). Sem ele nem as partes nem o " +
+      "`verify-rapido` rodam, e os agregadores `verify` e `invariants` reprovam — o PORTAO deles " +
+      "exige `success` aqui.",
+  },
+  "ci.yml::verify-parte": {
+    condicao: "needs.area.outputs.area == 'completo'",
+    efeito:
+      "São as partes da suíte (typecheck + lint + test:unit); sem elas o `verify` não tem o que " +
+      "ler. Pulam só no PR cuja área não é `completo` — e aí o `verify` exige o `verify-rapido`.",
+  },
+  "ci.yml::verify-rapido": {
+    condicao: "needs.area.result == 'success' && needs.area.outputs.area != 'completo'",
+    efeito:
+      "É o `verify` do PR de código ou de docs: cercas, auditorias, typecheck, lint e os testes " +
+      "unitários relacionados. Pulado no CI completo, onde quem mede são as partes.",
   },
   // A suíte foi dividida em partes (tempo medido, ver ci.yml); o nome que a
   // branch protection exige continua sendo `verify`, agora o agregado.
@@ -190,7 +210,11 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
   // `cancelled` em vez de medir as duas — cobertura declarada que o CI cancela é
   // o modo de falha que a #454 fecha.
   "ci.yml::invariants-majors": {
-    condicao: null,
+    // CI rápido por área: PR que não alcança o banco pula a matriz, e o
+    // agregador `invariants` só aceita o pulo nesse caso
+    // (invariants-so-aceita-o-piso-declarado.test.ts). Fora de pull_request,
+    // `banco` é sempre `sim`.
+    condicao: "needs.area.outputs.banco == 'sim'",
     efeito:
       "São as duas majors que este repo diz suportar: pg15 é o PISO real do `baseline.sql` " +
       "(`security_invoker` em view) e onde quem digita `pnpm test:db` na própria máquina cai por " +
@@ -243,6 +267,27 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
     efeito:
       "Este é o check obrigatório `e2e`, a fachada da matriz. Precisa de `always()` para " +
       "ler o resultado das partes e reprovar `skipped`.",
+  },
+  // O deploy automático do CRM da ArvisX (docs/arvisx/ci/DEPLOY-AUTOMATICO.md).
+  // Não é check de PR: roda depois do CI completo da `main`. A condição prende o
+  // job ao repositório da ArvisX e a runs de push verdes na `main` — tirá-la
+  // faria fork e PR de branch `main` chegarem perto do token do Easypanel.
+  "deploy-automatico.yml::conferir": {
+    condicao:
+      "github.repository == 'BarrosPL/arvisx-crm' && ( github.event_name == 'workflow_dispatch' || ( " +
+      "github.event.workflow_run.event == 'push' && ( github.event.workflow_run.conclusion == 'success' || ( " +
+      "github.event.workflow_run.path == '.github/workflows/ci.yml' && github.event.workflow_run.conclusion == 'failure' ) ) && " +
+      "github.event.workflow_run.head_repository.full_name == github.repository ) )",
+    efeito:
+      "Confere que ci, e2e, perf e a publicação das imagens estão verdes para o MESMO commit " +
+      "da `main` antes de qualquer deploy. O ci vermelho também acorda o job, mas só conta " +
+      "como verde quando o ÚNICO passo vermelho é o do acervo de .changes/ (exceção de 30/12/2026).",
+  },
+  "deploy-automatico.yml::deploy": {
+    condicao: "needs.conferir.outputs.publicar == 'sim'",
+    efeito:
+      "Troca as 3 imagens do serviço arvisx/crm no Easypanel pelos digests do commit e publica. " +
+      "Pulado, nada vai ao ar — que é o estado seguro.",
   },
   "perf.yml::build-and-size": {
     condicao: null,

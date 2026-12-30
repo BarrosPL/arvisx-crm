@@ -43,6 +43,8 @@ vi.mock("@/hooks/auth/AuthProvider", () => ({
     activeOrg: { orgId: ORG, name: "Org", role: "manager", currency: "BRL" },
   }),
   usePermission: () => true,
+  // As cobranças do cliente (1.180) leem os módulos ligados; nenhum aqui.
+  useModulosLigados: () => [],
 }));
 vi.mock("@/lib/api/client", () => ({
   apiClient: {

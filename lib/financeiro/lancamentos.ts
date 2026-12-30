@@ -45,7 +45,7 @@ export const LIMITE_DA_LISTAGEM = 500;
 
 /** As colunas que a listagem devolve — as mesmas na API e no MCP. */
 export const COLUNAS_DO_LANCAMENTO =
-  "id, account_id, account_plan_id, sale_id, contact_id, crm_lead_id, direction, amount_cents, currency, description, entry_date, status, paid_at, origin, reverses_entry_id, recurring_entry_id, external_provider, external_ref, proof_url, installment_number, installment_count, source_ref, created_at";
+  "id, account_id, account_plan_id, sale_id, contact_id, crm_lead_id, direction, amount_cents, currency, description, entry_date, status, paid_at, origin, reverses_entry_id, recurring_entry_id, external_provider, external_ref, proof_url, installment_number, installment_count, source_ref, supplier_id, created_at";
 
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -93,6 +93,11 @@ export const criarLancamentoSchema = z
   /** O negócio. Conferido contra a organização; sem `contact_id`, o banco herda o contato do negócio. */
   crm_lead_id: z.string().uuid().nullish(),
   /**
+   * O fornecedor (migration 9904): do cadastro próprio do Financeiro, só em
+   * SAÍDA. Conferido contra a organização antes de gravar (422 se não for dela).
+   */
+  supplier_id: z.string().uuid().nullish(),
+  /**
    * A moeda (migration 9854). Opcional: sem ela, o lançamento nasce na moeda da
    * CONTA. Com ela, precisa ser a moeda da conta — o saldo de uma conta nunca
    * mistura moedas (422 nomeando as duas).
@@ -130,6 +135,10 @@ export const criarLancamentoSchema = z
   .refine((d) => !d.external_ref || d.external_provider, {
     message: "Informe o provedor (external_provider) junto com a referência.",
     path: ["external_provider"],
+  })
+  .refine((d) => !d.supplier_id || d.direction === "out", {
+    message: "Fornecedor só vale para lançamento de saída (a pagar).",
+    path: ["supplier_id"],
   });
 export type CriarLancamento = z.infer<typeof criarLancamentoSchema>;
 
@@ -176,6 +185,12 @@ export const filtroDeLancamentosSchema = z.object({
   crm_lead_id: opcional(z.string().uuid("Negócio inválido.")),
   /** Só os lançamentos desta moeda (migration 9854). */
   currency: opcional(moedaDoPedidoSchema),
+  /** Entrada (a receber) ou saída (a pagar) — as duas listas do Financeiro. */
+  direction: opcional(z.enum(["in", "out"], { message: "Direção inválida: use in ou out." })),
+  /** Só os lançamentos desta conta. */
+  account_id: opcional(z.string().uuid("Conta inválida.")),
+  /** Só os lançamentos deste fornecedor (migration 9904). */
+  supplier_id: opcional(z.string().uuid("Fornecedor inválido.")),
 });
 export type FiltroDeLancamentos = z.infer<typeof filtroDeLancamentosSchema>;
 
@@ -245,6 +260,9 @@ export function aplicarFiltroDeLancamentos<Q extends ConsultaFiltravel<Q>>(
   if (filtro.contact_id) c = c.eq("contact_id", filtro.contact_id);
   if (filtro.crm_lead_id) c = c.eq("crm_lead_id", filtro.crm_lead_id);
   if (filtro.currency) c = c.eq("currency", filtro.currency);
+  if (filtro.direction) c = c.eq("direction", filtro.direction);
+  if (filtro.account_id) c = c.eq("account_id", filtro.account_id);
+  if (filtro.supplier_id) c = c.eq("supplier_id", filtro.supplier_id);
   if (filtro.status === "pending" || filtro.status === "paid") c = c.eq("status", filtro.status);
   if (filtro.status === "overdue") {
     if (!hoje) throw new Error("aplicarFiltroDeLancamentos: status=overdue exige `hoje`.");
@@ -277,6 +295,7 @@ export type LinhaDeLancamento = {
   installment_number: number | null;
   installment_count: number | null;
   source_ref: string | null;
+  supplier_id: string | null;
   created_at: string;
 };
 
@@ -311,7 +330,7 @@ export async function listarLancamentos(
 /** Existe nesta organização? (`maybeSingle` por id + organização.) */
 async function daOrganizacao(
   supabase: SupabaseClient,
-  tabela: "financial_accounts" | "account_plans" | "contacts" | "crm_leads",
+  tabela: "financial_accounts" | "account_plans" | "contacts" | "crm_leads" | "financial_suppliers",
   id: string,
   orgId: string,
 ): Promise<boolean> {
@@ -337,6 +356,7 @@ export type LancamentoCriado = {
   installment_number: number | null;
   installment_count: number | null;
   source_ref: string | null;
+  supplier_id: string | null;
   external_provider: ProvedorExterno | null;
   external_ref: string | null;
 };
@@ -425,6 +445,11 @@ export async function criarLancamento(
   if (dados.crm_lead_id && !(await daOrganizacao(supabase, "crm_leads", dados.crm_lead_id, orgId))) {
     return recusa(422, "validation_failed", "Negócio não encontrado nesta organização.");
   }
+  // O fornecedor (migration 9904): do cadastro desta organização. O trigger
+  // `fn_lancamento_fornecedor_da_organizacao` recusa igual no banco.
+  if (dados.supplier_id && !(await daOrganizacao(supabase, "financial_suppliers", dados.supplier_id, orgId))) {
+    return recusa(422, "validation_failed", "Fornecedor não encontrado nesta organização.");
+  }
 
   // A conta sempre tem moeda no banco (NOT NULL + CHECK); a da organização é só
   // o piso de quem leu a linha sem a coluna.
@@ -454,6 +479,7 @@ export async function criarLancamento(
       account_plan_id: dados.account_plan_id ?? null,
       contact_id: dados.contact_id ?? null,
       crm_lead_id: dados.crm_lead_id ?? null,
+      supplier_id: dados.supplier_id ?? null,
       direction: dados.direction,
       amount_cents: dados.amount_cents,
       description: dados.description,
@@ -471,7 +497,7 @@ export async function criarLancamento(
       created_by_user_id: userId,
     })
     .select(
-      "id, direction, amount_cents, currency, status, entry_date, paid_at, contact_id, crm_lead_id, installment_number, installment_count, source_ref, external_provider, external_ref",
+      "id, direction, amount_cents, currency, status, entry_date, paid_at, contact_id, crm_lead_id, installment_number, installment_count, source_ref, supplier_id, external_provider, external_ref",
     )
     .single();
 
@@ -479,7 +505,7 @@ export async function criarLancamento(
     if (error.code === "23505") return recusaDaDuplicidade(error.message, dados);
     // 23503 = FK ou o trigger de vínculo (contato/negócio de outra organização).
     if (error.code === "23503") {
-      return recusa(422, "validation_failed", "Conta, plano, contato ou negócio inválido.");
+      return recusa(422, "validation_failed", "Conta, plano, contato, negócio ou fornecedor inválido.");
     }
     return recusa(500, "internal_error", error.message);
   }

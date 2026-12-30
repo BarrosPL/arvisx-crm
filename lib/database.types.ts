@@ -1450,6 +1450,8 @@ export type Database = {
           active_kb_version_id: string | null;
           archived_at: string | null;
           channel: string;
+          cobranca_freada_em: string | null;
+          cobranca_religada_em: string | null;
           config: NonNullable<Json>;
           created_at: string;
           created_by: string | null;
@@ -1475,6 +1477,8 @@ export type Database = {
           active_kb_version_id?: string | null;
           archived_at?: string | null;
           channel?: string;
+          cobranca_freada_em?: string | null;
+          cobranca_religada_em?: string | null;
           config?: NonNullable<Json>;
           created_at?: string;
           created_by?: string | null;
@@ -1499,6 +1503,8 @@ export type Database = {
           active_kb_version_id?: string | null;
           archived_at?: string | null;
           channel?: string;
+          cobranca_freada_em?: string | null;
+          cobranca_religada_em?: string | null;
           config?: NonNullable<Json>;
           created_at?: string;
           created_by?: string | null;
@@ -3474,6 +3480,31 @@ export type Database = {
           },
         ];
       };
+      auth_tentativas: {
+        Row: {
+          bloqueado_ate: string | null;
+          dia: string;
+          falhas: number;
+          tipo: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bloqueado_ate?: string | null;
+          dia: string;
+          falhas?: number;
+          tipo: string;
+          user_id: string;
+        };
+        Update: {
+          bloqueado_ate?: string | null;
+          dia?: string;
+          falhas?: number;
+          tipo?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       automation_rule_runs: {
         Row: {
           actions_result: NonNullable<Json>;
@@ -4423,6 +4454,7 @@ export type Database = {
           reminder_bodies: NonNullable<Json>;
           reminder_body: string | null;
           reminder_channel_session_id: string | null;
+          reminder_email_enabled: boolean;
           reminder_enabled: boolean;
           reminder_extra_offsets_minutes: number[];
           reminder_sem_link_offsets_minutes: number[];
@@ -4471,6 +4503,7 @@ export type Database = {
           reminder_bodies?: NonNullable<Json>;
           reminder_body?: string | null;
           reminder_channel_session_id?: string | null;
+          reminder_email_enabled?: boolean;
           reminder_enabled?: boolean;
           reminder_extra_offsets_minutes?: number[];
           reminder_sem_link_offsets_minutes?: number[];
@@ -4518,6 +4551,7 @@ export type Database = {
           reminder_bodies?: NonNullable<Json>;
           reminder_body?: string | null;
           reminder_channel_session_id?: string | null;
+          reminder_email_enabled?: boolean;
           reminder_enabled?: boolean;
           reminder_extra_offsets_minutes?: number[];
           reminder_sem_link_offsets_minutes?: number[];
@@ -6800,6 +6834,57 @@ export type Database = {
         };
         Relationships: [];
       };
+      indicacao_repasses: {
+        Row: {
+          competencia: string;
+          created_at: string;
+          estornado_em: string | null;
+          estornado_por: string | null;
+          id: string;
+          indicadora_nome: string;
+          marcado_por: string | null;
+          moeda: string;
+          organization_id: string | null;
+          pago_em: string;
+          valor_cents: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          competencia: string;
+          created_at?: string;
+          estornado_em?: string | null;
+          estornado_por?: string | null;
+          id?: string;
+          indicadora_nome: string;
+          marcado_por?: string | null;
+          moeda?: string;
+          organization_id?: string | null;
+          pago_em: string;
+          valor_cents: number;
+        };
+        Update: {
+          competencia?: string;
+          created_at?: string;
+          estornado_em?: string | null;
+          estornado_por?: string | null;
+          id?: string;
+          indicadora_nome?: string;
+          marcado_por?: string | null;
+          moeda?: string;
+          organization_id?: string | null;
+          pago_em?: string;
+          valor_cents?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "indicacao_repasses_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       cobranca_testes_agendados: {
         Row: {
           agendado_por: string | null;
@@ -8351,6 +8436,11 @@ export type Database = {
       crm_leads: {
         Row: {
           assigned_at: string | null;
+          billing_address: string | null;
+          billing_address_same_as_delivery: boolean;
+          billing_company_name: string | null;
+          billing_tax_id: string | null;
+          billing_to: string | null;
           closed_at: string | null;
           contact_id: string | null;
           created_at: string;
@@ -8427,6 +8517,11 @@ export type Database = {
           value_cents?: number | null;
           webhook_source_id?: string | null;
           won_reason?: string | null;
+          billing_address?: string | null;
+          billing_address_same_as_delivery?: boolean;
+          billing_company_name?: string | null;
+          billing_tax_id?: string | null;
+          billing_to?: string | null;
         };
         Update: {
           assigned_at?: string | null;
@@ -8466,6 +8561,11 @@ export type Database = {
           value_cents?: number | null;
           webhook_source_id?: string | null;
           won_reason?: string | null;
+          billing_address?: string | null;
+          billing_address_same_as_delivery?: boolean;
+          billing_company_name?: string | null;
+          billing_tax_id?: string | null;
+          billing_to?: string | null;
         };
         Relationships: [
           {
@@ -10228,6 +10328,7 @@ export type Database = {
           sale_id: string | null;
           source_ref: string | null;
           status: string;
+          supplier_id: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -10257,6 +10358,7 @@ export type Database = {
           sale_id?: string | null;
           source_ref?: string | null;
           status?: string;
+          supplier_id?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -10285,6 +10387,7 @@ export type Database = {
           sale_id?: string | null;
           source_ref?: string | null;
           status?: string;
+          supplier_id?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -10331,10 +10434,75 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "financial_entries_supplier_id_fkey";
+            columns: ["supplier_id"];
+            isOneToOne: false;
+            referencedRelation: "financial_suppliers";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "financial_entries_reverses_entry_id_fkey";
             columns: ["reverses_entry_id"];
             isOneToOne: false;
             referencedRelation: "financial_entries";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      financial_suppliers: {
+        Row: {
+          created_at: string;
+          default_account_plan_id: string | null;
+          document: string | null;
+          email: string | null;
+          id: string;
+          is_active: boolean;
+          name: string;
+          notes: string | null;
+          organization_id: string;
+          phone: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          default_account_plan_id?: string | null;
+          document?: string | null;
+          email?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          notes?: string | null;
+          organization_id: string;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          default_account_plan_id?: string | null;
+          document?: string | null;
+          email?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          notes?: string | null;
+          organization_id?: string;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "financial_suppliers_default_account_plan_id_fkey";
+            columns: ["default_account_plan_id"];
+            isOneToOne: false;
+            referencedRelation: "account_plans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "financial_suppliers_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
             referencedColumns: ["id"];
           },
         ];
@@ -13631,6 +13799,96 @@ export type Database = {
           },
         ];
       };
+      organization_payment_gateways: {
+        Row: {
+          account_id: string | null;
+          account_name: string | null;
+          api_key_encrypted: string;
+          api_key_iv: string;
+          api_key_last4: string;
+          api_key_tag: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          is_active: boolean;
+          mode: string;
+          organization_id: string;
+          prontidao: Json | null;
+          prontidao_em: string | null;
+          provider: string;
+          ultimo_aviso_em: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          webhook_id: string | null;
+          webhook_locator: string;
+          webhook_secret_encrypted: string | null;
+          webhook_secret_iv: string | null;
+          webhook_secret_last4: string | null;
+          webhook_secret_tag: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id?: string | null;
+          account_name?: string | null;
+          api_key_encrypted: string;
+          api_key_iv: string;
+          api_key_last4: string;
+          api_key_tag: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_active?: boolean;
+          mode: string;
+          organization_id: string;
+          prontidao?: Json | null;
+          prontidao_em?: string | null;
+          provider: string;
+          ultimo_aviso_em?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          webhook_id?: string | null;
+          webhook_locator?: string;
+          webhook_secret_encrypted?: string | null;
+          webhook_secret_iv?: string | null;
+          webhook_secret_last4?: string | null;
+          webhook_secret_tag?: string | null;
+        };
+        Update: {
+          account_id?: string | null;
+          account_name?: string | null;
+          api_key_encrypted?: string;
+          api_key_iv?: string;
+          api_key_last4?: string;
+          api_key_tag?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_active?: boolean;
+          mode?: string;
+          organization_id?: string;
+          prontidao?: Json | null;
+          prontidao_em?: string | null;
+          provider?: string;
+          ultimo_aviso_em?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          webhook_id?: string | null;
+          webhook_locator?: string;
+          webhook_secret_encrypted?: string | null;
+          webhook_secret_iv?: string | null;
+          webhook_secret_last4?: string | null;
+          webhook_secret_tag?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "organization_payment_gateways_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       organization_resend_accounts: {
         Row: {
           api_key_ciphertext: string;
@@ -13913,6 +14171,169 @@ export type Database = {
           },
           {
             foreignKeyName: "pacing_ledger_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pagamento_recebimentos: {
+        Row: {
+          ao_pagar: string;
+          aviso_token_hash: string;
+          baixa_motivo: string | null;
+          baixado_por_user_id: string | null;
+          cancelada_em: string | null;
+          cancelada_por_user_id: string | null;
+          chave_de_idempotencia: string | null;
+          conferida_em: string | null;
+          conferir_motivo: string | null;
+          contact_id: string | null;
+          conversation_id: string | null;
+          created_at: string;
+          criado_por_agente_id: string | null;
+          criado_por_user_id: string | null;
+          descricao: string | null;
+          enviado_em: string | null;
+          external_id: string | null;
+          gateway_id: string | null;
+          id: string;
+          instrumento: string | null;
+          lead_id: string | null;
+          link_url: string | null;
+          moeda: string;
+          organization_id: string;
+          origem: string;
+          pago_em: string | null;
+          pix_copia_e_cola: string | null;
+          proposta_id: string | null;
+          prova: string | null;
+          provedor: string;
+          provedor_ref: string | null;
+          referencia: string | null;
+          status: string;
+          updated_at: string;
+          valida_ate: string | null;
+          valor_cents: number;
+          valor_devolvido_cents: number | null;
+          valor_pago_cents: number | null;
+          vence_em: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          ao_pagar?: string;
+          aviso_token_hash: string;
+          baixa_motivo?: string | null;
+          baixado_por_user_id?: string | null;
+          cancelada_em?: string | null;
+          cancelada_por_user_id?: string | null;
+          chave_de_idempotencia?: string | null;
+          conferida_em?: string | null;
+          conferir_motivo?: string | null;
+          contact_id?: string | null;
+          conversation_id?: string | null;
+          created_at?: string;
+          criado_por_agente_id?: string | null;
+          criado_por_user_id?: string | null;
+          descricao?: string | null;
+          enviado_em?: string | null;
+          external_id?: string | null;
+          gateway_id?: string | null;
+          id?: string;
+          instrumento?: string | null;
+          lead_id?: string | null;
+          link_url?: string | null;
+          moeda?: string;
+          organization_id: string;
+          origem?: string;
+          pago_em?: string | null;
+          pix_copia_e_cola?: string | null;
+          proposta_id?: string | null;
+          prova?: string | null;
+          provedor: string;
+          provedor_ref?: string | null;
+          referencia?: string | null;
+          status?: string;
+          updated_at?: string;
+          valida_ate?: string | null;
+          valor_cents: number;
+          valor_devolvido_cents?: number | null;
+          valor_pago_cents?: number | null;
+          vence_em?: string | null;
+        };
+        Update: {
+          ao_pagar?: string;
+          aviso_token_hash?: string;
+          baixa_motivo?: string | null;
+          baixado_por_user_id?: string | null;
+          cancelada_em?: string | null;
+          cancelada_por_user_id?: string | null;
+          chave_de_idempotencia?: string | null;
+          conferida_em?: string | null;
+          conferir_motivo?: string | null;
+          contact_id?: string | null;
+          conversation_id?: string | null;
+          created_at?: string;
+          criado_por_agente_id?: string | null;
+          criado_por_user_id?: string | null;
+          descricao?: string | null;
+          enviado_em?: string | null;
+          external_id?: string | null;
+          gateway_id?: string | null;
+          id?: string;
+          instrumento?: string | null;
+          lead_id?: string | null;
+          link_url?: string | null;
+          moeda?: string;
+          organization_id?: string;
+          origem?: string;
+          pago_em?: string | null;
+          pix_copia_e_cola?: string | null;
+          proposta_id?: string | null;
+          prova?: string | null;
+          provedor?: string;
+          provedor_ref?: string | null;
+          referencia?: string | null;
+          status?: string;
+          updated_at?: string;
+          valida_ate?: string | null;
+          valor_cents?: number;
+          valor_devolvido_cents?: number | null;
+          valor_pago_cents?: number | null;
+          vence_em?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pagamento_recebimentos_contato_fk";
+            columns: ["contact_id"];
+            isOneToOne: false;
+            referencedRelation: "contacts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pagamento_recebimentos_conta_fk";
+            columns: ["organization_id", "gateway_id"];
+            isOneToOne: false;
+            referencedRelation: "organization_payment_gateways";
+            referencedColumns: ["organization_id", "id"];
+          },
+          {
+            foreignKeyName: "pagamento_recebimentos_conversation_id_fkey";
+            columns: ["conversation_id"];
+            isOneToOne: false;
+            referencedRelation: "conversations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pagamento_recebimentos_lead_id_fkey";
+            columns: ["lead_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_leads";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pagamento_recebimentos_organization_id_fkey";
             columns: ["organization_id"];
             isOneToOne: false;
             referencedRelation: "organizations";
@@ -17429,6 +17850,14 @@ export type Database = {
       // `decrypt_cpf(uuid, text)` com o propósito da leitura. O argumento é opcional
       // no cliente porque a chamada de um argumento continua válida — é o export.
       decrypt_cpf: { Args: { p_contact_id: string; p_purpose?: string | null }; Returns: string };
+      contato_pessoal:
+        | { Args: { p: Database["public"]["Tables"]["crm_proposals"]["Row"] }; Returns: boolean }
+        | { Args: { t: Database["public"]["Tables"]["crm_tasks"]["Row"] }; Returns: boolean }
+        | { Args: { d: Database["public"]["Tables"]["demandas"]["Row"] }; Returns: boolean }
+        | { Args: { e: Database["public"]["Tables"]["followup_enrollments"]["Row"] }; Returns: boolean }
+        | { Args: { j: Database["public"]["Tables"]["cron_jobs"]["Row"] }; Returns: boolean }
+        | { Args: { a: Database["public"]["Tables"]["crm_lead_activities"]["Row"] }; Returns: boolean }
+        | { Args: { p: Database["public"]["Tables"]["people"]["Row"] }; Returns: boolean };
       emit_event: {
         Args: {
           p_entity_id: string;
@@ -17465,6 +17894,7 @@ export type Database = {
             };
             Returns: Json;
           };
+      fn_abandono_horas: { Args: { p_settings: Json }; Returns: number };
       fn_activity_report: {
         Args: { p_from: string; p_limit?: number; p_org: string; p_to: string; p_tz?: string };
         Returns: Json;
@@ -17656,6 +18086,10 @@ export type Database = {
           name: string;
         }[];
       };
+      fn_atendimentos_da_conversa: {
+        Args: { p_conversation: string; p_inatividade: unknown };
+        Returns: { first_human_out: string; first_in: string }[];
+      };
       fn_atrito_jaccard: { Args: { a: string; b: string }; Returns: number };
       fn_atrito_metrics: {
         Args: {
@@ -17694,6 +18128,18 @@ export type Database = {
         Returns: Json;
       };
       fn_autonomous_turn_revoked: { Args: { p_job: string; p_org: string }; Returns: boolean };
+      fn_aviso_ao_alcance: {
+        Args: { p_org: string; p_para: string; p_ref_id: string; p_ref_kind: string };
+        Returns: boolean;
+      };
+      fn_aviso_aponta_para_algo_que_existe: {
+        Args: { p_org: string; p_ref_id: string; p_ref_kind: string };
+        Returns: boolean;
+      };
+      fn_aviso_de_contato_pessoal: {
+        Args: { p_org: string; p_ref_id: string; p_ref_kind: string };
+        Returns: boolean;
+      };
       fn_buscar_trechos_das_fontes: {
         Args: {
           p_embedding: string;
@@ -17969,10 +18415,12 @@ export type Database = {
         Args: { p_campos: Json; p_contato: string; p_org: string };
         Returns: Json;
       };
+      fn_contatos_pessoais_de_outras_pessoas: { Args: Record<PropertyKey, never>; Returns: string[] };
       fn_conversa_remove_trechos_do_rag: {
         Args: { p_conversation: string; p_org: string };
         Returns: number;
       };
+      fn_conversas_pessoais_de_outras_pessoas: { Args: Record<PropertyKey, never>; Returns: string[] };
       fn_conversation_assign: {
         Args: {
           p_conversation_id: string;
@@ -18582,6 +19030,7 @@ export type Database = {
       };
       fn_lgpd_redigir_tool_calls: { Args: { p_tool_calls: Json }; Returns: Json };
       fn_lgpd_rotulo_anonimizado: { Args: { p_contact_id: string }; Returns: string };
+      fn_limite_de_tentativas_do_auth: { Args: { event: Json }; Returns: Json };
       fn_limite_do_plano: { Args: { p_org: string; p_recurso: string }; Returns: number };
       fn_log_event: {
         Args: { p_event_type: string; p_organization_id: string; p_payload?: Json };
@@ -18735,6 +19184,14 @@ export type Database = {
         Args: { p_conversation_id: string; p_organization_id: string };
         Returns: number;
       };
+      fn_passagens_para_pessoa: {
+        Args: { p_ate: string; p_desde: string; p_org: string };
+        Returns: Json;
+      };
+      fn_passagens_registro_desde: {
+        Args: { p_ate: string; p_desde: string; p_org: string };
+        Returns: string;
+      };
       fn_passar_conversas_do_contato: {
         Args: { p_contact: string; p_dono: string; p_org: string };
         Returns: number;
@@ -18827,6 +19284,43 @@ export type Database = {
         Returns: string;
       };
       fn_registrar_jid_do_aviso: { Args: { p_jid: string; p_org: string }; Returns: undefined };
+      fn_financeiro_saldo_das_contas: {
+        Args: { p_org: string };
+        Returns: {
+          account_id: string;
+          currency: string;
+          entradas_cents: number;
+          is_active: boolean;
+          kind: string;
+          name: string;
+          opening_balance_cents: number;
+          saidas_cents: number;
+          saldo_cents: number;
+        }[];
+      };
+      fn_financeiro_totais_da_selecao: {
+        Args: {
+          p_account?: string;
+          p_ate?: string;
+          p_contact?: string;
+          p_currency?: string;
+          p_de?: string;
+          p_direction?: string;
+          p_hoje: string;
+          p_lead?: string;
+          p_org: string;
+          p_supplier?: string;
+        };
+        Returns: {
+          aberto_cents: number;
+          aberto_qtd: number;
+          currency: string;
+          pago_cents: number;
+          pago_qtd: number;
+          vencido_cents: number;
+          vencido_qtd: number;
+        }[];
+      };
       fn_relatorio_financeiro: {
         Args: { p_ate: string; p_de: string; p_org: string };
         Returns: Json;

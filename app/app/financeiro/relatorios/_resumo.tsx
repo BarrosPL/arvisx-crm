@@ -1,0 +1,437 @@
+"use client";
+/**
+ * Relatórios › Resumo do período (o antigo Faturamento, sem os lançamentos).
+ *
+ * ⚠️ NENHUM NÚMERO É CALCULADO AQUI. Todos vêm prontos de
+ * `fn_relatorio_financeiro`, e isso é o desenho: somar na tela o que a API
+ * devolve paginado é como um relatório passa a mentir sem ninguém perceber. Esta
+ * tela formata e dispõe; ela não faz conta.
+ *
+ * A única exceção é a porcentagem de cada forma de pagamento sobre o faturado, e
+ * ela é uma razão entre dois números que já vieram somados — não uma segunda
+ * apuração dos mesmos dados.
+ *
+ * ⚠️ MOEDAS DIFERENTES NÃO SE SOMAM (#1531). Com lançamentos ou comandas em mais
+ * de uma moeda no período, cada moeda ganha o seu bloco — cartões, ticket
+ * médio e listas —, com os números que o relatório já devolve separados em
+ * `por_moeda`. A ordem dos blocos é a única decisão da tela, e ela não é uma
+ * conta: a moeda da organização primeiro, as demais em ordem alfabética.
+ */
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { Fragment, useState } from "react";
+
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
+import {
+  BarrasDeRanking,
+  CartaoDeNumero,
+  CartaoDoPainel,
+  CelulaDoPainel,
+  EsqueletoDoPainel,
+  FaixaDeNumeros,
+  GradeDoPainel,
+  corDaSerie,
+} from "@/components/painel";
+import { RankingsDeNegociosGanhos } from "@/components/relatorios/rankings-de-negocios-ganhos";
+import { useT } from "@/hooks/i18n/useT";
+import { diaDeHojeLocal } from "@/lib/ai/pacing-knobs";
+import { apiClient } from "@/lib/api/client";
+import { rotuloDoContato, type ContatoNomeavel } from "@/lib/contacts/rotulo-do-contato";
+import { formatCents } from "@/lib/money";
+
+import { classeDoNumeroQueCabe } from "./_numero-que-cabe";
+import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
+
+const CONTATOS_POR_PAGINA = 100;
+
+type Forma = { nome: string; quantidade: number; total_cents: number };
+type Profissional = { attendant_user_id: string | null; itens: number; comissao_cents: number };
+type Servico = { nome: string; quantidade: number; total_cents: number };
+type Cliente = { contact_id: string; comandas: number; total_cents: number };
+
+/** O que o relatório devolve no topo e, com as mesmas chaves, para cada moeda. */
+type Totais = {
+  entradas_cents: number;
+  saidas_cents: number;
+  saldo_cents: number;
+  comandas_finalizadas: number;
+  comandas_estornadas: number;
+  faturado_cents: number;
+  ticket_medio_cents: number;
+  por_forma: Forma[];
+  por_profissional: Profissional[];
+  por_servico: Servico[];
+  por_cliente: Cliente[];
+};
+
+type Relatorio = Totais & {
+  de: string;
+  ate: string;
+  por_moeda?: Record<string, Totais>;
+};
+
+/** O formato de `/api/v1/team/assignable`: o nome vem em `full_name`. */
+type Pessoa = { user_id: string; full_name: string | null };
+
+/**
+ * O período padrão do relatório no calendário de quem usa a tela (#2935).
+ * `toISOString()` dava o dia UTC: depois das 21h em Brasília o "até" pulava para
+ * amanhã e, no último dia do mês, o "dia 1º" saltava para o mês seguinte. O
+ * `primeiroDoMes` é derivado do MESMO `hoje` local, então os dois andam juntos.
+ */
+export const hoje = () => diaDeHojeLocal();
+export const primeiroDoMes = () => `${hoje().slice(0, 7)}-01`;
+
+/**
+ * Um bloco por moeda, na ordem de `formatSomaPorMoeda` (lib/money.ts): a moeda
+ * da organização primeiro, as demais em ordem alfabética do código ISO —
+ * determinística, para o bloco não trocar de lugar a cada recarga.
+ *
+ * Sem `por_moeda` (período vazio, ou o banco ainda sem a migration 0444), um
+ * bloco só com os números do topo na moeda da organização. Numa organização em
+ * real é a tela de antes; em outra moeda, não.
+ *
+ * ponytail: nenhuma rota grava `currency` em comanda, lançamento ou recorrência
+ * — as linhas nascem 'BRL' pelo default da coluna, a mesma classe de defeito que
+ * a 0400 corrigiu para os negócios nascidos da conversa. Até a escrita herdar `organizations.currency`,
+ * uma organização em outra moeda vê o período com movimento em R$ e o vazio na
+ * moeda dela (e, sem a 0444, os totais em BRL saem com o símbolo dela). Teto
+ * conhecido; o upgrade é a escrita herdar a moeda, e este fallback fica certo.
+ */
+function blocosPorMoeda(r: Relatorio, moedaDaOrg: string): Array<[string, Totais]> {
+  const blocos = Object.entries(r.por_moeda ?? {});
+  if (blocos.length === 0) return [[moedaDaOrg, r]];
+  return blocos.sort(([a], [b]) =>
+    a === moedaDaOrg ? -1 : b === moedaDaOrg ? 1 : a.localeCompare(b),
+  );
+}
+
+/**
+ * RELATÓRIOS › RESUMO DO PERÍODO (fase 1 do Módulo Financeiro, protótipo
+ * `financeiro/`, tela "Relatórios"). É o painel que era o Faturamento, sem os
+ * lançamentos: eles mudaram de lugar para A receber e A pagar, que agora têm
+ * tela própria (`app/app/financeiro/_titulos.tsx`). DRE e Fluxo de caixa são
+ * da fase 2 e não aparecem nas abas.
+ */
+export function ResumoDoPeriodo({ moedaDaOrg }: { moedaDaOrg: string }) {
+  const t = useT();
+  const [de, setDe] = useState(primeiroDoMes);
+  const [ate, setAte] = useState(hoje);
+
+  const relatorio = useQuery({
+    queryKey: ["relatorio", "financeiro", de, ate],
+    queryFn: async () =>
+      (await apiClient.get<{ data: Relatorio }>(`/api/v1/reports/financeiro?de=${de}&ate=${ate}`))
+        .data,
+  });
+
+  // Os nomes de quem atendeu não vêm do relatório: ele devolve o id, e juntar
+  // aqui evita que a função no banco precise conhecer a tabela de equipe.
+  const equipe = useQuery({
+    queryKey: ["team", "assignable"],
+    queryFn: async () => (await apiClient.get<{ data: Pessoa[] }>("/api/v1/team/assignable")).data,
+  });
+
+  const nomeDe = (id: string | null) => {
+    if (!id) return t("Sem responsável");
+    const p = (equipe.data ?? []).find((x) => x.user_id === id);
+    return p ? rotuloDoMembro(p, t) : t("Sem responsável");
+  };
+
+  const blocos = relatorio.data ? blocosPorMoeda(relatorio.data, moedaDaOrg) : [];
+  const idsDosClientes = [
+    ...new Set(blocos.flatMap(([, totais]) => totais.por_cliente.map((cliente) => cliente.contact_id))),
+  ].sort();
+  const contatos = useQuery({
+    queryKey: ["contacts", "para-relatorio", idsDosClientes],
+    enabled: idsDosClientes.length > 0,
+    queryFn: async ({ signal }) => {
+      const porId: Record<string, ContatoNomeavel> = {};
+      for (let i = 0; i < idsDosClientes.length; i += CONTATOS_POR_PAGINA) {
+        const lote = idsDosClientes.slice(i, i + CONTATOS_POR_PAGINA);
+        const params = new URLSearchParams({ limit: String(lote.length) });
+        for (const id of lote) params.append("id", id);
+        const { data } = await apiClient.get<{ data: Array<ContatoNomeavel & { id: string }> }>(
+          `/api/v1/contacts?${params}`,
+          { signal },
+        );
+        for (const contato of data) porId[contato.id] = contato;
+      }
+      return porId;
+    },
+  });
+  const nomeDoContato = (id: string) => rotuloDoContato(contatos.data?.[id], t);
+
+  const variasMoedas = blocos.length > 1;
+  const campoDeData =
+    "h-11 w-full min-w-0 rounded-sm border border-border-control bg-surface px-3 text-sm font-normal text-text lg:h-[38px] lg:w-auto";
+  const rotuloDeData = "grid min-w-0 gap-1 text-xs font-semibold text-text-muted";
+
+  return (
+    <div className="flex flex-col gap-4 lg:gap-5">
+      <CabecalhoDaPagina
+        titulo={t("Relatórios")}
+        sub={t("O resultado do período, por categoria e no tempo.")}
+      />
+      <nav aria-label={t("Seções")} className="flex gap-1 overflow-x-auto border-b border-border" data-testid="abas-dos-relatorios">
+        <Link
+          href="/app/financeiro/relatorios"
+          aria-current="page"
+          className="-mb-px flex min-h-11 items-center border-b-2 border-ouro px-3 text-sm font-semibold whitespace-nowrap text-text no-underline lg:min-h-10"
+        >
+          {t("Resumo do período")}
+        </Link>
+      </nav>
+      <CartaoDoPainel className="lg:py-3">
+        <form
+          className="grid grid-cols-2 items-end gap-2 lg:flex lg:flex-wrap"
+          onSubmit={(e) => e.preventDefault()}
+        >
+          <label className={rotuloDeData}>
+            {t("De")}
+            <input
+              type="date"
+              value={de}
+              data-testid="periodo-de"
+              onChange={(e) => setDe(e.target.value)}
+              className={campoDeData}
+            />
+          </label>
+          <label className={rotuloDeData}>
+            {t("Até")}
+            <input
+              type="date"
+              value={ate}
+              data-testid="periodo-ate"
+              onChange={(e) => setAte(e.target.value)}
+              className={campoDeData}
+            />
+          </label>
+        </form>
+      </CartaoDoPainel>
+
+      {relatorio.isError ? (
+        <p className="text-sm text-destructive">{t("Não foi possível carregar o período.")}</p>
+      ) : null}
+
+      {variasMoedas ? (
+        <p className="text-sm text-text-muted">
+          {t("Moedas diferentes não se somam: cada uma tem o seu bloco.")}
+        </p>
+      ) : null}
+
+      {relatorio.isLoading ? <EsqueletoDoPainel forma="numeros" quantidade={5} /> : null}
+
+      {/*
+        Com UMA moeda o bloco entra sem moldura nem título. A moldura só aparece
+        quando há o que separar.
+      */}
+      {blocos.map(([moeda, totais], i) => {
+        const bloco = (
+          <BlocoDaMoeda
+            moeda={moeda}
+            totais={totais}
+            comAviso={i === 0}
+            nomeDe={nomeDe}
+            nomeDoContato={nomeDoContato}
+          />
+        );
+        return variasMoedas ? (
+          <section key={moeda} data-testid={`bloco-${moeda}`} className="flex flex-col gap-4">
+            <h2 className="font-display text-base font-[650]">{moeda}</h2>
+            {bloco}
+          </section>
+        ) : (
+          <Fragment key={moeda}>{bloco}</Fragment>
+        );
+      })}
+
+      {/*
+        Etiquetas que mais vendem e clientes que mais compram (#4280): o MESMO
+        período dos campos acima — o bloco não tem seletor próprio.
+      */}
+      <RankingsDeNegociosGanhos de={de} ate={ate} />
+    </div>
+  );
+}
+
+/**
+ * Os números de UMA moeda: cartões, "Entrou, saiu e saldo" e as quatro listas.
+ *
+ * ⚠️ Todo valor aqui é da moeda do bloco, inclusive a porcentagem de cada forma
+ * de pagamento, que é sobre o faturado DESTA moeda. Dividir o real pelo
+ * faturado das duas moedas juntas seria a soma entre moedas voltando por
+ * outra porta.
+ */
+function BlocoDaMoeda({
+  moeda,
+  totais,
+  comAviso,
+  nomeDe,
+  nomeDoContato,
+}: {
+  moeda: string;
+  totais: Totais;
+  comAviso: boolean;
+  nomeDe: (id: string | null) => string;
+  nomeDoContato: (id: string) => string;
+}) {
+  const t = useT();
+  const dinheiro = (centavos: number) => formatCents(centavos, moeda);
+  const fatia = (centavos: number) =>
+    totais.faturado_cents > 0 ? `${Math.round((centavos / totais.faturado_cents) * 100)}%` : "—";
+
+  /**
+   * O nome da linha leva a dica com a quantidade (e a fatia): o desenho mostra
+   * o valor, e o número que já estava na linha continua a um passar de mouse.
+   */
+  const nomeComDica = (nome: string, dica: string) => <span title={dica}>{nome}</span>;
+
+  return (
+    <>
+      <FaixaDeNumeros colunas={5} rotulo={t("Faturamento")}>
+        <CartaoDeNumero
+          testId="numero-faturado"
+          destaque
+          className={classeDoNumeroQueCabe(dinheiro(totais.faturado_cents), true)}
+          rotulo={t("Faturado")}
+          valor={dinheiro(totais.faturado_cents)}
+          nota={
+            <span data-testid="resumo-de-comandas">
+              {totais.comandas_finalizadas} {t("comanda(s) finalizada(s)")}
+              {totais.comandas_estornadas > 0
+                ? ` · ${totais.comandas_estornadas} ${t("estornada(s)")}`
+                : ""}
+            </span>
+          }
+        />
+        <CartaoDeNumero testId="numero-entrou" className={classeDoNumeroQueCabe(dinheiro(totais.entradas_cents))} rotulo={t("Entrou")} valor={dinheiro(totais.entradas_cents)} />
+        <CartaoDeNumero testId="numero-saiu" className={classeDoNumeroQueCabe(dinheiro(totais.saidas_cents))} rotulo={t("Saiu")} valor={dinheiro(totais.saidas_cents)} />
+        <CartaoDeNumero testId="numero-saldo" className={classeDoNumeroQueCabe(dinheiro(totais.saldo_cents))} rotulo={t("Saldo")} valor={dinheiro(totais.saldo_cents)} />
+        <CartaoDeNumero
+          testId="numero-ticket-medio"
+          className={classeDoNumeroQueCabe(dinheiro(totais.ticket_medio_cents))}
+          rotulo={t("Ticket médio")}
+          valor={dinheiro(totais.ticket_medio_cents)}
+        />
+      </FaixaDeNumeros>
+
+      <GradeDoPainel>
+        <CelulaDoPainel colunas={5}>
+          {/*
+            ⚠️ O FATURADO E O QUE ENTROU PODEM DIFERIR, e isso não é defeito: uma
+            comanda fechada hoje pode ter lançamento com data de amanhã, e um
+            lançamento manual (aluguel, material) não veio de comanda nenhuma.
+            Comparar os dois é erro de leitura, e o aviso (o rodapé do cartão)
+            existe para que ninguém passe a tarde procurando a diferença. Com
+            várias moedas, ele entra só no primeiro bloco: repetido em cada um,
+            viraria ruído que ninguém lê.
+          */}
+          <CartaoDoPainel
+            titulo={t("Entrou, saiu e saldo")}
+            subtitulo={t("Os três cartões acima lado a lado, na mesma escala.")}
+            rodape={
+              comAviso
+                ? t(
+                    "O faturado soma comandas; o que entrou soma lançamentos pagos. Os dois não precisam bater.",
+                  )
+                : undefined
+            }
+            data-testid="entrou-saiu-saldo"
+          >
+            <BarrasDeRanking
+              rotulo={t("Entrou, saiu e saldo")}
+              linhas={[
+                {
+                  chave: "entrou",
+                  rotulo: t("Entrou"),
+                  valor: totais.entradas_cents,
+                  exibicao: dinheiro(totais.entradas_cents),
+                  cor: corDaSerie(0),
+                },
+                {
+                  chave: "saiu",
+                  rotulo: t("Saiu"),
+                  valor: totais.saidas_cents,
+                  exibicao: dinheiro(totais.saidas_cents),
+                  cor: corDaSerie(2),
+                },
+                {
+                  chave: "saldo",
+                  rotulo: t("Saldo"),
+                  valor: totais.saldo_cents,
+                  exibicao: dinheiro(totais.saldo_cents),
+                  cor: "var(--color-primary)",
+                },
+              ]}
+            />
+          </CartaoDoPainel>
+        </CelulaDoPainel>
+
+        <CelulaDoPainel colunas={7}>
+          <CartaoDoPainel titulo={t("Serviços que mais faturaram")}>
+            <BarrasDeRanking
+              rotulo={t("Serviços que mais faturaram")}
+              textoVazio={t("Nenhum item no período.")}
+              linhas={totais.por_servico.map((sv) => ({
+                chave: sv.nome,
+                rotulo: nomeComDica(sv.nome, String(sv.quantidade)),
+                valor: sv.total_cents,
+                exibicao: dinheiro(sv.total_cents),
+              }))}
+            />
+          </CartaoDoPainel>
+        </CelulaDoPainel>
+      </GradeDoPainel>
+
+      <GradeDoPainel>
+        <CelulaDoPainel colunas={4}>
+          <CartaoDoPainel titulo={t("Por forma de pagamento")}>
+            <BarrasDeRanking
+              rotulo={t("Por forma de pagamento")}
+              textoVazio={t("Nenhuma comanda no período.")}
+              linhas={totais.por_forma.map((f) => ({
+                chave: f.nome,
+                rotulo: nomeComDica(f.nome, `${f.quantidade} · ${fatia(f.total_cents)}`),
+                valor: f.total_cents,
+                exibicao: dinheiro(f.total_cents),
+                depois: `· ${fatia(f.total_cents)}`,
+              }))}
+            />
+          </CartaoDoPainel>
+        </CelulaDoPainel>
+
+        <CelulaDoPainel colunas={4}>
+          <CartaoDoPainel titulo={t("Comissão por pessoa")}>
+            <BarrasDeRanking
+              rotulo={t("Comissão por pessoa")}
+              textoVazio={t("Nenhuma comissão no período.")}
+              cor={corDaSerie(1)}
+              linhas={totais.por_profissional.map((p) => ({
+                chave: p.attendant_user_id ?? "sem",
+                rotulo: nomeComDica(nomeDe(p.attendant_user_id), String(p.itens)),
+                valor: p.comissao_cents,
+                exibicao: dinheiro(p.comissao_cents),
+              }))}
+            />
+          </CartaoDoPainel>
+        </CelulaDoPainel>
+
+        <CelulaDoPainel colunas={4}>
+          <CartaoDoPainel titulo={t("Clientes que mais gastaram")}>
+            <BarrasDeRanking
+              rotulo={t("Clientes que mais gastaram")}
+              textoVazio={t("Nenhum cliente no período.")}
+              linhas={totais.por_cliente.map((c) => ({
+                chave: c.contact_id,
+                rotulo: nomeComDica(nomeDoContato(c.contact_id), String(c.comandas)),
+                valor: c.total_cents,
+                exibicao: dinheiro(c.total_cents),
+              }))}
+            />
+          </CartaoDoPainel>
+        </CelulaDoPainel>
+      </GradeDoPainel>
+    </>
+  );
+}

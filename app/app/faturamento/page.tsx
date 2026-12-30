@@ -1,59 +1,24 @@
 import { redirect } from "next/navigation";
 
-import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
-import { ROLE_RANK } from "@/lib/auth/types";
-import { moedaDaOrganizacao } from "@/lib/catalogo/moeda-da-org";
-import { filtroDaUrlDoFaturamento } from "@/lib/financeiro/resumo-do-vinculo";
-import { createClient } from "@/lib/supabase/server";
-
-import { Faturamento } from "./_client";
-
-export const dynamic = "force-dynamic";
-
 /**
- * O FATURAMENTO — a terceira ponta do módulo financeiro.
+ * ENDEREÇO ANTIGO. O Faturamento virou o Módulo Financeiro (fase 1, telas
+ * aprovadas pelo Lucas em 30/12/2026): os números do período estão em
+ * Financeiro › Relatórios, e os lançamentos em A receber e A pagar.
  *
- * Configurações › Financeiro descreve para onde o dinheiro vai. CRM › Comandas é
- * onde o dia acontece. Esta tela responde "quanto entrou, de que forma, e quanto
- * cada pessoa tem a receber" — a pergunta que se faz no fim do mês, e a razão de
- * ela ficar em Análise.
- *
- * `viewer` porque conferir o faturamento não é privilégio de quem lança. O que a
- * RLS impede é ele ver o de outra organização.
- *
- * Os LANÇAMENTOS moram aqui e não numa tela própria, pelo mesmo motivo que o
- * catálogo financeiro tem três listas numa página: registrar o aluguel e ver o
- * saldo do mês são o mesmo ato mental. Separá-los obrigaria a pular entre telas
- * para responder "já paguei isso?".
- *
- * A MOEDA DA ORGANIZAÇÃO vem daqui, do servidor, e não do relatório: ela não é
- * uma conta, é a ordem dos blocos (a da casa primeiro) e a moeda do período sem
- * movimento — sem ela, um mês vazio não teria em que moeda escrever "0,00".
- * Enquanto a escrita não herdar a moeda da organização, as linhas nascem em
- * BRL: o limite está descrito em `blocosPorMoeda` (_client.tsx).
- *
- * O FILTRO DA URL (`?situacao=vencidos`, `?contact_id=`, `?crm_lead_id=`) é lido
- * aqui, no servidor, para a primeira pintura já sair filtrada: são os links do
- * bloco "Financeiro" da ficha do contato e do negócio.
+ * Sem filtro, vai para A receber (decisão do Lucas). Com filtro (`situacao`,
+ * `contact_id`, `crm_lead_id` — os links do bloco "Financeiro" da ficha e os
+ * salvos), também, e a query vai junto: o link continua mostrando o que
+ * mostrava.
  */
 export default async function Page({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const user = await requireAuth();
-  const org = await resolveActiveOrg(user);
-  if (!org) redirect("/app");
-
-  const moedaDaOrg = await moedaDaOrganizacao(await createClient(), org.orgId);
-
-  return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <Faturamento
-        podeLancar={ROLE_RANK[org.role] >= ROLE_RANK.agent}
-        moedaDaOrg={moedaDaOrg}
-        filtroInicial={filtroDaUrlDoFaturamento(await searchParams)}
-      />
-    </div>
-  );
+  const params = new URLSearchParams();
+  for (const [chave, valor] of Object.entries(await searchParams)) {
+    for (const v of Array.isArray(valor) ? valor : valor === undefined ? [] : [valor]) params.append(chave, v);
+  }
+  const qs = params.toString();
+  redirect(`/app/financeiro/a-receber${qs ? `?${qs}` : ""}`);
 }

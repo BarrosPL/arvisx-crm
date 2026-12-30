@@ -26,6 +26,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { lerCorpoComTeto } from "@/lib/api/corpo-com-teto";
 import { comIdDaRequisicao, fail } from "@/lib/api/wrappers";
 import { appDaConexaoDireta } from "@/lib/channels/meta-social/app";
 import { processarEventosDiretos } from "@/lib/channels/meta-social/ingest";
@@ -52,8 +53,13 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const requestId = randomUUID();
-  const rawBody = await req.text();
-  if (rawBody.length > TETO_DO_CORPO) return fail("invalid_request", "payload_too_large", 413, { requestId });
+  const lido = await lerCorpoComTeto(req, TETO_DO_CORPO, {
+    requestId,
+    acimaDoTeto: "payload_too_large",
+    codigo: "invalid_request",
+  });
+  if (!lido.ok) return lido.response;
+  const rawBody = await lido.corpo.text();
 
   const { appId, appSecret } = await appDaConexaoDireta();
   if (!appSecret || !verifyMetaSignature(rawBody, req.headers.get("x-hub-signature-256"), appSecret)) {

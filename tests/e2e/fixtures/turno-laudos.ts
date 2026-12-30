@@ -8,8 +8,9 @@ import { seedPlatformPlaybook } from "../../../lib/agent-engine/agent/playbook-s
 import { completeJob, enqueueJob, type JobRow } from "../../../lib/agent-engine/queue/queue";
 import { ehVistoAzul } from "../../support/waha-visto-azul";
 import { slugDeFunil } from "../../../lib/pipelines/pipeline-editing";
+import { bufToBytea, encryptKey } from "../../../lib/crypto/aes_gcm";
 import type { AtoresDasExtensoes } from "./catalogo-extensoes";
-import type { ProvedorDoTurnoLaudos } from "./provedores-turno-laudos";
+import { MODELOS_DO_TURNO, type ProvedorDoTurnoLaudos } from "./provedores-turno-laudos";
 
 export interface ConversaDoLaudo {
   org: string;
@@ -113,10 +114,24 @@ export async function criarTurnosDoLaudo(atores: AtoresDasExtensoes, registry: I
         organization_id: org, name: `Agente sintético do laudo ${randomUUID().slice(0, 8)}`, // ai_agents_name_unique operation_mode: "automatic",
         system_prompt: "Use somente fatos confirmados. Não diagnostique nem prometa resultado de laudo.",
       });
+      // Em OpenAI, a versão usa a chave da EMPRESA: pela chave da instalação, o
+      // agente rodaria no modelo da chave da plataforma (decisão de 27/12/2026,
+      // `lib/ai/modelo-da-chave-da-plataforma.ts`), e o caso deixaria de medir o
+      // SDK da OpenAI. Em Anthropic, segue na chave da instalação.
+      let credencial: string | null = null;
+      if (provedor === "openai") {
+        const cifrada = encryptKey("chave-sintetica-openai");
+        credencial = await inserir("ai_provider_credentials", {
+          organization_id: org, provider: "openai", label: `Laudos sintéticos ${randomUUID().slice(0, 8)}`,
+          api_key_encrypted: bufToBytea(cifrada.ciphertext), api_key_iv: bufToBytea(cifrada.iv),
+          api_key_tag: bufToBytea(cifrada.tag), api_key_last4: cifrada.last4,
+          is_active: true, validated_at: new Date().toISOString(), models_available: [MODELOS_DO_TURNO.openai],
+        });
+      }
       const versao = await inserir("ai_agent_versions", {
         organization_id: org, agent_id: agente, version_number: 1, status: "published",
-        channel_session_id: canal, provider: provedor,
-        model: provedor === "anthropic" ? "claude-sonnet-4-6" : "gpt-4o-mini",
+        channel_session_id: canal, provider: provedor, credential_id: credencial,
+        model: MODELOS_DO_TURNO[provedor],
         system_prompt: "Use somente fatos confirmados. Não diagnostique nem prometa resultado de laudo.",
         max_steps: 3, split_messages: false, multimodal_input: false,
         operator_enabled: false, knowledge_source_ids: [], tool_ids: [], handoff_keywords: [], followup: {},

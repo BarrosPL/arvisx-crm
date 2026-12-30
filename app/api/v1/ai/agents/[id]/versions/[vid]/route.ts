@@ -13,13 +13,19 @@ import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { versionPatchSchema } from "@/lib/ai/agents/validation";
+import {
+  MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES,
+  versaoNoModeloDaChaveDaPlataforma,
+} from "@/lib/ai/modelo-da-chave-da-plataforma";
+import { lerAmbiente } from "@/lib/instalacao/ambiente";
+import { avisaRascunhoPorAplicativo } from "@/lib/ai/agents/aviso-de-rascunho-por-aplicativo";
 import { codigoDoEscopo, mensagemDoEscopo, validarEscopoDaVersao } from "@/lib/ai/agents/escopo";
 import { traduzir } from "@/lib/i18n/dicionario";
 
 export const dynamic = "force-dynamic";
 
 const VERSION_COLUMNS =
-  "id, organization_id, agent_id, version_number, system_prompt, provider, model, credential_id, tool_ids, trigger_config, channel_session_id, max_steps, token_budget, cost_budget_cents, history_message_window, history_token_window, handoff_keywords, handoff_tool_enabled, handoff_legal_enabled, proposal_ai_draft_enabled, cases_enabled, split_messages, split_max_chars, followup, voz_enabled, voz_quando, operator_enabled, operator_model, operator_tool_ids, status, published_at, superseded_at, created_at, created_by,pipeline_ids,knowledge_source_ids,skill_names,image_vision_enabled,provisioning_origin,inbound_debounce_ms,reply_min_interval_ms";
+  "id, organization_id, agent_id, version_number, system_prompt, provider, model, credential_id, tool_ids, trigger_config, channel_session_id, max_steps, token_budget, cost_budget_cents, history_message_window, history_token_window, handoff_keywords, handoff_tool_enabled, handoff_legal_enabled, proposal_ai_draft_enabled, cases_enabled, split_messages, split_max_chars, followup, voz_enabled, voz_quando, operator_enabled, operator_model, operator_tool_ids, status, published_at, superseded_at, created_at, created_by,pipeline_ids,knowledge_source_ids,skill_names,image_vision_enabled,provisioning_origin,inbound_debounce_ms,reply_min_interval_ms,reserve_provider,reserve_model";
 
 const UUID_RX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -102,7 +108,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
   const admin = createAdminClient();
   const { data: existing } = await admin
     .from("ai_agent_versions")
-    .select("id, status, agent_id, organization_id, followup")
+    .select("id, status, agent_id, organization_id, followup, provider, model, credential_id, operator_model")
     .eq("id", vid)
     .eq("organization_id", organizationId)
     .eq("agent_id", id)
@@ -179,6 +185,30 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
   if (patch.voz_enabled !== undefined) update.voz_enabled = patch.voz_enabled;
   if (patch.voz_quando !== undefined) update.voz_quando = patch.voz_quando;
 
+  // O agente pago pela chave da PLATAFORMA roda só no Haiku (decisão do dono do
+  // produto, 27/12/2026 — `lib/ai/modelo-da-chave-da-plataforma.ts`). O PATCH é
+  // parcial: a versão que vai ficar gravada é a soma do pedido com a de agora.
+  if (
+    patch.provider !== undefined ||
+    patch.model !== undefined ||
+    patch.credential_id !== undefined
+  ) {
+    const regra = versaoNoModeloDaChaveDaPlataforma(
+      {
+        provider: (update.provider ?? existing.provider) as string,
+        model: (update.model ?? existing.model) as string,
+        credential_id: ("credential_id" in update ? update.credential_id : existing.credential_id) as string | null,
+        operator_model: (existing.operator_model as string | null | undefined) ?? null,
+      },
+      lerAmbiente().chavesDeProvedor[MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.provider] === true,
+    );
+    if (regra.ajustada) {
+      update.provider = regra.versao.provider;
+      update.model = regra.versao.model;
+      update.operator_model = regra.versao.operator_model ?? null;
+    }
+  }
+
   const { data, error } = await admin
     .from("ai_agent_versions")
     .update(update)
@@ -201,6 +231,8 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
     requestId,
     metadata: { agent_id: id, fields: Object.keys(update) },
   });
+  // Rascunho regravado por token avisa na Central; por sessão, não (a régua é dele).
+  void avisaRascunhoPorAplicativo(admin, { organizationId, agentId: id, userId: authUserId });
 
   return ok(data, { requestId });
 }

@@ -24,8 +24,8 @@ import { sql } from "./gov-helpers";
  *
  * O segundo item é o que uma regressão de desempenho quebra: devolver a policy ao
  * estado por linha NÃO muda quem vê o quê (o item 1 continua verde) e derruba os
- * casos de plano e de tempo. Foi sabotado e conferido na triagem: a policy por
- * linha derruba os casos de plano e de tempo; o atalho mode <> own derruba os de
+ * casos de plano e de custo. Foi sabotado e conferido na triagem: a policy por
+ * linha derruba os casos de plano e de custo; o atalho mode <> own derruba os de
  * visibilidade.
  *
  * Namespace 99999999 (cada invariante tem banco próprio; followup-schema.test.ts
@@ -56,8 +56,15 @@ const SESSOES: Record<string, string> = {
 /** Quantas conversas a instalação pequena do relato tinha — o número da dor. */
 const CONVERSAS_DA_DOR = 142;
 
-/** O teto do item 3, em ms. Medido depois: ~5 ms (pg15/pg17); antes: ~220 ms. */
-const TETO_MS = 60;
+/**
+ * Quantas vezes a forma por linha tem de ler MAIS blocos que a policy de produção.
+ * Medido em 30/12/2026 (pg15, 154 conversas, sessão aquecida): 702 blocos contra
+ * 2.989 (~4,3x) — o mesmo número com a CPU livre e com o contêiner preso a 0,1 CPU.
+ */
+const FATOR_MINIMO_DE_BLOCOS = 2;
+
+/** Pares medidos depois do aquecimento (o primeiro par da sessão é descartado). */
+const PARES_MEDIDOS = 5;
 
 beforeAll(() => {
   sql(`
@@ -180,6 +187,56 @@ function contarPelaPolicy(userId: string): number {
 }
 
 /** O plano (formato json) da consulta de contagem, como o usuário a roda. */
+/**
+ * A policy de PRODUÇÃO e a forma POR LINHA (a `fn_can_view_conversation` chamada em
+ * cada conversa, que é o que a policy fazia antes do #3090), medidas LADO A LADO:
+ * mesma sessão, mesmos claims, intercaladas (produção, por linha, produção, ...).
+ * O que o runner sofrer de contenção, as duas sofrem juntas. O primeiro par aquece
+ * os caches da sessão e é descartado.
+ *
+ * A forma por linha roda como `postgres` (sem RLS) com o filtro explícito: devolve
+ * o mesmo conjunto que a policy antiga devolvia, sem DDL na transação do teste.
+ */
+function ladoALado(userId: string): {
+  producao: Array<{ ms: number; blocos: number }>;
+  porLinha: Array<{ ms: number; blocos: number }>;
+} {
+  const explicar = (consulta: string) =>
+    `explain (analyze, buffers, format json, costs off) ${consulta};
+select '#FIM#';
+`;
+  const par =
+    `set role authenticated;
+${explicar("select count(*) from public.conversations")}` +
+    `reset role;
+${explicar(
+      "select count(*) from public.conversations where public.fn_can_view_conversation(organization_id, assigned_to_user_id)",
+    )}`;
+  const saida = sql(`
+    select set_config('request.jwt.claims', '{"sub":"${userId}"}', false);
+    ${par.repeat(PARES_MEDIDOS + 1)}
+  `);
+  const medidas = saida
+    .split("#FIM#")
+    .slice(0, 2 * (PARES_MEDIDOS + 1))
+    .map((pedaco) => {
+      const json = JSON.parse(pedaco.slice(pedaco.indexOf("["))) as Array<{
+        "Execution Time": number;
+        Plan: { "Shared Hit Blocks": number; "Shared Read Blocks": number };
+      }>;
+      const raiz = json[0]!;
+      return {
+        ms: Number(raiz["Execution Time"]),
+        blocos: Number(raiz.Plan["Shared Hit Blocks"]) + Number(raiz.Plan["Shared Read Blocks"]),
+      };
+    })
+    .slice(2); // o par do aquecimento
+  return {
+    producao: medidas.filter((_, i) => i % 2 === 0),
+    porLinha: medidas.filter((_, i) => i % 2 === 1),
+  };
+}
+
 function planoDaContagem(userId: string): { texto: string; execucaoMs: number } {
   const saida = sql(`
     set role authenticated;
@@ -295,14 +352,38 @@ describe("#3090 — escopo da conversa avaliado uma vez, não por linha", () => 
     expect(sonda("por_linha")).toEqual({ visiveis: 154, execucoes: 154 });
   });
 
-  it(`conta ${CONVERSAS_DA_DOR} conversas sem pagar por linha (teto de ${TETO_MS} ms)`, () => {
+  it(`conta ${CONVERSAS_DA_DOR} conversas sem pagar por linha (lado a lado com a forma por linha)`, () => {
     // Antes do conserto, esta consulta levava ~220 ms e subia com o número de
-    // conversas; com o conserto, ~5 ms. O teto é generoso de propósito (o alvo é
-    // uma ordem de grandeza, não um piso de máquina): o que ele pega é a volta do
-    // custo por linha.
-    const tempos = [0, 1, 2].map(() => planoDaContagem(AGENTE).execucaoMs);
-    const melhor = Math.min(...tempos);
-    expect(Number.isFinite(melhor)).toBe(true);
-    expect(melhor, `tempos medidos: ${tempos.join(", ")} ms`).toBeLessThan(TETO_MS);
+    // conversas; com o conserto, ~5 a 15 ms numa máquina livre.
+    //
+    // Este caso tinha um TETO ABSOLUTO de 60 ms no melhor de 3 sessões frias, e
+    // isso media o runner, não o banco: no CI da main (ubuntu-latest, 4 vCPU, 4
+    // workers com um contêiner cada) ele mediu 170 a 230 ms e até ~1.300 ms,
+    // passando em reexecução, com o MESMO baseline que localmente mede ~15 ms
+    // (main e 65aa9e4045, a última main verde, iguais). Com o contêiner preso a
+    // 0,1 CPU a consulta mede ~900 ms tanto fria quanto aquecida, melhor de 10
+    // incluído: nenhum "melhor de N" tira a contenção de um relógio de parede.
+    //
+    // O que não depende da máquina:
+    //  1. BLOCOS lidos: determinísticos. A forma por linha relê o papel e as
+    //     configurações a cada conversa; a de produção, uma vez por disjunção.
+    //     Mesma contagem com a CPU livre e presa (702 contra 2.989).
+    //  2. TEMPO comparado com a forma por linha na MESMA sessão, intercalado:
+    //     a contenção pesa nos dois lados. A volta do custo por linha empata os
+    //     dois e reprova os itens 1 e 2.
+    // A contagem de EXECUÇÕES (o caso da sonda, acima) é a terceira prova, também
+    // independente do relógio.
+    const { producao, porLinha } = ladoALado(AGENTE);
+    const relato = `produção ${JSON.stringify(producao)} | por linha ${JSON.stringify(porLinha)}`;
+
+    const blocosProducao = Math.max(...producao.map((m) => m.blocos));
+    const blocosPorLinha = Math.min(...porLinha.map((m) => m.blocos));
+    expect(blocosProducao, relato).toBeGreaterThan(0);
+    expect(blocosProducao * FATOR_MINIMO_DE_BLOCOS, relato).toBeLessThan(blocosPorLinha);
+
+    const melhorProducao = Math.min(...producao.map((m) => m.ms));
+    const melhorPorLinha = Math.min(...porLinha.map((m) => m.ms));
+    expect(Number.isFinite(melhorProducao), relato).toBe(true);
+    expect(melhorProducao, relato).toBeLessThan(melhorPorLinha);
   });
 });

@@ -64,6 +64,7 @@ import {
   PROVEDORES_EXTERNOS,
   type Desfecho,
 } from "@/lib/financeiro/lancamentos";
+import { saldoDasContas } from "@/lib/financeiro/saldos";
 import { periodoPassaDoTeto, JANELA_MAXIMA_DIAS } from "@/lib/relatorios/janela";
 import { auditoriaDoContexto } from "../ator-do-contexto";
 import { exigeEscopoDoTokenDeIntegracao } from "../escopo-do-token";
@@ -151,7 +152,9 @@ export const financeiroContasECategorias: McpToolDefinition<typeof contasInputSh
     "Lista as contas financeiras da empresa (caixa, banco; com a moeda) e as categorias do plano " +
     "de contas (cada uma é de entrada 'in' ou de saída 'out'). Use antes de lançar: o " +
     "account_id e o account_plan_id de financeiro_lancar saem daqui (a moeda vem da conta). " +
-    "Escolha a categoria com a mesma direção do lançamento.",
+    "Escolha a categoria com a mesma direção do lançamento. Traz também os fornecedores (para quem a " +
+    "empresa paga, cadastro do Financeiro separado dos contatos): o supplier_id de um lançamento de " +
+    "saída sai daqui, e a categoria padrão do fornecedor (default_account_plan_id) é a sugestão de categoria.",
   inputSchema: contasInputShape,
   category: "read",
   requiresRole: "agent",
@@ -167,13 +170,19 @@ export const financeiroContasECategorias: McpToolDefinition<typeof contasInputSh
       .select("id, name, direction, is_active")
       .eq("organization_id", ctx.organizationId)
       .order("name", { ascending: true });
+    let fornecedoresQ = ctx.supabase
+      .from("financial_suppliers")
+      .select("id, name, document, email, phone, default_account_plan_id, notes, is_active")
+      .eq("organization_id", ctx.organizationId)
+      .order("name", { ascending: true });
     if (!input.incluir_inativas) {
       contasQ = contasQ.eq("is_active", true);
       categoriasQ = categoriasQ.eq("is_active", true);
+      fornecedoresQ = fornecedoresQ.eq("is_active", true);
     }
-    const [contas, categorias] = await Promise.all([contasQ, categoriasQ]);
-    if (contas.error || categorias.error) return CONSULTA_FALHOU;
-    return { contas: contas.data ?? [], categorias: categorias.data ?? [] };
+    const [contas, categorias, fornecedores] = await Promise.all([contasQ, categoriasQ, fornecedoresQ]);
+    if (contas.error || categorias.error || fornecedores.error) return CONSULTA_FALHOU;
+    return { contas: contas.data ?? [], categorias: categorias.data ?? [], fornecedores: fornecedores.data ?? [] };
   },
 };
 
@@ -217,7 +226,9 @@ export const financeiroResumo: McpToolDefinition<typeof resumoInputShape> = {
   description:
     "O resumo do período, separado por moeda — o mesmo da tela Faturamento: quanto entrou, quanto " +
     "saiu e o saldo (só lançamentos PAGOS, pela data do lançamento), mais o faturado em comandas " +
-    "e o total por forma de pagamento. Valores em centavos (_cents) com a moeda ISO (currency); " +
+    "e o total por forma de pagamento. Traz também o SALDO ATUAL de cada conta (saldo_das_contas: " +
+    "saldo inicial + entradas pagas − saídas pagas, na moeda da conta) — use para responder 'quanto " +
+    "tenho no banco X'. Valores em centavos (_cents) com a moeda ISO (currency); " +
     "nunca some moedas diferentes. Período de até 400 dias.",
   inputSchema: resumoInputShape,
   category: "read",
@@ -258,7 +269,17 @@ export const financeiroResumo: McpToolDefinition<typeof resumoInputShape> = {
             .sort(([a], [b]) => (a === moedaDaOrg ? -1 : b === moedaDaOrg ? 1 : a.localeCompare(b)))
             .map(([moeda, t]) => totaisDaMoeda(moeda, t));
 
-    return { de, ate, moeda_da_empresa: moedaDaOrg, por_moeda: porMoeda };
+    // O saldo de cada conta (migration 9904): a MESMA leitura da Visão geral.
+    const saldos = await saldoDasContas(ctx.supabase, ctx.organizationId);
+    if (!saldos.ok) return CONSULTA_FALHOU;
+
+    return {
+      de,
+      ate,
+      moeda_da_empresa: moedaDaOrg,
+      por_moeda: porMoeda,
+      saldo_das_contas: saldos.data.filter((c) => c.is_active),
+    };
   },
 };
 
@@ -279,6 +300,11 @@ const listarInputShape = {
   contact_id: z.string().optional().describe("Só os lançamentos deste contato (cliente)."),
   crm_lead_id: z.string().optional().describe("Só os lançamentos deste negócio."),
   moeda: z.string().optional().describe("Só desta moeda (ISO, ex.: EUR)."),
+  account_id: z.string().optional().describe("Só os lançamentos desta conta (id de financeiro_contas_e_categorias)."),
+  supplier_id: z
+    .string()
+    .optional()
+    .describe("Só os lançamentos deste fornecedor (id de financeiro_contas_e_categorias, lista fornecedores)."),
   limite: z.number().int().min(1).max(LIMITE_DA_LISTAGEM).optional().describe("Máximo de linhas. Padrão 100."),
 };
 
@@ -310,7 +336,7 @@ export const financeiroListarLancamentos: McpToolDefinition<typeof listarInputSh
   name: "financeiro_listar_lancamentos",
   description:
     "Lista os lançamentos financeiros (contas a pagar e a receber), do mais recente ao mais antigo, " +
-    "com filtros de período, situação (pendente, pago ou vencido), direção, moeda, contato e negócio. Use " +
+    "com filtros de período, situação (pendente, pago ou vencido), direção, moeda, conta, fornecedor, contato e negócio. Use " +
     "para achar o id antes de dar baixa ou estornar, e para responder o que está em aberto. Valores " +
     "em centavos (_cents) com a moeda (currency); os totais vêm por moeda e somam só as linhas " +
     "devolvidas (truncado = true quando há mais).",
@@ -331,6 +357,9 @@ export const financeiroListarLancamentos: McpToolDefinition<typeof listarInputSh
       contact_id: ctx.contatoDoTurno ?? input.contact_id,
       crm_lead_id: input.crm_lead_id,
       currency: input.moeda,
+      direction: input.direcao,
+      account_id: input.account_id,
+      supplier_id: input.supplier_id,
     });
     if (!lido.success) return recusa("filtro_invalido", primeiroErro(lido.error));
     const filtro = lido.data;
@@ -340,7 +369,7 @@ export const financeiroListarLancamentos: McpToolDefinition<typeof listarInputSh
 
     const limite = input.limite ?? LIMITE_PADRAO_DA_LISTA;
     const hoje = filtro.status === "overdue" ? await hojeDaOrganizacao(ctx) : null;
-    let q = aplicarFiltroDeLancamentos(
+    const q = aplicarFiltroDeLancamentos(
       ctx.supabase
         .from("financial_entries")
         .select(COLUNAS_DO_LANCAMENTO)
@@ -352,7 +381,6 @@ export const financeiroListarLancamentos: McpToolDefinition<typeof listarInputSh
       filtro,
       hoje,
     );
-    if (input.direcao) q = q.eq("direction", input.direcao);
 
     const { data, error } = await q;
     if (error) return CONSULTA_FALHOU;
@@ -395,6 +423,10 @@ const lancarInputShape = {
     .string()
     .optional()
     .describe("O negócio deste lançamento (opcional); sem contact_id, o contato vem do negócio."),
+  supplier_id: z
+    .string()
+    .optional()
+    .describe("Só em saída (out): o fornecedor do cadastro do Financeiro (id de financeiro_contas_e_categorias)."),
   currency: z.string().optional().describe("Moeda ISO; tem de ser a da conta (padrão)."),
   installment_number: z.number().int().optional().describe("Parcela n (com installment_count = m)."),
   installment_count: z.number().int().optional(),
@@ -409,7 +441,7 @@ export const financeiroLancar: McpToolDefinition<typeof lancarInputShape> = {
   name: "financeiro_lancar",
   description:
     "Cria um lançamento financeiro manual: uma conta a receber (direction 'in') ou a pagar ('out'), " +
-    "opcionalmente ligada a um contato e a um negócio. Valor em centavos (amount_cents) na moeda " +
+    "opcionalmente ligada a um contato e a um negócio (e, na saída, a um fornecedor). Valor em centavos (amount_cents) na moeda " +
     "da CONTA (conta em EUR = lançamento em EUR). Nasce pendente, a não ser que status seja 'paid' " +
     "— e pago não muda mais (para desfazer, financeiro_estornar). Pegue account_id e " +
     "account_plan_id em financeiro_contas_e_categorias. Exige no token a permissão " +
@@ -467,6 +499,7 @@ export const financeiroLancar: McpToolDefinition<typeof lancarInputShape> = {
           status: r.data.status,
           contact_id: r.data.contact_id,
           crm_lead_id: r.data.crm_lead_id,
+          supplier_id: r.data.supplier_id,
           installment_number: r.data.installment_number,
           installment_count: r.data.installment_count,
           source_ref: r.data.source_ref,

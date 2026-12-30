@@ -91,15 +91,16 @@ permissions:
 # esta política não converte cancelamento em prova nem dispensa os cinco gates.
 
 jobs:
-  # A suíte de unit em OITO partes paralelas (duas até 22/09/2026, três até
-  # 23/10/2026, seis até 16/11/2026, sete até 01/12/2026), mais duas partes sem
-  # unit: a NONA com cercas e o kit bash menos o seu arquivo mais pesado, a
-  # DÉCIMA só com esse arquivo (desde 01/12/2026; a 8 e a 9 de 16/11 a 01/12, a
+  # A suíte de unit em DOZE partes paralelas (duas até 22/09/2026, três até
+  # 23/10/2026, seis até 16/11/2026, sete até 01/12/2026, oito até 30/12/2026),
+  # mais duas partes sem unit: a DÉCIMA TERCEIRA com cercas e o kit bash menos o
+  # seu arquivo mais pesado, a DÉCIMA QUARTA só com esse arquivo (desde
+  # 30/12/2026; a 9 e a 10 de 01/12 a 30/12, a 8 e a 9 de 16/11 a 01/12, a
   # 7 e a 8 antes disso, e antes ainda cercas e kit inteiro moravam numa parte
   # só, a 4 até 23/10 e a 7 até 03/11) — ver o fim deste bloco. O typecheck, que
   # era da parte 1 desde sempre, mora na parte do kit pesado desde 16/11/2026
-  # (a NONA até 01/12, a DÉCIMA hoje). O check obrigatório `verify` é o agregador lá embaixo —
-  # mesmo padrão do `invariants`.
+  # (a NONA até 01/12, a DÉCIMA até 30/12, a DÉCIMA QUARTA hoje). O check
+  # obrigatório `verify` é o agregador lá embaixo — mesmo padrão do `invariants`.
   #
   # Medido em 18/09/2026: o `verify` inteiro levava 712 s de mediana nos verdes e
   # 13 de 40 rodadas morreram no teto de 15 min (`cancelled`, 915 s). No #1190,
@@ -109,8 +110,9 @@ jobs:
   # arquivo: cada parte roda metade (`--shard`) e paga metade do jsdom.
   #
   # Os passos de arquivo inteiro rodam cada um numa parte só: as três
-  # auditorias na 1; lint na 10 (desde 11/12/2026; na 2 antes disso); typecheck
-  # na 10 (era na 1 até 16/11/2026 e na 9 até 01/12/2026, ver o fim deste bloco);
+  # auditorias na 1; lint na 14 (desde 11/12/2026 na parte do kit pesado — a 10
+  # até 30/12; na 2 antes disso); typecheck na 14 (era na 1 até 16/11/2026, na 9
+  # até 01/12/2026 e na 10 até 30/12/2026, ver o fim deste bloco);
   # cercas e kit bash na última (na 3 até
   # 08/10/2026) — é o que equilibra as partes (a conta está no fim deste bloco). O `--shard` corta por CONTAGEM de
   # arquivos, não por tempo; quem
@@ -258,7 +260,74 @@ jobs:
   # typecheck, máx 7,5 hoje): somado job a job dá mediana 8,9, máx 10,1 min na
   # 10. O #6018 confirmou o novo estouro (13 min, com 6.016 unit tests verdes);
   # lint movido em 11/12/2026. Custo: nenhum job novo.
+  #
+  # DE OITO PARA DOZE PARTES DE UNIT (30/12/2026); cercas+kit viram a 13, kit
+  # pesado + typecheck + lint a 14. A `main` ficou vermelha por orçamento em
+  # todas as rodadas de 27 a 30/12 (`verify-parte (5)` e `(6)` com 13 min, sem
+  # teste falhando). Medido nos jobs `verify-parte` das 11 rodadas de ci.yml da
+  # `main` de 27/12 23:18Z a 30/12 09:42Z (runs 52187110544 a 52723534812; job
+  # inteiro, de `started_at` a `completed_at`; só os que EXECUTARAM):
+  #
+  #     parte  n   média  mediana  máx   (min)   o que mora nela
+  #       1    11  10,5   10,6     13,1          unit 1/8 + auditorias
+  #       2    11  11,4   11,5     13,2          unit 2/8
+  #       3    11  10,1    9,7     13,4          unit 3/8
+  #       4    11   9,0    8,0     13,0          unit 4/8
+  #       5    11   9,9    9,2     13,4          unit 5/8
+  #       6    11  10,3    9,8     13,4          unit 6/8
+  #       7    11   9,9    9,2     12,7          unit 7/8
+  #       8    11  10,4    9,9     13,0          unit 8/8
+  #       9    11   9,5    9,3     11,7          cercas (173 s) + kit menos o pesado (333 s)
+  #      10    11  10,3   10,3     11,6          kit pesado (180 s) + typecheck (237 s) + lint (176 s)
+  #
+  # Não é uma fatia pior: SETE das oito partes de unit passaram de 13,0 em ao
+  # menos uma rodada. O relógio é `Unit tests` inteiro: a suíte somou mediana
+  # 4705 s por rodada (máx 5195; 3416 de mediana em 01/12), e a fatia mais
+  # pesada de cada rodada chegou a 775 s (1,22× a média). O resto do job de
+  # unit (preâmbulo, auditorias) fica em ~30–45 s.
+  #
+  # PREVISÃO, não medição: com doze fatias, a mais pesada cai para ~775 × 8/12
+  # ≈ 517 s, e o job para ~9,4 min no pior caso medido — 2,6 min de folga até o
+  # vermelho dos 13. Com nove ela ficaria em ~11,6 e com dez em ~11,1, os dois
+  # já na régua de "uma parte em 11 min pede a próxima" do topo deste bloco;
+  # com onze, ~10,1. As partes 13 e 14 não mudam de conteúdo (máx 11,7 e 11,6):
+  # se uma delas estourar, o conserto é tirar dela um passo de arquivo inteiro
+  # (o lint, 176 s) para uma parte própria, não mexer no `--shard`. Custo:
+  # quatro jobs a mais por rodada na fila de runners (~30–45 s de preâmbulo
+  # cada).
+  # ── CI RÁPIDO POR ÁREA (fork ArvisX, 27/12/2026) ──────────────────────────
+  #
+  # Em pull_request, o PR roda só o que a área mexida alcança: `completo`
+  # (workflow, infra, dependência, scripts, caminho desconhecido) roda tudo como
+  # antes; `codigo` troca as 14 partes por `verify-rapido` (cercas, auditorias,
+  # typecheck, lint e os testes unitários RELACIONADOS aos arquivos); `docs` roda
+  # só as cercas. `invariants-majors` só roda se o PR alcança o banco. Fora de
+  # pull_request a resposta é SEMPRE `completo`: a `main` mede tudo, e é esse
+  # verde que libera o deploy automático (docs/arvisx/ci/DEPLOY-AUTOMATICO.md).
+  # A regra: .github/actions/area-do-pr e scripts/ci-area-do-pr.sh.
+  area:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      area: ${{ steps.area.outputs.area }}
+      banco: ${{ steps.area.outputs.banco }}
+      tela: ${{ steps.area.outputs.tela }}
+      relacionados: ${{ steps.area.outputs.relacionados }}
+      quantos: ${{ steps.area.outputs.quantos }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Que área este PR alcança?
+        id: area
+        uses: ./.github/actions/area-do-pr
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
   verify-parte:
+    needs: [area]
+    # Só no CI completo (sempre na `main`; no PR, quando a área é `completo`).
+    if: needs.area.outputs.area == 'completo'
     # Guarda de travamento. O DETECTOR de crescimento é o passo `Orçamento de
     # tempo` no fim de cada parte; a medição que justifica o número está em
     # `TETOS`, em tests/unit/preambulo-do-ci-nao-come-o-relogio.test.ts.
@@ -273,7 +342,7 @@ jobs:
       # Sem fail-fast: um vermelho numa parte não esconde o da outra.
       fail-fast: false
       matrix:
-        parte: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        parte: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
     steps:
       - uses: actions/checkout@v7
 
@@ -355,14 +424,14 @@ jobs:
       # em segundos; dentro da suíte longa, o mesmo vermelho chegava aos 7–12
       # minutos. Rodam UMA vez: o passo de unit abaixo pula o projeto `cercas`.
       # Seleção e medições: o bloco `projects` de vitest.config.ts.
-      # Na parte 9, junto do kit bash: o porquê e a conta estão no cabeçalho do job.
+      # Na parte 13, junto do kit bash: o porquê e a conta estão no cabeçalho do job.
       - name: Cercas estruturais
-        if: matrix.parte == 9
+        if: matrix.parte == 13
         run: pnpm cercas
 
       - name: Typecheck
-        if: matrix.parte == 10
-        # NA DÉCIMA (a do kit pesado; era a NONA de 16/11 a 01/12/2026), NÃO NA 1 (16/11/2026). O typecheck é custo FIXO de ~190 s e a
+        if: matrix.parte == 14
+        # NA DÉCIMA QUARTA (a do kit pesado; era a NONA de 16/11 a 01/12/2026 e a DÉCIMA de 01/12 a 30/12), NÃO NA 1 (16/11/2026). O typecheck é custo FIXO de ~190 s e a
         # parte 1 é a que carrega o shard mais pesado de unit: medido na `main`
         # `e490c6baa5` (run 43953228646), parte 1 = 13,7 min (unit 591 s +
         # typecheck 191 s) e a parte da 8, que só tinha o kit pesado, 3,7 min.
@@ -389,13 +458,14 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=12288
         run: pnpm typecheck --extendedDiagnostics
 
-      # Na parte 10: a parte 2 voltou a passar do orçamento (13 min no #6018,
-      # sem teste falhando). A previsão do cabeçalho põe a parte 10 em no máximo
-      # 10,1 min com o lint; a parte 2 perde o passo de arquivo inteiro.
+      # Na parte 14 (a 10 até 30/12/2026): a parte 2 voltou a passar do orçamento
+      # (13 min no #6018, sem teste falhando). A previsão do cabeçalho punha a
+      # parte do kit pesado em no máximo 10,1 min com o lint; medida de 27 a
+      # 30/12, máx 11,6. A parte 2 perdeu o passo de arquivo inteiro.
       # `!cancelled()`: o lint roda mesmo com o typecheck vermelho logo acima,
       # para um vermelho de tipo não esconder o de lint na mesma rodada.
       - name: Lint
-        if: ${{ !cancelled() && matrix.parte == 10 }}
+        if: ${{ !cancelled() && matrix.parte == 14 }}
         run: pnpm lint
 
       # Invariante 1 de docs/doctrine/restricao-de-canal.md: nenhuma feature
@@ -478,13 +548,13 @@ jobs:
           echo "OK — ${total} migrations na árvore, nenhum NNNN nem timestamp repetido."
 
       # `--project produto` é o `pnpm test:unit` MENOS as cercas, que já
-      # rodaram acima; `--shard` divide os arquivos entre as partes 1 a 8. Juntos
-      # são a suíte inteira, uma vez só. As partes 9 e 10 não rodam unit: são
+      # rodaram acima; `--shard` divide os arquivos entre as partes 1 a 12. Juntos
+      # são a suíte inteira, uma vez só. As partes 13 e 14 não rodam unit: são
       # cercas e kit bash (cabeçalho do job). Localmente o comando continua sendo
       # `pnpm test:unit`, sem recorte.
-      - name: Unit tests (parte ${{ matrix.parte }}/8)
-        if: matrix.parte != 9 && matrix.parte != 10
-        run: pnpm test:unit --project produto --shard=${{ matrix.parte }}/8
+      - name: Unit tests (parte ${{ matrix.parte }}/12)
+        if: matrix.parte != 13 && matrix.parte != 14
+        run: pnpm test:unit --project produto --shard=${{ matrix.parte }}/12
 
       # O MAPA DA SKILL COBRE O MENU? — aviso, nunca reprova.
       #
@@ -532,10 +602,10 @@ jobs:
         run: pnpm release:acervo-cabe
 
 
-      # The parallel database harness runs in part 9. Resolve the published
+      # The parallel database harness runs in part 13. Resolve the published
       # release once, including the parent fallback for forks without releases.
       - name: Prepare release tags for the parallel database test
-        if: matrix.parte == 9
+        if: matrix.parte == 13
         env:
           GH_TOKEN: ${{ github.token }}
           # ArvisX: o fork não tem release própria nem `parent` no GitHub; sem isto o
@@ -554,16 +624,17 @@ jobs:
       # escolher OpenRouter travava o instalador num laço, escolher OpenAI
       # deixava o .env pela metade — passaram por todos os checks verdes. 15s.
       #
-      # Em DOIS pedaços desde 03/11/2026: a parte 10 roda só o arquivo mais pesado
-      # do kit, a 9 roda as cercas e todo o resto. O porquê e a medida estão no
+      # Em DOIS pedaços desde 03/11/2026: a parte 14 roda só o arquivo mais pesado
+      # do kit, a 13 roda as cercas e todo o resto (a 10 e a 9 até 30/12/2026).
+      # O porquê e a medida estão no
       # cabeçalho do job. O corte é feito sobre o próprio `pnpm test:shell`
       # (scripts/test-shell-parte.sh), então o package.json continua sendo a
-      # única lista e teste novo cai na parte 9 sem editar o CI.
+      # única lista e teste novo cai na parte 13 sem editar o CI.
       - name: Kit self-host (bash)
-        if: matrix.parte == 9 || matrix.parte == 10
+        if: matrix.parte == 13 || matrix.parte == 14
         env:
           KIT_PESADO: tests/shell/install-nao-deixa-temporario.test.sh
-        run: bash scripts/test-shell-parte.sh ${{ matrix.parte == 10 && 'so' || 'menos' }} "$KIT_PESADO"
+        run: bash scripts/test-shell-parte.sh ${{ matrix.parte == 14 && 'so' || 'menos' }} "$KIT_PESADO"
 
       - name: Orçamento de tempo do verify-parte
         if: always()
@@ -628,6 +699,13 @@ jobs:
           # (13 min; todos os 6.016 unit tests passaram). O lint saiu da parte 2
           # e foi para a 10: a previsão por rodada põe a 10 em até 10,1 min.
           #
+          # 30/12/2026: a `main` ficou vermelha em todas as rodadas de 27 a
+          # 30/12, com `verify-parte (5)` e `(6)` em 13 min e sete das oito
+          # partes de unit passando de 13 em alguma rodada — nenhum teste
+          # falhando. O conserto foram DOZE partes de unit (`--shard=N/12`;
+          # cercas+kit na 13, kit pesado+typecheck+lint na 14), de novo sem
+          # subir este número. A medição e a previsão estão no cabeçalho do job.
+          #
           # ── OS 100 CANCELADOS, E POR QUE ELES NÃO CENSURAM ESTA CONTA ────
           #
           # Descartar `cancelled` em silêncio é o erro que este bloco existe
@@ -671,22 +749,124 @@ jobs:
           echo "::error::O conserto é mais uma parte em \`verify-parte\` (matrix, e --shard se for a suíte unitária), não subir este número."
           exit 1
 
+  # O `verify` do PR que NÃO é completo (área `codigo` ou `docs`). Três frentes
+  # em paralelo, cada uma bem abaixo do orçamento das partes:
+  #   tipos     typecheck + lint                       (só em `codigo`)
+  #   testes-1  cercas + auditorias + colisão de migration + metade dos
+  #             testes unitários relacionados             (cercas sempre)
+  #   testes-2  a outra metade dos relacionados          (só em `codigo`)
+  # "Relacionados" = os arquivos de teste que importam, direta ou
+  # transitivamente, algum arquivo do PR (scripts/testes-relacionados.mjs). O
+  # que o grafo de import não enxerga, a `main` enxerga: lá a suíte é inteira.
+  verify-rapido:
+    needs: [area]
+    if: needs.area.result == 'success' && needs.area.outputs.area != 'completo'
+    timeout-minutes: 15
+    runs-on: ${{ vars.EXECUTOR_PROPRIO == 'ligado' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && 'deskcomm-proprio' || 'ubuntu-latest' }}
+    concurrency:
+      group: ${{ github.workflow }}-verify-rapido-${{ matrix.frente }}-${{ github.event.pull_request.number || github.ref }}${{ github.event_name == 'pull_request' && github.run_attempt != '1' && format('-reentrada-{0}', github.event.pull_request.head.sha) || '' }}${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt != '1' && format('-reentrada-{0}', github.sha) || '' }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        frente: [tipos, testes-1, testes-2]
+    env:
+      AREA: ${{ needs.area.outputs.area }}
+      RELACIONADOS: ${{ needs.area.outputs.relacionados }}
+      QUANTOS: ${{ needs.area.outputs.quantos }}
+    steps:
+      - name: O que esta frente roda?
+        id: frente
+        run: |
+          set -euo pipefail
+          roda=nao
+          case "${{ matrix.frente }}" in
+            testes-1) roda=sim ;;
+            tipos) [ "$AREA" = codigo ] && roda=sim ;;
+            testes-2) [ "$AREA" = codigo ] && [ "${QUANTOS:-0}" -gt 0 ] && roda=sim ;;
+          esac
+          echo "roda=${roda}" >> "$GITHUB_OUTPUT"
+          echo "área ${AREA}, frente ${{ matrix.frente }}: roda=${roda} (${QUANTOS:-0} testes relacionados no PR)"
+
+      - uses: actions/checkout@v7
+        if: steps.frente.outputs.roda == 'sim'
+
+      - uses: ./.github/actions/preparar-node
+        if: steps.frente.outputs.roda == 'sim'
+        timeout-minutes: 5
+
+      - name: Cercas estruturais (rápido)
+        if: steps.frente.outputs.roda == 'sim' && matrix.frente == 'testes-1'
+        run: pnpm cercas
+
+      - name: Auditorias de canal e de papel (rápido)
+        if: steps.frente.outputs.roda == 'sim' && matrix.frente == 'testes-1' && env.AREA == 'codigo'
+        run: |
+          pnpm lint:channels
+          pnpm lint:role-rank
+
+      - name: Colisão de número de migration (rápido)
+        if: steps.frente.outputs.roda == 'sim' && matrix.frente == 'testes-1'
+        run: pnpm checar:colisao-de-migration
+
+      - name: Typecheck (rápido)
+        if: steps.frente.outputs.roda == 'sim' && matrix.frente == 'tipos'
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+        run: pnpm typecheck
+
+      - name: Lint (rápido)
+        if: ${{ !cancelled() && steps.frente.outputs.roda == 'sim' && matrix.frente == 'tipos' }}
+        run: pnpm lint
+
+      - name: Testes unitários relacionados (metade ${{ matrix.frente == 'testes-1' && '1' || '2' }}/2)
+        if: ${{ !cancelled() && steps.frente.outputs.roda == 'sim' && env.AREA == 'codigo' && startsWith(matrix.frente, 'testes') }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$RELACIONADOS" | grep . > "$RUNNER_TEMP/relacionados.txt" || true
+          n=$(grep -c . "$RUNNER_TEMP/relacionados.txt" || true)
+          if [ "${n:-0}" -eq 0 ]; then
+            echo "nenhum teste unitário importa os arquivos deste PR — nada a rodar"
+            exit 0
+          fi
+          echo "${n} teste(s) relacionado(s); esta frente roda a metade ${{ matrix.frente == 'testes-1' && '1' || '2' }}/2"
+          mapfile -t arquivos < "$RUNNER_TEMP/relacionados.txt"
+          pnpm exec vitest run --project produto --passWithNoTests \
+            --shard=${{ matrix.frente == 'testes-1' && '1' || '2' }}/2 "${arquivos[@]}"
+
   # O NOME DESTE JOB É O CHECK OBRIGATÓRIO `verify` — o agregado das partes,
   # mesmo padrão do `invariants` abaixo (a razão do nome está lá). Sem grupo de
   # concurrency, de propósito: ver o cabeçalho deste arquivo.
   verify:
     if: always()
-    needs: [verify-parte]
+    needs: [area, verify-parte, verify-rapido]
     runs-on: ubuntu-latest
     # Nenhuma permissão: este job só lê o resultado de `needs`.
     permissions: {}
     steps:
       - name: Falhar se qualquer parte não passou
+        env:
+          EVENTO: ${{ github.event_name }}
+          PORTAO: ${{ needs.area.result }}
+          AREA: ${{ needs.area.outputs.area }}
+          PARTES: ${{ needs.verify-parte.result }}
+          RAPIDO: ${{ needs.verify-rapido.result }}
         run: |
-          echo "verify-parte: ${{ needs.verify-parte.result }}"
+          set -euo pipefail
+          echo "evento=${EVENTO} area=${PORTAO}/${AREA:-<vazio>} verify-parte=${PARTES} verify-rapido=${RAPIDO}"
+          # A pergunta da área tem de ter sido RESPONDIDA.
+          [ "$PORTAO" = "success" ]
           # `success` só com TODAS as partes verdes; `skipped` e `cancelled`
-          # reprovam — parte que não rodou não mediu nada.
-          [ "${{ needs.verify-parte.result }}" = "success" ]
+          # reprovam — parte que não rodou não mediu nada. O único pulo aceito
+          # é o do PR que não é completo: aí quem mede é o `verify-rapido`.
+          if [ "$EVENTO" = "pull_request" ] && { [ "$AREA" = "codigo" ] || [ "$AREA" = "docs" ]; }; then
+            [ "$PARTES" = "skipped" ]
+            [ "$RAPIDO" = "success" ]
+          else
+            [ "$AREA" = "completo" ]
+            [ "$PARTES" = "success" ]
+            [ "$RAPIDO" = "skipped" ]
+          fi
 
   # Gate de isolamento multi-tenant + invariantes de governança.
   # Job separado de propósito: roda em paralelo ao verify (não atrasa o feedback
@@ -801,7 +981,10 @@ jobs:
     # ser cancelados e reexecutados). Para desfazer de vez: `runs-on: ubuntu-latest`
     # aqui e ajustar tests/unit/executor-proprio-so-roda-o-que-e-nosso.test.ts.
     runs-on: ${{ vars.RUNNER_PROPRIO == 'ligado' && !endsWith(github.actor, '[bot]') && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","deskcomm-vps"]') || 'ubuntu-latest' }}
-    needs: [invariants-alcance]
+    needs: [invariants-alcance, area]
+    # Só quando o PR alcança o banco (sempre fora de pull_request: a área é
+    # `completo` e `banco=sim`). O agregador `invariants` aceita o pulo só aí.
+    if: needs.area.outputs.banco == 'sim'
     concurrency:
       group: ${{ github.workflow }}-invariants-majors-pg${{ matrix.pg }}-${{ github.event.pull_request.number || github.ref }}${{ github.event_name == 'pull_request' && github.run_attempt != '1' && format('-reentrada-{0}', github.event.pull_request.head.sha) || '' }}${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt != '1' && format('-reentrada-{0}', github.sha) || '' }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
@@ -925,7 +1108,7 @@ jobs:
   # sempre um check que nenhum run produz, e NENHUM PR mergearia.
   invariants:
     if: always()
-    needs: [invariants-alcance, invariants-majors]
+    needs: [invariants-alcance, area, invariants-majors]
     runs-on: ubuntu-latest
     # Nenhuma permissão: este job só lê o resultado de `needs`.
     permissions: {}
@@ -935,17 +1118,28 @@ jobs:
           EVENTO: ${{ github.event_name }}
           PORTAO: ${{ needs.invariants-alcance.result }}
           PISO: ${{ needs.invariants-alcance.outputs.piso }}
+          AREA: ${{ needs.area.result }}
+          BANCO: ${{ needs.area.outputs.banco }}
           MAJORS: ${{ needs.invariants-majors.result }}
         run: |
           set -euo pipefail
-          echo "evento=${EVENTO} invariants-alcance=${PORTAO} piso=${PISO:-<vazio>}"
+          echo "evento=${EVENTO} invariants-alcance=${PORTAO} piso=${PISO:-<vazio>} area=${AREA} banco=${BANCO:-<vazio>}"
           echo "invariants-majors: ${MAJORS}"
           # A pergunta tem de ter sido RESPONDIDA: portão que falhou deixa a
           # matriz `skipped`, e isso não pode ler como aprovação.
           [ "$PORTAO" = "success" ]
-          # Fora de pull_request o piso é OBRIGATÓRIO: a `main` mede as duas.
+          [ "$AREA" = "success" ]
+          # Fora de pull_request o piso e o banco são OBRIGATÓRIOS: a `main`
+          # mede as duas majors, sempre.
           if [ "$EVENTO" != "pull_request" ]; then
             [ "$PISO" = "sim" ]
+            [ "$BANCO" = "sim" ]
+          fi
+          # CI rápido: PR que não alcança o banco pula a matriz — único pulo aceito.
+          if [ "$EVENTO" = "pull_request" ] && [ "$BANCO" = "nao" ]; then
+            [ "$MAJORS" = "skipped" ]
+            echo "PR não alcança o banco — invariantes puladas (scripts/ci-area-do-pr.sh)" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+            exit 0
           fi
           # `success` é o único desfecho aceito: o agregado de uma matrix só é
           # `success` com TODAS as pernas verdes, então uma major sozinha

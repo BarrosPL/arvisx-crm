@@ -25,6 +25,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type * as ModuloDeAuth from "@/hooks/auth/AuthProvider";
 import "@testing-library/jest-dom/vitest";
 
 const ORG = "33333333-3333-4333-8333-333333333333";
@@ -36,6 +37,10 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
   usePathname: () => `/app/ai/agents/${AGENTE}`,
   useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock("@/hooks/auth/AuthProvider", async (original) => ({
+  ...(await original<typeof ModuloDeAuth>()),
+  useAuth: () => ({ user: { is_platform_admin: false }, activeOrg: { role: "admin" } }),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), message: vi.fn() } }));
 // ArvisX: com o jsdom 31.3 o `matchMedia` responde pela largura (1024px é tela
@@ -409,5 +414,90 @@ describe("temConfiguracaoAvancada — o que conta como ajuste fora do simples", 
 
   it("chave própria sem chave na instalação é a única saída, não ajuste", () => {
     expect(temConfiguracaoAvancada(versaoSimples({ credential_id: "cred-1" }) as never, {})).toBe(false);
+  });
+});
+
+/**
+ * O AGENTE PAGO PELA CHAVE DA PLATAFORMA RODA SÓ NO HAIKU — a camada da TELA.
+ *
+ * Decisão do dono do produto em 27/12/2026. Sem chave própria, o seletor
+ * mostra só o Haiku, com a linha que explica por quê e onde trocar; o payload
+ * salvo leva o Haiku, mesmo que a versão gravada diga outro modelo.
+ */
+describe("sem chave própria, o modelo é o Claude Haiku 5.5", () => {
+  const FRASE = /Com a IA incluída no plano, o modelo é o Claude Haiku 5\.5\. Para usar outro modelo, cadastre a sua chave em IA › Credenciais\./;
+  const CRED_ID = "99999999-9999-4999-8999-999999999999";
+  const CRED = {
+    id: CRED_ID,
+    organization_id: ORG,
+    provider: "anthropic",
+    label: "Chave da clínica",
+    api_key_last4: "abcd",
+    validated_at: "2026-12-01T00:00:00Z",
+    validation_error: null,
+    models_available: null,
+    is_active: true,
+    created_by: null,
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.setItem(PREFERENCIA, "true");
+    acoes.salvar.mockResolvedValue({ ok: true, data: { version_id: "v1", version_number: 1 } });
+  });
+
+  it("a versão na chave da instalação abre no Haiku, com a linha que explica", async () => {
+    editar(versaoSimples(), { provedoresDaInstalacao: ["anthropic"] });
+    expect(await screen.findByText(FRASE)).toBeInTheDocument();
+    sujarOPrompt();
+    await salvarEVerPayload();
+    const enviado = acoes.salvar.mock.calls[0]?.[1] as { provider: string; model: string; credential_id: string | null };
+    expect(enviado).toMatchObject({ provider: "anthropic", model: "claude-haiku-5-5", credential_id: null });
+  });
+
+  it("com a chave própria da empresa, a escolha é livre e a linha não aparece", async () => {
+    editar(versaoSimples({ credential_id: CRED_ID }), {
+      provedoresDaInstalacao: ["anthropic"],
+      credentials: [CRED],
+    });
+    await screen.findByText("Freios de segurança");
+    expect(screen.queryByText(FRASE)).not.toBeInTheDocument();
+    sujarOPrompt();
+    await salvarEVerPayload();
+    const enviado = acoes.salvar.mock.calls[0]?.[1] as { model: string; credential_id: string | null };
+    expect(enviado).toMatchObject({ model: "claude-sonnet-5", credential_id: CRED_ID });
+  });
+});
+
+describe("janela de histórico no gatilho da compaction (#6845)", () => {
+  const AVISO = /o resumo automático da conversa pode rodar a cada resposta/;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.removeItem(PREFERENCIA);
+  });
+
+  it("abaixo do gatilho não avisa", () => {
+    editar(versaoSimples({ history_message_window: 39 }), { gatilhoDaCompaction: 40 });
+    expect(screen.getByLabelText("Mensagens anteriores que ele lê")).toHaveValue(39);
+    expect(screen.queryByText(AVISO)).not.toBeInTheDocument();
+  });
+
+  it("no gatilho avisa, com o número que o motor usa", () => {
+    editar(versaoSimples({ history_message_window: 40 }), { gatilhoDaCompaction: 40 });
+    expect(screen.getByText(AVISO)).toHaveTextContent("A partir de 40 mensagens");
+  });
+
+  it("o aviso aparece quando a pessoa sobe o número no campo", () => {
+    window.localStorage.setItem(PREFERENCIA, "true");
+    editar(versaoSimples(), { gatilhoDaCompaction: 30 });
+    expect(screen.queryByText(AVISO)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Mensagens anteriores que ele lê"), { target: { value: "30" } });
+    expect(screen.getByText(AVISO)).toHaveTextContent("A partir de 30 mensagens");
+  });
+
+  it("sem o gatilho vindo do servidor, não avisa", () => {
+    editar(versaoSimples({ history_message_window: 200 }));
+    expect(screen.queryByText(AVISO)).not.toBeInTheDocument();
   });
 });

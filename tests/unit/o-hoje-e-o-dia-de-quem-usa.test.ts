@@ -8,9 +8,9 @@
  * (UTC−3) o relógio UTC já virou, então "hoje" saía AMANHÃ para quem está na
  * tela. Os quatro pontos medidos na issue:
  *
- *   1. faturamento/_lancamentos.tsx: o lançamento novo nascia com a data de
+ *   1. financeiro/_lancamentos.tsx: o lançamento novo nascia com a data de
  *      amanhã depois das 21h em Brasília;
- *   2. faturamento/_client.tsx: o período padrão ia "até amanhã" e, no último
+ *   2. financeiro/relatorios/_resumo.tsx: o período padrão ia "até amanhã" e, no último
  *      dia do mês, o "dia 1º" saltava para o mês seguinte;
  *   3. lib/kanban/filters.ts: "Apenas atrasados" marcava como atrasado o
  *      negócio que fecha HOJE;
@@ -39,11 +39,11 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { hoje as hojeDoLancamento } from "@/app/app/faturamento/_lancamentos";
+import { hoje as hojeDoLancamento } from "@/app/app/financeiro/_lancamentos";
 import {
   hoje as hojeDoPeriodo,
   primeiroDoMes,
-} from "@/app/app/faturamento/_client";
+} from "@/app/app/financeiro/relatorios/_resumo";
 import { somarDiasNoFuso } from "@/lib/propostas/data-no-fuso";
 import { diaDeHojeLocal } from "@/lib/ai/pacing-knobs";
 import { applyFilters } from "@/lib/kanban/filters";
@@ -107,7 +107,7 @@ describe("às 23:30 em Brasília, o 'hoje' das 4 telas é o dia de quem usa a te
 
   it("ponto 1 — o lançamento novo nasce com o dia de HOJE, não de amanhã", () => {
     relogio(FUSO_DO_OPERADOR, INSTANTE_23H30_BRT);
-    // O `data` do lançamento novo vem de `hoje()` (faturamento/_lancamentos.tsx).
+    // O `data` do lançamento novo vem de `hoje()` (financeiro/_lancamentos.tsx).
     expect(hojeDoLancamento()).toBe(DIA_DE_QUEM_USA);
     // E `new Date().toISOString()...` — o defeito — devolveria amanhã.
     expect(hojeDoLancamento()).not.toBe(DIA_UTC);

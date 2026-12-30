@@ -283,6 +283,7 @@ export const crmListLeads: McpToolDefinition<typeof listInputShape> = {
   category: "read",
   requiresRole: "agent",
   requiresScope: "mcp:read",
+  camposDeFiltro: ["pipeline_id", "stage_id", "owner_user_id"],
   handler: async (input, ctx) => {
     const instantes: Partial<Record<(typeof FILTROS_DE_INSTANTE)[number], string>> = {};
     for (const campo of FILTROS_DE_INSTANTE) {
@@ -349,6 +350,7 @@ export const crmCountLeads: McpToolDefinition<typeof countInputShape> = {
   category: "read",
   requiresRole: "agent",
   requiresScope: "mcp:read",
+  camposDeFiltro: ["pipeline_id", "stage_id"],
   handler: async (input, ctx) => {
     return countLeadsHandler(
       ctx.supabase,

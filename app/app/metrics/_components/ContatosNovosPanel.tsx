@@ -15,8 +15,22 @@
  * rodapé "Total": a soma das linhas tem de fechar com o total, e anúncio sem
  * venda aparece com zeros em vez de sumir.
  */
-import { BarrasDeRanking, CartaoDoPainel, COR_ANTERIOR, VerEmTabela } from "@/components/painel";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  BarrasDeRanking,
+  CABECALHO_EM_CARTOES,
+  CAIXA_DA_TABELA,
+  CartaoDoPainel,
+  CelulaDoPainel,
+  CELULA_DE_NUMERO,
+  CELULA_DO_NOME,
+  COR_ANTERIOR,
+  CORPO_EM_CARTOES,
+  EsqueletoDoPainel,
+  GradeDoPainel,
+  LINHA_EM_CARTAO,
+  TABELA_EM_CARTOES,
+  VerEmTabela,
+} from "@/components/painel";
 import {
   Table,
   TableBody,
@@ -34,10 +48,6 @@ import type { JanelaDeMetricas } from "@/lib/metrics/periodo-do-desempenho";
 import { formatValorDoNegocio } from "@/lib/money";
 import { ErroDoPainel } from "./ErroDoPainel";
 
-/** A mesma célula de número dos outros quadros: "Rótulo valor" no cartão do celular. */
-const CELULA_DE_NUMERO =
-  "text-right tabular-nums max-md:p-0 max-md:text-left max-md:before:mr-1 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]";
-
 function rotuloDoAnuncio(
   linha: Pick<LinhaDeAnuncio, "ad_id" | "titulo">,
   t: (texto: string) => string,
@@ -46,10 +56,6 @@ function rotuloDoAnuncio(
   if (linha.ad_id) return `${t("Anúncio")} ${linha.ad_id.slice(0, 8)}`;
   return t("Anúncio");
 }
-
-/** As colunas da tabela viram cartão no celular, como no ramo da #5627 abaixo. */
-const LINHA_EM_CARTAO = "max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:py-2";
-const CELULA_DO_ROTULO = "font-medium max-md:col-span-2 max-md:p-0";
 
 function CelulasDeConversao({
   linha,
@@ -94,10 +100,9 @@ export function ContatosNovosPanel({ janela }: Props) {
 
   if (janela === undefined || isLoading) {
     return (
-      <div className="flex flex-col gap-2" aria-busy="true" aria-label={t("Contatos novos")}>
-        <Skeleton className="h-5 w-40" />
-        <Skeleton className="h-32 w-full" />
-      </div>
+      <CartaoDoPainel titulo={t("Contatos novos")} aria-busy="true">
+        <EsqueletoDoPainel forma="ranking" quantidade={4} />
+      </CartaoDoPainel>
     );
   }
 
@@ -148,12 +153,28 @@ export function ContatosNovosPanel({ janela }: Props) {
         <p className="text-sm text-muted-foreground">{t("Nenhum contato novo no período.")}</p>
       ) : (
         <>
-          <BarrasDeRanking rotulo={t("Contatos novos")} linhas={linhas} />
-          {/* A linha "Sem anúncio" impede o total de engolir quem chegou sem campanha. */}
-          {/* Com o bloco de conversão (#6316), as tabelas por anúncio e por
-              campanha; sem ele (payload antigo), a tabela simples da #5627. */}
-          {conversao ? (
-            <div className="mt-4 flex flex-col gap-6">
+          {/* Protótipo `ads-desempenho`: as barras com o "Ver em tabela" à
+              esquerda e, com o bloco de conversão (#6316), as tabelas por anúncio
+              e por campanha à direita — 6 colunas cada, por isso o cartão ocupa
+              a linha inteira. Sem o bloco (payload antigo), só as barras. */}
+          <GradeDoPainel>
+            <CelulaDoPainel colunas={conversao ? 4 : 12} className="flex flex-col gap-1">
+              {/* A linha "Sem anúncio" impede o total de engolir quem chegou sem campanha. */}
+              <BarrasDeRanking rotulo={t("Contatos novos")} linhas={linhas} />
+              <VerEmTabela
+                testId="tabela-contatos-novos"
+                rotulo={t("Ver em tabela (Anúncio · Contatos)")}
+                legenda={t("Contatos novos")}
+                colunas={[t("Anúncio"), t("Contatos")]}
+                linhas={[
+                  ...linhas.map((linha) => [linha.rotulo, linha.valor]),
+                  [t("Total"), relatorio.total],
+                ]}
+              />
+            </CelulaDoPainel>
+            {conversao ? (
+              <CelulaDoPainel colunas={8}>
+            <div className="flex flex-col gap-4">
               <p className="text-xs text-muted-foreground">
                 {t(
                   "Propostas: contatos com negócio criado no período. Vendas: contatos com negócio ganho fechado no período. Conversão = vendas ÷ contatos.",
@@ -164,9 +185,10 @@ export function ContatosNovosPanel({ janela }: Props) {
               </p>
 
               <section aria-label={t("Por anúncio")}>
-                <h3 className="mb-2 text-sm font-medium">{t("Por anúncio")}</h3>
-                <Table className="max-md:block">
-                  <TableHeader className="max-md:hidden">
+                <h3 className="mb-2 text-sm font-semibold">{t("Por anúncio")}</h3>
+                <div className={CAIXA_DA_TABELA}>
+                <Table className={TABELA_EM_CARTOES}>
+                  <TableHeader className={CABECALHO_EM_CARTOES}>
                     <TableRow>
                       <TableHead>{t("Anúncio")}</TableHead>
                       <TableHead className="text-right">{t("Contatos")}</TableHead>
@@ -176,13 +198,13 @@ export function ContatosNovosPanel({ janela }: Props) {
                       <TableHead className="text-right">{t("Taxa de conversão")}</TableHead>
                     </TableRow>
                   </TableHeader>
-                  <TableBody className="max-md:block">
+                  <TableBody className={CORPO_EM_CARTOES}>
                     {conversao.por_anuncio.map((linha, indice) => (
                       <TableRow
                         key={linha.ad_id ?? `${linha.titulo ?? "sem-id"}-${indice}`}
                         className={LINHA_EM_CARTAO}
                       >
-                        <TableCell className={CELULA_DO_ROTULO}>
+                        <TableCell className={CELULA_DO_NOME}>
                           {rotuloDoAnuncio(linha, t)}
                         </TableCell>
                         <CelulasDeConversao linha={linha} t={t} moeda={moeda} porcentagem={porcentagem} />
@@ -190,21 +212,23 @@ export function ContatosNovosPanel({ janela }: Props) {
                     ))}
                     {/* A linha que impede o total de engolir quem chegou sem campanha. */}
                     <TableRow className={LINHA_EM_CARTAO}>
-                      <TableCell className={CELULA_DO_ROTULO}>{t("Sem anúncio")}</TableCell>
+                      <TableCell className={CELULA_DO_NOME}>{t("Sem anúncio")}</TableCell>
                       <CelulasDeConversao linha={conversao.sem_anuncio} t={t} moeda={moeda} porcentagem={porcentagem} />
                     </TableRow>
                     <TableRow className={LINHA_EM_CARTAO}>
-                      <TableCell className={CELULA_DO_ROTULO}>{t("Total")}</TableCell>
+                      <TableCell className={CELULA_DO_NOME}>{t("Total")}</TableCell>
                       <CelulasDeConversao linha={conversao.total} t={t} moeda={moeda} porcentagem={porcentagem} />
                     </TableRow>
                   </TableBody>
                 </Table>
+                </div>
               </section>
 
               <section aria-label={t("Por campanha")}>
-                <h3 className="mb-2 text-sm font-medium">{t("Por campanha")}</h3>
-                <Table className="max-md:block">
-                  <TableHeader className="max-md:hidden">
+                <h3 className="mb-2 text-sm font-semibold">{t("Por campanha")}</h3>
+                <div className={CAIXA_DA_TABELA}>
+                <Table className={TABELA_EM_CARTOES}>
+                  <TableHeader className={CABECALHO_EM_CARTOES}>
                     <TableRow>
                       <TableHead>{t("Campanha")}</TableHead>
                       <TableHead className="text-right">{t("Contatos")}</TableHead>
@@ -214,37 +238,29 @@ export function ContatosNovosPanel({ janela }: Props) {
                       <TableHead className="text-right">{t("Taxa de conversão")}</TableHead>
                     </TableRow>
                   </TableHeader>
-                  <TableBody className="max-md:block">
+                  <TableBody className={CORPO_EM_CARTOES}>
                     {conversao.por_campanha.map((linha, indice) => (
                       <TableRow key={linha.campanha ?? `sem-campanha-${indice}`} className={LINHA_EM_CARTAO}>
-                        <TableCell className={CELULA_DO_ROTULO}>{linha.campanha}</TableCell>
+                        <TableCell className={CELULA_DO_NOME}>{linha.campanha}</TableCell>
                         <CelulasDeConversao linha={linha} t={t} moeda={moeda} porcentagem={porcentagem} />
                       </TableRow>
                     ))}
                     <TableRow className={LINHA_EM_CARTAO}>
-                      <TableCell className={CELULA_DO_ROTULO}>{t("Sem campanha")}</TableCell>
+                      <TableCell className={CELULA_DO_NOME}>{t("Sem campanha")}</TableCell>
                       <CelulasDeConversao linha={conversao.sem_campanha} t={t} moeda={moeda} porcentagem={porcentagem} />
                     </TableRow>
                     <TableRow className={LINHA_EM_CARTAO}>
-                      <TableCell className={CELULA_DO_ROTULO}>{t("Total")}</TableCell>
+                      <TableCell className={CELULA_DO_NOME}>{t("Total")}</TableCell>
                       <CelulasDeConversao linha={conversao.total} t={t} moeda={moeda} porcentagem={porcentagem} />
                     </TableRow>
                   </TableBody>
                 </Table>
+                </div>
               </section>
             </div>
-          ) : (
-            <VerEmTabela
-              testId="tabela-contatos-novos"
-              rotulo={t("Ver em tabela (Anúncio · Contatos)")}
-              legenda={t("Contatos novos")}
-              colunas={[t("Anúncio"), t("Contatos")]}
-              linhas={[
-                ...linhas.map((linha) => [linha.rotulo, linha.valor]),
-                [t("Total"), relatorio.total],
-              ]}
-            />
-          )}
+              </CelulaDoPainel>
+            ) : null}
+          </GradeDoPainel>
         </>
       )}
     </CartaoDoPainel>

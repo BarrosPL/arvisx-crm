@@ -145,15 +145,16 @@ export function AuditClient() {
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-text">
           {t("De")}
-          <input type="date" className="h-10 rounded-sm border border-border-control bg-surface px-3 text-sm font-normal text-text" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <input id="auditoria-filtro-de" type="date" className="h-10 rounded-sm border border-border-control bg-surface px-3 text-sm font-normal text-text" value={from} onChange={(e) => setFrom(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-text">
           {t("Até")}
-          <input type="date" className="h-10 rounded-sm border border-border-control bg-surface px-3 text-sm font-normal text-text" value={to} onChange={(e) => setTo(e.target.value)} />
+          <input id="auditoria-filtro-ate" type="date" className="h-10 rounded-sm border border-border-control bg-surface px-3 text-sm font-normal text-text" value={to} onChange={(e) => setTo(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-text">
           {t("Ação contém")}
           <input
+            id="auditoria-filtro-acao"
             className="h-10 rounded-sm border border-border-control bg-surface px-3 text-sm font-normal text-text w-[204px]"
             value={actionInput}
             onChange={(e) => setActionInput(e.target.value)}
@@ -161,6 +162,7 @@ export function AuditClient() {
           />
         </label>
         <select
+          id="auditoria-filtro-tipo-de-recurso"
           aria-label={t("Tipo de recurso")}
           className="h-9 rounded-sm border border-border-control bg-surface px-3 text-sm font-normal text-text"
           value={resourceType}

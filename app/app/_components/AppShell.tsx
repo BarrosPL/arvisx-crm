@@ -25,10 +25,12 @@ interface AppShellProps {
    * 403 a cada minuto em nome de ninguém.
    */
   podeAtender: boolean;
+  /** O dono da instalação vê recados (`recadosNoCabecalho`, no servidor). */
+  recados?: boolean;
   children: ReactNode;
 }
 
-export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellProps) {
+export function AppShell({ sidebarCollapsed, podeAtender, recados = false, children }: AppShellProps) {
   useInboundMessageAlerts();
   useInboundCallAlerts();
   useCrmAlerts();
@@ -86,7 +88,7 @@ export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellPr
         (`data-casca="menu-coluna"`, `aparencia.css`) a deixa transparente.
       */}
       <div data-casca="menu-coluna" className="hidden bg-sidebar shadow-[inset_-1px_0_0_var(--color-sidebar-border)] lg:block">
-        <Sidebar collapsed={sidebarCollapsed} />
+        <Sidebar collapsed={sidebarCollapsed} recados={recados} />
       </div>
       {/*
         `min-w-0` é o que permite a coluna de conteúdo ENCOLHER. Um flex item
@@ -117,7 +119,7 @@ export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellPr
         data-casca="conteudo"
         className="folha flex min-h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--folha-vao,0px))] min-w-0 flex-1 flex-col bg-bg"
       >
-        <TopBar />
+        <TopBar recados={recados} />
         {/*
           O RODAPÉ DESCONTA O QUE AS PEÇAS FIXAS OCUPAM (issue #1305).
 

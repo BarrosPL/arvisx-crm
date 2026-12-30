@@ -151,7 +151,9 @@ jobs:
       - uses: actions/checkout@v7
         if: github.event_name == 'pull_request'
         with:
-          sparse-checkout: scripts/pr-alcanca-o-e2e.sh
+          sparse-checkout: |
+            scripts/pr-alcanca-o-e2e.sh
+            scripts/ci-area-do-pr.sh
           sparse-checkout-cone-mode: false
 
       - name: O PR alcança o que o e2e mede?
@@ -174,6 +176,19 @@ jobs:
             resposta=$(printf '%s\n' "$arquivos" | bash scripts/pr-alcanca-o-e2e.sh) || resposta=sim
           fi
           [ "$resposta" = "nao" ] || resposta=sim
+          # CI rápido por área (fork ArvisX): fora de `completo`, o e2e só roda
+          # quando o PR alcança a TELA (app, components, hooks, specs…). PR só
+          # de `lib/` fica com typecheck + lint + unit relacionados; a `main`
+          # roda o e2e inteiro antes de qualquer deploy. Falha do classificador
+          # não muda nada (fica a resposta de cima).
+          if [ "$resposta" = sim ] && [ "$n" -lt 3000 ]; then
+            if area=$(printf '%s\n' "$arquivos" | bash scripts/ci-area-do-pr.sh); then
+              if printf '%s\n' "$area" | grep -qxE 'area=(codigo|docs)' && printf '%s\n' "$area" | grep -qx 'tela=nao'; then
+                resposta=nao
+                echo "área sem tela → e2e=nao (scripts/ci-area-do-pr.sh)"
+              fi
+            fi
+          fi
           echo "e2e=${resposta}" >> "$GITHUB_OUTPUT"
           echo "${n} arquivo(s) no PR → e2e=${resposta}"
 
@@ -1621,6 +1636,14 @@ jobs:
       # para a empresa que liga, e o `afterAll` desliga. Semeia a própria
       # conversa pelo service role e a apaga no fim. Não posta no webhook do
       # WAHA nem usa o Graph. PREVISÃO, não medida no CI: ~1,5 min de caso.
+      #
+      # `publicar-mostra-o-que-mudou` entrou em 2026-12-23: a caixa de publicar
+      # do agente mostra o que muda, e o rascunho regravado com ela aberta não
+      # é publicado. Na 7, ao lado de `fotos-skills-e-peso-da-memoria-pela-tela`,
+      # de quem usa as mesmas fixtures (seed de credenciais + elegibilidade) e o
+      # mesmo agente criado e arquivado pela API. Não fala com WAHA nem com
+      # provedor de IA. PREVISÃO, não medida no CI: ~1,5 min (dois casos, quatro
+      # publicações).
       SPECS_PARTE_7: >-
         celular-toque-nos-controles.spec.ts
         fotos-skills-e-peso-da-memoria-pela-tela.spec.ts
@@ -1637,6 +1660,7 @@ jobs:
         blueprint-de-funis.spec.ts
         operacao-do-dia.spec.ts
         hotelaria-reserva-chega-na-conversa.spec.ts
+        publicar-mostra-o-que-mudou.spec.ts
       # Ambiente isolado: esta spec exige HMAC WAHA e Graph sintético no
       # processo next start. As demais partes preservam a configuração WAHA.
       #
@@ -1736,12 +1760,17 @@ jobs:
         respostas-rapidas-conteudos.spec.ts
         b2b-vinculos-pela-tela.spec.ts
         mcp-oauth-chatgpt.spec.ts
+        mcp-oauth-alcance-no-assistente.spec.ts
         editar-horario-cabe-na-caixa.spec.ts
         agente-novo-e-uso.spec.ts
         capacidades-do-agente.spec.ts
         agente-de-comentarios-tela.spec.ts
         fila-de-aprovacao-comentarios.spec.ts
         codigo-pix-sem-assinatura.spec.ts
+        pagamentos-na-conversa.spec.ts
+        recados-desligado-no-servidor.spec.ts
+        chat-no-site-continuidade.spec.ts
+        modulo-recebe-cores.spec.ts
 
       # ─── FORA_DO_CI — as que ficaram fora, e o motivo de cada uma ───
       #
@@ -1776,12 +1805,24 @@ jobs:
       # em `cobranca-revendedor`, contra o dublê que assina os avisos de
       # verdade. Só esta prova que a Stripe real ainda responde o contrato da
       # versão fixada. Sem a chave, ela pula; o cabeçalho tem a receita.
+      #
+      # `recados-canal-ativo` entrou aqui em 2026-12-22: o servidor do app tem de
+      # NASCER com uma chave pública de teste (RECADOS_CHAVE_PUBLICA) e apontado
+      # para um receptor local (RECADOS_ORIGEM), e isso é ambiente do
+      # `next start`, não da spec. A suíte roda com o canal desligado
+      # (`RECADOS_GERAL=desligado`, em `scripts/gerar-env-e2e.sh`), porque ligado
+      # ele poria a faixa de estreia em toda tela do dono e mudaria o que as
+      # outras specs medem. O que o CI prova é a `recados-desligado-no-servidor`
+      # (PARTE_8): com essa linha no `.env`, nada aparece e nada é pedido. Sem as
+      # variáveis dela, a ativa pula; o cabeçalho tem a receita. Ela roda na
+      # bancada antes de todo PR que mexa no canal.
       FORA_DO_CI: >-
         cadastro-sem-confirmacao-de-email.spec.ts
         aviso-de-caso-chega-no-whatsapp.spec.ts
         jev-chave-real.spec.ts
         modelos-do-parceiro-editar-apagar.spec.ts
         cobranca-stripe-teste.spec.ts
+        recados-canal-ativo.spec.ts
     steps:
       # ── O RELÓGIO DESTA PARTE: ONDE O TETO DE 30 MIN COMEÇA A CONTAR ──────
       #

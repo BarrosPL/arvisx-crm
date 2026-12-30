@@ -92,6 +92,8 @@ export const crmListComments: McpToolDefinition<typeof listarShape> = {
     "inteiro, quem comentou, a publicação e o que já foi feito (resposta pública, resposta privada, estado). " +
     "Paginada: repita com o `cursor` devolvido enquanto `tem_mais` for verdadeiro.",
   inputSchema: listarShape,
+  // Upstream 1.17x: uuid de aterro no filtro é recusado com mensagem, não descartado.
+  camposDeFiltro: ["canal"],
   category: "read",
   requiresRole: "manager",
   requiresScope: "mcp:read",

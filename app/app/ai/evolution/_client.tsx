@@ -24,6 +24,7 @@ import { useEvolution } from "@/hooks/ai/useEvolution";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import type { EvolutionPayload } from "@/lib/ai/evolution/aggregate";
 import { useT } from "@/hooks/i18n/useT";
+import { avisoDaTaxaDePassagens } from "@/lib/metrics/aviso-do-registro-de-passagens";
 
 /**
  * O painel responde UMA pergunta do dono do negócio: "o que meu agente aprendeu
@@ -78,15 +79,9 @@ const SIGNIFICA_PERDIDOS =
 const SIGNIFICA_MUDANCAS =
   "Quantas vezes o agente registrou que um cliente mudou de passo no atendimento — o sinal de que a conversa andou, e não só aconteceu. Inclui as mudanças para fechado e para perdido, então não leia como só progresso. Cartão movido à mão no quadro não entra aqui.";
 
-/**
- * O numerador soma DUAS fontes com garantias diferentes: o runtime atual
- * deduplica por episódio aberto; o antigo só ignora repetição dentro de 5s com a
- * mesma razão. "Conta uma vez só" seria verdade para metade do número, e "modo
- * antigo do sistema" seria jargão que o dono da clínica não sabe se o afeta — a
- * frase entrega a CONSEQUÊNCIA (leia como estimativa) e para por aí.
- */
+/** Uma linha de `passagens_de_atendimento` por passagem (`fn_passagens_para_pessoa`). */
 const SIGNIFICA_AJUDA =
-  "Conversas que o agente passou para um atendente humano, a cada 100 mensagens recebidas. Leia como estimativa: no geral o mesmo caso conta uma vez só, mesmo que o cliente peça ajuda várias vezes, mas em parte dos atendimentos ele pode contar mais de uma.";
+  "Conversas que o agente passou para um atendente humano, a cada 100 mensagens recebidas. Cada passagem registrada conta uma vez; a mesma conversa pode ter mais de uma.";
 
 /**
  * Uma ajuda em 5.000 mensagens é 0,02 a cada 100 — com uma casa decimal isso
@@ -94,11 +89,16 @@ const SIGNIFICA_AJUDA =
  * dos outros números do bloco, só que produzido pelo formatador. Exportada por
  * ser o único jeito de alcançar o ramo `< 0,1`: a org de prova não o produz.
  */
-export function taxaDeAjuda(rate: number, t: (texto: string) => string = (texto) => texto): string {
+export function taxaDeAjuda(
+  rate: number | null,
+  t: (texto: string) => string = (texto) => texto,
+  idioma = "pt-BR",
+): string {
+  if (rate === null) return "—";
   if (rate <= 0) return "0";
   const porCem = rate * 100;
   if (porCem < 0.1) return t("menos de 0,1 a cada 100");
-  return `${porCem.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ${t("a cada 100")}`;
+  return `${porCem.toLocaleString(idioma, { maximumFractionDigits: 1 })} ${t("a cada 100")}`;
 }
 
 /**
@@ -341,16 +341,15 @@ const BLOCOS_DA_FONTE: Record<string, Bloco[]> = {
   lead_state_transitions: ["fechados", "perdidos", "mudancas"],
   llm_calls: ["custo"],
   messages: ["ajuda", "resultado"],
-  agent_inbox_items: ["ajuda"],
-  event_log: ["ajuda"],
+  passagens_de_atendimento: ["ajuda"],
   crm_stages: ["travando"],
 };
 
 /** Fontes sem janela de data: encurtar o período não as completa. */
 const FONTES_SEM_DATA = new Set(["crm_stages"]);
 
-/** As três contagens da taxa de ajuda. */
-const FONTES_DA_AJUDA = new Set(["messages", "agent_inbox_items", "event_log"]);
+/** As duas contagens da taxa de ajuda. */
+const FONTES_DA_AJUDA = new Set(["messages", "passagens_de_atendimento"]);
 
 /** As fontes de onde "O que está travando" tira as lacunas e a boa notícia. */
 const FONTES_DAS_LACUNAS = new Set(["ai_router_decisions", "knowledge_searches", "crm_stages"]);
@@ -459,12 +458,13 @@ export function EvolutionClient({ defaultRange }: { defaultRange: { from: string
 }
 
 function Conteudo({ payload }: { payload: NonNullable<ReturnType<typeof useEvolution>["data"]> }) {
+  const tagDoIdioma = useTagDeIdioma();
   const t = useT();
   const f = useFormatosDoPainel();
   const { learned, activity, outcome, gaps } = payload;
   const incompletas = payload.fontes_incompletas ?? [];
   const recebidasIncompletas = incompletas.some((x) => x.fonte === "messages");
-  // A taxa de ajuda é razão de três contagens: qualquer uma que falhou faz o
+  // A taxa de ajuda é razão de duas contagens: qualquer uma que falhou faz o
   // número não querer dizer nada — um 0 ali seria "ninguém precisou de pessoa".
   const ajudaIncompleta = incompletas.some(
     (x) => x.motivo === "falhou" && FONTES_DA_AJUDA.has(x.fonte),
@@ -504,8 +504,26 @@ function Conteudo({ payload }: { payload: NonNullable<ReturnType<typeof useEvolu
           />
           <CartaoDeNumero
             rotulo={t("Casos que precisaram de uma pessoa")}
-            valor={ajudaIncompleta ? t("Indisponível agora") : taxaDeAjuda(outcome.handoff_rate, t)}
-            nota={t(SIGNIFICA_AJUDA)}
+            valor={ajudaIncompleta ? t("Indisponível agora") : taxaDeAjuda(outcome.handoff_rate, t, tagDoIdioma)}
+            nota={(() => {
+              // Upstream 1.179: a ressalva de quando o registro de passagens
+              // começou, logo abaixo do número e antes do que ele significa.
+              const aviso = ajudaIncompleta
+                ? null
+                : avisoDaTaxaDePassagens(
+                    outcome.passagens_registro_desde,
+                    payload.range,
+                    // Dia UTC, como o período e os gráficos desta tela.
+                    (iso) => new Date(iso).toLocaleDateString(tagDoIdioma, { timeZone: "UTC" }),
+                    t,
+                  );
+              return (
+                <>
+                  {aviso ? <span className="mb-1 block text-text">{aviso}</span> : null}
+                  {t(SIGNIFICA_AJUDA)}
+                </>
+              );
+            })()}
           />
           <CartaoDeNumero
             rotulo={t("Custo da IA no período")}

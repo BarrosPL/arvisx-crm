@@ -61,9 +61,9 @@ const api = vi.hoisted(() => ({
 vi.mock("@/lib/api/client", () => ({ apiClient: api }));
 
 import { Comandas } from "@/app/app/comandas/_client";
-import { NovoLancamento } from "@/app/app/faturamento/_lancamentos";
+import { AjustesDoFinanceiro } from "@/app/app/financeiro/ajustes/_catalogo";
+import { NovoLancamento } from "@/app/app/financeiro/_lancamentos";
 import { Parcelas } from "@/app/app/honorarios/_parcelas";
-import { Recorrencias } from "@/app/app/settings/tenant/financeiro/_recorrencias";
 import {
   TiposDeAgendamentoClient,
   type TipoRow,
@@ -258,27 +258,26 @@ describe("agenda — o preço padrão do serviço é lido na moeda da organizaç
 
 describe("recorrências — o valor do todo-mês é lido na moeda da organização (#3367)", () => {
   it("⭐ dólar: `1,300` grava 130000 na recorrência", async () => {
-    const onCriar = vi.fn();
-    const usuario = userEvent.setup();
-    renderRTL(
-      <Recorrencias
-        recorrencias={[]}
-        contas={[{ id: "conta-1", name: "Caixa" }]}
-        podeEditar
-        carregando={false}
-        onCriar={onCriar}
-        onEditar={vi.fn()}
-        onInativar={vi.fn()}
-      />,
+    // Financeiro › Ajustes › Recorrências: o formulário abre num modal.
+    api.get.mockImplementation(async (url: string) =>
+      url.endsWith("/catalogo/contas") ? { data: [{ id: "conta-1", name: "Caixa" }] } : { data: [] },
     );
+    api.post.mockResolvedValue({ data: {} });
+    const usuario = userEvent.setup();
+    renderTela(<AjustesDoFinanceiro secao="recorrencias" podeEditar />);
 
-    await usuario.type(screen.getByLabelText("Nome do lançamento"), "Aluguel");
+    await usuario.click(await screen.findByTestId("abrir-adicionar"));
+    await usuario.type(await screen.findByLabelText("Nome do lançamento"), "Aluguel");
+    await screen.findByRole("option", { name: "Caixa" });
     await usuario.selectOptions(screen.getByLabelText("Conta"), "conta-1");
     await usuario.type(screen.getByLabelText("Valor"), "1,300");
-    await usuario.click(screen.getByRole("button", { name: "Adicionar" }));
+    await usuario.click(screen.getByTestId("salvar-do-catalogo"));
 
-    expect(onCriar).toHaveBeenCalledWith(
-      expect.objectContaining({ amount_cents: 130000, day_of_month: 5 }),
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "/api/v1/financeiro/catalogo/recorrencias",
+        expect.objectContaining({ amount_cents: 130000, day_of_month: 5 }),
+      ),
     );
   });
 });
