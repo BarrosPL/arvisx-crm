@@ -131,7 +131,7 @@ import {
   PRAZO_PADRAO_DO_SILENCIO_DA_TELA_MINUTOS,
 } from "@/lib/schemas/routing";
 import { jidsDeMencao, participanteDoJid } from "@/lib/grupos/mencao-no-envio";
-import { rotularParticipantes } from "@/lib/grupos/rotulos-de-participantes";
+import { completarPeloQueOGrupoJaViu, rotularParticipantes } from "@/lib/grupos/rotulos-de-participantes";
 import { CHAVE_DAS_MENCOES, textoComMencoesResolvidas } from "@/lib/messaging/mencoes-de-grupo";
 import type { RemetenteDeGrupo } from "@/lib/messaging/remetente-de-grupo";
 
@@ -1401,15 +1401,22 @@ export async function sendMessageHandler(
   // `mentions`, e fora dele a lista é ignorada — nunca motivo de recusa (a
   // menção é enfeite, como a citação). JID malformado já foi barrado no schema;
   // `jidsDeMencao` só tira repetição. O nome de cada um é resolvido AQUI, pela
-  // mesma régua da menção recebida (`rotularParticipantes`), para a bolha da
-  // enviada e a da recebida mostrarem o mesmo nome para a mesma pessoa.
+  // mesma régua da menção recebida — o contato do CRM (`rotularParticipantes`)
+  // e, para quem não é contato, o nome com que a pessoa já escreveu NESTE grupo
+  // (`completarPeloQueOGrupoJaViu`, #6944) —, para a bolha da enviada e a da
+  // recebida mostrarem o mesmo nome para a mesma pessoa.
   const jidsMencionados = c.is_group && input.type === "text" ? jidsDeMencao(input.mentions) : [];
   const mencoesDoEnvio: RemetenteDeGrupo[] =
     jidsMencionados.length > 0
-      ? await rotularParticipantes(
+      ? await completarPeloQueOGrupoJaViu(
           supabase,
           ctx.organization_id,
-          jidsMencionados.map(participanteDoJid).filter((m): m is RemetenteDeGrupo => m !== null),
+          c.id,
+          await rotularParticipantes(
+            supabase,
+            ctx.organization_id,
+            jidsMencionados.map(participanteDoJid).filter((m): m is RemetenteDeGrupo => m !== null),
+          ),
         )
       : [];
 

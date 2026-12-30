@@ -393,8 +393,9 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
                 ausente — ver tests/unit/controle-confidence-threshold-nao-miente.test.ts. */}
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <div className="space-y-1">
-                  <Label>{t("Trechos buscados (1–20)")}</Label>
+                  <Label htmlFor="rag-top-k">{t("Trechos buscados (1–20)")}</Label>
                   <Input
+                    id="rag-top-k"
                     type="number"
                     step="1"
                     min={1}
@@ -405,8 +406,9 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label>{t("Limiar de semelhança (0–1)")}</Label>
+                  <Label htmlFor="rag-similarity-threshold">{t("Limiar de semelhança (0–1)")}</Label>
                   <Input
+                    id="rag-similarity-threshold"
                     type="number"
                     step="0.01"
                     min={0}

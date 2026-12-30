@@ -106,12 +106,12 @@ export function ListaDeConexoes({ initialData, canWrite }: Props) {
   const [formAberto, setFormAberto] = useState(false);
   const [emEdicao, setEmEdicao] = useState<ConexaoExternaRow | null>(null);
   const [paraRemover, setParaRemover] = useState<ConexaoExternaRow | null>(null);
-  const [testando, setTestando] = useState<string | null>(null);
+  const [testesEmAndamento, setTestesEmAndamento] = useState<ReadonlySet<string>>(() => new Set());
 
   const conexoes = data ?? [];
 
   async function testar(conexao: ConexaoExternaRow) {
-    setTestando(conexao.id);
+    setTestesEmAndamento((atuais) => new Set(atuais).add(conexao.id));
     try {
       const resultado = await testarConexao(conexao.id);
       if (resultado.ok) {
@@ -130,7 +130,11 @@ export function ListaDeConexoes({ initialData, canWrite }: Props) {
     } catch (err) {
       showApiError(err);
     } finally {
-      setTestando(null);
+      setTestesEmAndamento((atuais) => {
+        const restantes = new Set(atuais);
+        restantes.delete(conexao.id);
+        return restantes;
+      });
     }
   }
 
@@ -237,10 +241,10 @@ export function ListaDeConexoes({ initialData, canWrite }: Props) {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={testando === conexao.id}
+                disabled={testesEmAndamento.has(conexao.id)}
                 onClick={() => testar(conexao)}
               >
-                {testando === conexao.id ? t("Testando…") : t("Testar")}
+                {testesEmAndamento.has(conexao.id) ? t("Testando…") : t("Testar")}
               </Button>
               {canWrite && (
                 <>

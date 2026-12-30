@@ -147,8 +147,6 @@ interface Origem {
   idioma: Idioma;
   /** Lê o negócio: sessão (RLS) ou admin (token). */
   leitorDoNegocio: () => Promise<SupabaseClient>;
-  /** Onde mora o recibo de idempotência. */
-  dbDoRecibo: () => Promise<SupabaseClient>;
 }
 
 export async function POST(req: NextRequest): Promise<Response> {
@@ -175,7 +173,6 @@ export async function POST(req: NextRequest): Promise<Response> {
       apiTokenId: authz.apiTokenId ?? null,
       idioma: authz.idioma ?? IDIOMA_PADRAO,
       leitorDoNegocio: async () => admin,
-      dbDoRecibo: async () => admin,
     });
   }
 
@@ -188,7 +185,6 @@ export async function POST(req: NextRequest): Promise<Response> {
     apiTokenId: null,
     idioma: authz.user.idioma,
     leitorDoNegocio: () => createClient(),
-    dbDoRecibo: () => createClient(),
   });
 }
 
@@ -293,7 +289,6 @@ async function registrar(req: NextRequest, requestId: string, origem: Origem): P
     if (chave === null) return ok(await gravar(), { requestId, status: 201 });
 
     const desfecho = await comIdempotencia<VendaRegistrada>({
-      db: await origem.dbDoRecibo(),
       organizationId: orgId,
       endpoint: ENDPOINT,
       chave,
