@@ -237,3 +237,16 @@ continua inteira — mas a reorganização é de tela de núcleo, não extensão
    pelo script do agente — ou um conector XFIN dedicado?
 5. Fornecedor: hoje A pagar filtra "pessoa" pelos contatos do CRM. Fornecedor vira contato com
    marca "fornecedor", ou cadastro próprio? (proposta na análise)
+
+### Decididas pelo Lucas (30/12/2026)
+
+1. `/app/faturamento` sem filtro → **A receber** (uso diário). O resumo do mês fica em Relatórios.
+2. **Saldo por conta entra na fase 1** (leitura derivada, sem tabela; alimenta também o `financeiro_resumo` do MCP).
+3. **Menu: um item só, "Financeiro".** Ao entrar, a pessoa acessa tudo do financeiro; a navegação
+   entre as sete telas fica DENTRO da tela principal do Financeiro (desenho a definir no protótipo e
+   aprovar). O teto de 15 itens do menu continua valendo: o grupo soma 1 item e tira 3 de Análise.
+4. **Importador genérico por planilha** no produto (simulação obrigatória antes de gravar); a VNE
+   migra do XFIN exportando planilha. Sem conector XFIN dedicado.
+5. **Fornecedor tem cadastro próprio** (Financeiro › Cadastros › Fornecedores), separado dos contatos;
+   A pagar escolhe o fornecedor desse cadastro. É tabela e tela novas: entra na fase em que A pagar
+   precisar dele (definir na revisão das telas).
