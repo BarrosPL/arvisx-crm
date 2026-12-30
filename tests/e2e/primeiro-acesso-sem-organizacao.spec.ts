@@ -352,7 +352,8 @@ test.describe("administrador da instalação sem organização", () => {
     await expect(page).toHaveURL(/\/admin\/tenants$/, { timeout: 20_000 });
 
     // O banco é o da suíte inteira: a busca acha a organização, não a primeira linha.
-    await page.getByRole("textbox", { name: "Buscar tenants" }).fill(slugDaOrg);
+    // ArvisX: o campo é `type="search"` (papel searchbox, não textbox); o rótulo é o mesmo.
+    await page.getByRole("searchbox", { name: "Buscar tenants" }).fill(slugDaOrg);
     const editar = page.getByRole("link", { name: `Editar os dados de ${nomeDaOrg}`, exact: true });
     await expect(editar).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole("link", { name: "Novo tenant" })).toBeVisible();

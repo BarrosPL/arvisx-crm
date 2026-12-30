@@ -97,9 +97,11 @@ test("o dono não vê faixa, ícone nem cartão, e o navegador não pede nada à
     await expect(page.locator("[data-faixa-de-recado]"), `${caminho}: a faixa de recado foi montada`).toHaveCount(0);
   }
 
-  // O hub de Configurações: a seção "Sua conta" existe, e o cartão "Recados" não.
+  // O hub de Configurações: a seção da conta existe, e o cartão "Recados" não.
+  // ArvisX: o hub é o do protótipo (Órbita), e o grupo da conta chama-se "Você"
+  // (com o total de telas no título, ex.: "Você 4"), não "Sua conta".
   await page.goto("/app/settings");
-  await expect(page.getByRole("main").getByRole("heading", { name: "Sua conta" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("heading", { name: /^Você/ })).toBeVisible();
   await expect(page.locator(`a[href="${TELA}"]`), "o hub de Configurações oferece o cartão Recados").toHaveCount(0);
   await page.waitForLoadState("networkidle");
 

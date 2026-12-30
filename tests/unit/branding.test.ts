@@ -336,6 +336,12 @@ const MARCA_CONGELADA: Record<string, EntradaDeMarca> = {
       "fixture que reproduz o CHANGELOG real, incluindo as URLs do repositório no GitHub. A marca aqui é o nome do repositório upstream, que o clone não renomeia",
     marcas: ["deskcommcrm", "deskcommcrm", "deskcommcrm"],
   },
+  "lib/recados/destinos.test.ts": {
+    categoria: "DEV",
+    motivo:
+      "fixture com a URL do repositório upstream (melgarafael/DeskcommCRM) para provar que, na ArvisX (sem repositório do produto), o link de aviso para o upstream é RECUSADO pelo canal de recados. Trocar a string desarmaria a prova; não embarca na imagem",
+    marcas: ["deskcommcrm", "deskcommcrm"],
+  },
 
   // ArvisX: `lib/branding.ts` saiu desta lista. O endereço do repositório de origem
   // (ENDERECO_DO_PROJETO, do pedido de estrela) foi removido: o pedido fica

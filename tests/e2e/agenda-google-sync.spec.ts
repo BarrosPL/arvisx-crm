@@ -546,14 +546,14 @@ test("retry pela tela usa filtro PostgREST real; conflito exige escolha e conser
     await page.setViewportSize({ width: 390, height: 844 });
     await evidence(page, info, "resolvido-mobile", "[role='dialog']");
 
-    // No celular a gaveta ocupa a tela, o X não cobre o título e não rola para fora.
+    // No celular o X não cobre o título, fica na tela e tem alvo de toque de 44px.
+    // ArvisX: o compromisso é o modal do protótipo (`DetalheDoCompromisso`, com
+    // margem de 1rem de cada lado e o próprio modal rolando), não a gaveta de tela
+    // cheia do upstream; por isso não há `compromisso-corpo` nem a largura ≥ 389.
     const gaveta = page.getByRole("dialog");
-    await gaveta.getByTestId("compromisso-corpo").evaluate((el) => el.scrollTo(0, el.scrollHeight));
     const caixa = async (alvo: ReturnType<typeof gaveta.locator>) => (await alvo.boundingBox())!;
-    const painel = await caixa(gaveta);
     const titulo = await caixa(gaveta.getByRole("heading", { name: "Consulta sincronizada" }));
     const fechar = await caixa(gaveta.getByRole("button", { name: "Fechar", exact: true }));
-    expect(painel.width).toBeGreaterThanOrEqual(389);
     expect(titulo.x + titulo.width).toBeLessThanOrEqual(fechar.x);
     expect(fechar.y).toBeGreaterThanOrEqual(0);
     expect(fechar.height).toBeGreaterThanOrEqual(44);

@@ -100,7 +100,9 @@ test("gestor encontra a origem registrada, filtra e abre a ficha do contato", as
     await page.goto(`/app/analise/conversas?de=${dia}&ate=${dia}&funil=${funil.data?.pipeline_id}`);
     const cartaoDoFunil = page.getByRole("main").locator("section")
       .filter({ has: page.getByRole("heading", { name: "Funil da jornada de compra" }) });
-    await expect(cartaoDoFunil.getByRole("listitem").filter({ hasText: "1 · 100%" })).toContainText(funil.data?.name ?? "");
+    // ArvisX: as barras do funil (BarrasDeRanking do protótipo) mostram o total e a
+    // taxa lado a lado, sem o "·" do upstream ("Carrinho abandonado 1100%").
+    await expect(cartaoDoFunil.getByRole("listitem").filter({ hasText: /1\s*(·\s*)?100%/ })).toContainText(funil.data?.name ?? "");
     await info.attach("conversas-e-vendas", { body: await page.screenshot(), contentType: "image/png" });
 
     await page.getByRole("link", { name: "Ver leads por origem" }).click();
