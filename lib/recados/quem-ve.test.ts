@@ -16,7 +16,7 @@ vi.mock("@/lib/branding/instalacao", () => ({ marcaDaInstalacaoOuErro: async () 
 
 import type { SupportContext } from "@/lib/impersonate/support";
 
-import { CHAVES_DO_DESKCOMM as CHAVES_EMBUTIDAS } from "./chaves";
+import { CHAVES_DO_UPSTREAM as CHAVES_EMBUTIDAS } from "./chaves";
 import { podeVerRecados, temMarcaPropria } from "./quem-ve";
 
 const suporte: SupportContext = {

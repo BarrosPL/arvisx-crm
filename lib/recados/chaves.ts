@@ -28,7 +28,7 @@ export interface ChaveDeRecados {
  * Lista vazia desliga o canal inteiro (`canalAtivo`): sem faixa, sem ícone, sem
  * pedido de rede. É o que um fork faz para não ter canal nenhum.
  */
-export const CHAVES_DO_DESKCOMM: readonly ChaveDeRecados[] = [
+export const CHAVES_DO_UPSTREAM: readonly ChaveDeRecados[] = [
   { id: "R1", papel: "uso", spki: "MCowBQYDK2VwAyEAXygwxrM+qNZ50sdsaamEO9QnZwzYKwcZovru4Kk7HhQ=" },
   { id: "R0", papel: "reserva", spki: "MCowBQYDK2VwAyEAoZclNTTu4WknoAkwB7jhwvcp1B9rVCr707a+TjsWjdg=" },
 ];
