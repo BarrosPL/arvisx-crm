@@ -122,7 +122,6 @@ export const ALVO_DE_FUNIL: Record<string, AlvoDeFunil> = {
   // `crm_propose_reactivation`: escrever no funil de outro time é ocupar a
   // atenção de quem cuida dele. Recebem `lead_id` obrigatório, então o alvo
   // resolve de verdade.
-  crm_add_lead_note: "funil_vem_do_lead",
   crm_attach_to_lead: "funil_vem_do_lead",
   crm_set_next_action: "funil_vem_do_lead",
   // A tarefa pode nascer presa a um negócio (`lead_id` opcional, como o

@@ -50,18 +50,20 @@ it.each(["Fechamento previsto", "Duração (meses)"])(
 );
 
 it("os botões do rodapé têm espaço entre si também em coluna", () => {
-  expect(screen.getByRole("button", { name: "Criar negócio" }).parentElement).toHaveClass(
+  // ArvisX: o botão do diálogo diz "Criar lead".
+  expect(screen.getByRole("button", { name: "Criar lead" }).parentElement).toHaveClass(
     "flex-col-reverse",
     "max-sm:gap-2",
   );
 });
 
-it("Nova conversa usa a mesma variante de botão do Novo negócio, a primária", () => {
+// ArvisX: no celular a Nova conversa é o "+" flutuante do protótipo `mobile-novo`
+// (`BotaoFlutuante`, o mesmo do Funil e dos Contatos), e não um botão no topo.
+it("Nova conversa no celular é o botão flutuante do protótipo", () => {
   const fonte = readFileSync("components/inbox/PainelIniciarConversa.tsx", "utf8");
-  // Do início da tag até o fim dela, em volta da âncora do botão.
+  // Do início da tag até a âncora do botão.
   const ancora = fonte.indexOf('data-testid="nova-conversa-no-celular"');
   expect(ancora).toBeGreaterThan(-1);
-  const atributos = fonte.slice(fonte.lastIndexOf("<", ancora), fonte.indexOf("onClick", ancora));
-  expect(atributos).toMatch(/^<Button\b/);
-  expect(atributos).not.toContain("variant=");
+  const atributos = fonte.slice(fonte.lastIndexOf("<", ancora), ancora);
+  expect(atributos).toMatch(/^<BotaoFlutuante\s/);
 });

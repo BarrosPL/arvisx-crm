@@ -1,10 +1,21 @@
 /**
  * Testes de tela do botão Agendar e da exibição da data agendada (#6145, saída 3).
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DetalheDaCampanha } from "./_client";
+
+// ArvisX: no protótipo `#/campanhas/c1` Agendar, Iniciar envio e Retomar moram no menu "⋯"
+// ("Ações da campanha"). O caso do upstream segue a mesma intenção, lendo o item do menu.
+function itemDoMenu(nome: string): HTMLElement | null {
+  const aberto = screen.queryByRole("menu");
+  if (aberto) fireEvent.keyDown(aberto, { key: "Escape" });
+  const gatilho = screen.queryByRole("button", { name: "Ações da campanha" });
+  if (!gatilho) return null;
+  fireEvent.pointerDown(gatilho, { button: 0, ctrlKey: false, pointerType: "mouse" });
+  return within(screen.getByRole("menu")).queryByRole("menuitem", { name: nome });
+}
 
 const estado = vi.hoisted(() => ({
   status: "ready" as string,
@@ -99,7 +110,7 @@ describe("Botão Agendar na tela de detalhes da campanha", () => {
   it.each(["ready", "paused"])("aparece quando o status é %s", (status) => {
     estado.status = status;
     render(<DetalheDaCampanha id="c1" />);
-    expect(screen.getByRole("button", { name: "Agendar" })).toBeTruthy();
+    expect(itemDoMenu("Agendar")).toBeTruthy();
   });
 
   it.each(["draft", "running", "scheduled", "completed", "cancelled"])(
@@ -107,7 +118,7 @@ describe("Botão Agendar na tela de detalhes da campanha", () => {
     (status) => {
       estado.status = status;
       render(<DetalheDaCampanha id="c1" />);
-      expect(screen.queryByRole("button", { name: "Agendar" })).toBeNull();
+      expect(itemDoMenu("Agendar")).toBeNull();
     },
   );
 
@@ -117,15 +128,14 @@ describe("Botão Agendar na tela de detalhes da campanha", () => {
     estado.janela_fim_hora = null;
     render(<DetalheDaCampanha id="c1" />);
 
-    const botao = screen.getByRole("button", { name: "Agendar" }) as HTMLButtonElement;
-    expect(botao.disabled).toBe(true);
+    expect(itemDoMenu("Agendar")).toHaveAttribute("aria-disabled", "true");
   });
 
   it("abre o seletor inline, cita as duas janelas e bloqueia data vazia ou no passado", () => {
     estado.status = "ready";
     render(<DetalheDaCampanha id="c1" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Agendar" }));
+    fireEvent.click(itemDoMenu("Agendar")!);
 
     const campo = screen.getByLabelText("Data e hora de início") as HTMLInputElement;
     expect(campo.type).toBe("datetime-local");
@@ -147,7 +157,7 @@ describe("Botão Agendar na tela de detalhes da campanha", () => {
     estado.status = "ready";
     render(<DetalheDaCampanha id="c1" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Agendar" }));
+    fireEvent.click(itemDoMenu("Agendar")!);
 
     const valorLocal = "2026-12-30T09:30";
     const campo = screen.getByLabelText("Data e hora de início");
@@ -172,7 +182,7 @@ describe("Botão Agendar na tela de detalhes da campanha", () => {
     estado.channel_session_id = null;
     render(<DetalheDaCampanha id="c1" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Agendar" }));
+    fireEvent.click(itemDoMenu("Agendar")!);
 
     expect(
       screen.getByText(
@@ -203,10 +213,10 @@ describe("Botão Agendar na tela de detalhes da campanha", () => {
     estado.status = "paused";
     render(<DetalheDaCampanha id="c1" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Agendar" }));
+    fireEvent.click(itemDoMenu("Agendar")!);
     expect(screen.getByLabelText("Data e hora de início")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Retomar" }));
+    fireEvent.click(itemDoMenu("Retomar")!);
     expect(screen.queryByLabelText("Data e hora de início")).toBeNull();
     expect(estado.mutate).toHaveBeenCalledTimes(1);
     expect(estado.mutate).toHaveBeenCalledWith({ acao: "retomar" });

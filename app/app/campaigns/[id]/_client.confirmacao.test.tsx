@@ -10,13 +10,24 @@
  * esconderia justamente o que faltava: a tela não recebia a janela do número.
  */
 import { createClient as criarSupabase } from "@supabase/supabase-js";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { GET } from "@/app/api/v1/campaigns/[id]/route";
 
 import { DetalheDaCampanha } from "./_client";
+
+// ArvisX: no protótipo `#/campanhas/c1` Agendar, Iniciar envio e Retomar moram no menu "⋯"
+// ("Ações da campanha"). O caso do upstream segue a mesma intenção, lendo o item do menu.
+function itemDoMenu(nome: string): HTMLElement | null {
+  const aberto = screen.queryByRole("menu");
+  if (aberto) fireEvent.keyDown(aberto, { key: "Escape" });
+  const gatilho = screen.queryByRole("button", { name: "Ações da campanha" });
+  if (!gatilho) return null;
+  fireEvent.pointerDown(gatilho, { button: 0, ctrlKey: false, pointerType: "mouse" });
+  return within(screen.getByRole("menu")).queryByRole("menuitem", { name: nome });
+}
 
 const deps = vi.hoisted(() => ({ auth: vi.fn(), admin: vi.fn(), campanha: null as unknown }));
 
@@ -126,7 +137,7 @@ async function confirmar(opcoes: {
   deps.campanha = ((await res.json()) as { data: unknown }).data;
 
   render(<DetalheDaCampanha id={CAMPANHA} />);
-  fireEvent.click(screen.getByRole("button", { name: "Iniciar envio" }));
+  fireEvent.click(itemDoMenu("Iniciar envio")!);
   expect(screen.getByRole("button", { name: "Confirmar" })).toBeEnabled();
   return screen.queryByTestId("quando-comeca")?.textContent ?? "";
 }

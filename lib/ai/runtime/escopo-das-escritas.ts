@@ -224,7 +224,6 @@ export const ESCOPO_DAS_ESCRITAS: Readonly<Record<string, Readonly<Record<string
     assigned_to: "configuracao",
   },
   crm_delete_task: { task_id: "tarefa" },
-  crm_add_lead_note: { lead_id: "negocio" },
   crm_attach_to_lead: { lead_id: "negocio", message_id: "mensagem" },
   crm_set_next_action: { lead_id: "negocio" },
 

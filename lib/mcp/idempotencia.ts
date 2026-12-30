@@ -94,7 +94,6 @@ export async function comChaveDoPedido<T extends object>(
 
   try {
     const desfecho = await comIdempotencia<T>({
-      db: ctx.supabase,
       organizationId: ctx.organizationId,
       endpoint: `mcp:${ferramenta}`,
       chave,
