@@ -413,6 +413,15 @@ test.describe("navegação agrupada", () => {
     const erros: string[] = [];
     page.on("pageerror", (erro) => erros.push(erro.message));
 
+    // A Visão do Financeiro já pede /reports/financeiro com o mesmo período padrão
+    // de Relatórios (mês corrente) e a MESMA chave de cache: ao abrir Relatórios
+    // o dado vem do cache e nenhum pedido novo sai. Por isso a escuta começa
+    // antes de entrar no Financeiro, e não no clique da aba.
+    const relatorioRecebido = page.waitForResponse(
+      (r) =>
+        new URL(r.url()).pathname === "/api/v1/reports/financeiro" &&
+        r.request().method() === "GET",
+    );
     // O Financeiro é um item só no menu (fase 1, 30/12/2026); Ajustes é uma das abas.
     await sidebar(page).getByRole("link", { name: "Financeiro", exact: true }).click();
     await expect(page).toHaveURL(/\/app\/financeiro/);
@@ -432,11 +441,6 @@ test.describe("navegação agrupada", () => {
     });
 
     await page.keyboard.press("Escape");
-    const relatorioRecebido = page.waitForResponse(
-      (r) =>
-        new URL(r.url()).pathname === "/api/v1/reports/financeiro" &&
-        r.request().method() === "GET",
-    );
     // O painel do antigo Faturamento é a aba Relatórios do Financeiro.
     await page.getByTestId("aba-relatorios").click();
     await expect(page).toHaveURL(/\/app\/financeiro\/relatorios$/);
