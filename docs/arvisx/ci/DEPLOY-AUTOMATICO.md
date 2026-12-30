@@ -126,10 +126,12 @@ Rollback de imagem **não desfaz migração**: o banco continua na versão nova.
 
 ### Riscos conhecidos
 
-- Se a `main` tiver um vermelho que não é do código (por exemplo o passo
-  "O acervo de .changes/ cabe na tela da VPS?", que pede corte de release),
-  o deploy não sai até alguém resolver. É de propósito: nada vai ao ar sem o
-  completo verde.
+- Exceção única (decisão do Lucas, 30/12/2026): o passo "O acervo de
+  .changes/ cabe na tela da VPS?" do `ci`, que pede corte de release (e cortar
+  release no fork colide com a numeração do upstream). Quando ele é o ÚNICO
+  passo vermelho (jobs `verify-parte (1)` e o agregador `verify`), o `ci` conta
+  como verde. Qualquer outro vermelho — inclusive o orçamento de tempo de uma
+  parte — barra o deploy até alguém resolver.
 - O PR de código não roda o e2e nem o build quando não mexe em tela, e não roda
   os testes que o grafo de import não alcança. Um defeito desses aparece na
   `main` e trava o deploy (não vai ao ar), mas a `main` fica vermelha até o

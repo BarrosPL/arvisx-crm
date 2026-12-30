@@ -275,11 +275,13 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
   "deploy-automatico.yml::conferir": {
     condicao:
       "github.repository == 'BarrosPL/arvisx-crm' && ( github.event_name == 'workflow_dispatch' || ( " +
-      "github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' && " +
+      "github.event.workflow_run.event == 'push' && ( github.event.workflow_run.conclusion == 'success' || ( " +
+      "github.event.workflow_run.path == '.github/workflows/ci.yml' && github.event.workflow_run.conclusion == 'failure' ) ) && " +
       "github.event.workflow_run.head_repository.full_name == github.repository ) )",
     efeito:
       "Confere que ci, e2e, perf e a publicação das imagens estão verdes para o MESMO commit " +
-      "da `main` antes de qualquer deploy.",
+      "da `main` antes de qualquer deploy. O ci vermelho também acorda o job, mas só conta " +
+      "como verde quando o ÚNICO passo vermelho é o do acervo de .changes/ (exceção de 30/12/2026).",
   },
   "deploy-automatico.yml::deploy": {
     condicao: "needs.conferir.outputs.publicar == 'sim'",

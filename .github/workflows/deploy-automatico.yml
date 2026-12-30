@@ -3,7 +3,8 @@ name: deploy-automatico
 # O DEPLOY DO CRM DA ARVISX (Easypanel, serviço arvisx/crm) — fork ArvisX.
 #
 # Regra (decisão do dono, 27/12/2026): nada vai ao ar sem o CI COMPLETO verde
-# na `main`. Este workflow espera, para o MESMO commit da `main`:
+# na `main`. Única exceção (30/12/2026): o passo "O acervo de .changes/ cabe na
+# tela da VPS?" do ci.yml, que pede corte de release (colide com o upstream). Este workflow espera, para o MESMO commit da `main`:
 #   ci, e2e, perf                       → todos `success`
 #   Publicar imagem Docker (GHCR)       → `success`, com o artefato
 #                                         `digests-imagens` do job juntar-manifestos
@@ -41,7 +42,7 @@ jobs:
     # Só no repositório da ArvisX (nunca em fork) e só para runs de PUSH na
     # `main` deste mesmo repositório — `branches: [main]` sozinho também casaria
     # com PR vindo de uma branch chamada `main` de um fork.
-    if: github.repository == 'BarrosPL/arvisx-crm' && ( github.event_name == 'workflow_dispatch' || ( github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository ) )
+    if: github.repository == 'BarrosPL/arvisx-crm' && ( github.event_name == 'workflow_dispatch' || ( github.event.workflow_run.event == 'push' && ( github.event.workflow_run.conclusion == 'success' || ( github.event.workflow_run.path == '.github/workflows/ci.yml' && github.event.workflow_run.conclusion == 'failure' ) ) && github.event.workflow_run.head_repository.full_name == github.repository ) )
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -92,6 +93,32 @@ jobs:
             if [ -z "$linha" ]; then falta="${falta} ${wf##*/}(sem run)"; continue; fi
             id=$(cut -f2 <<<"$linha"); status=$(cut -f3 <<<"$linha"); concl=$(cut -f4 <<<"$linha")
             echo "${wf##*/}: run ${id} ${status} ${concl}"
+            if [ "$wf" = .github/workflows/ci.yml ] && [ "$status" = "completed" ] && [ "$concl" = "failure" ]; then
+              # EXCEÇÃO ÚNICA (decisão do Lucas, 30/12/2026): o passo do acervo de
+              # .changes/ pede corte de release, e cortar release no fork colide
+              # com a numeração do upstream. Ele é o ÚNICO vermelho aceito: só
+              # passa se os jobs que falharam forem `verify` (o agregador) e
+              # `verify-parte (1)`, e se nesta o único passo vermelho for o do
+              # acervo. Qualquer outro passo ou job vermelho barra o deploy.
+              outros=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/jobs?per_page=100" --jq '
+                .jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")
+                | . as $j
+                | if $j.name == "verify" then empty
+                  elif $j.name == "verify-parte (1)" then
+                    ($j.steps[] | select(.conclusion == "failure" or .conclusion == "cancelled")
+                      | select(.name != "O acervo de .changes/ cabe na tela da VPS?")
+                      | "\($j.name) › \(.name)")
+                  else $j.name end')
+              acervo=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/jobs?per_page=100" --jq '
+                .jobs[] | select(.name == "verify-parte (1)") | .steps[]
+                | select(.name == "O acervo de .changes/ cabe na tela da VPS?" and .conclusion == "failure") | .name')
+              if [ -z "$outros" ] && [ -n "$acervo" ]; then
+                echo "ci.yml: vermelho SÓ no passo do acervo de .changes/ (exceção aprovada) — conta como verde." | tee -a "$GITHUB_STEP_SUMMARY"
+                concl=success
+              else
+                echo "ci.yml: vermelho fora da exceção do acervo: $(paste -sd ';' - <<<"$outros")" | tee -a "$GITHUB_STEP_SUMMARY"
+              fi
+            fi
             if [ "$status" != "completed" ] || [ "$concl" != "success" ]; then
               falta="${falta} ${wf##*/}(${status}/${concl:-…})"
             fi
