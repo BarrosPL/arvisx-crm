@@ -64,6 +64,7 @@ import { TEXTOS_AGENTE_DE_COMENTARIOS } from "./agente-de-comentarios";
 import { TEXTOS_MODELOS_PRONTOS } from "./modelos-prontos";
 import { TEXTOS_RECADOS } from "./recados";
 import { TEXTOS_VIX_FICHA_E_CARTOES } from "./vix-ficha-e-cartoes";
+import { TEXTOS_ONBOARDING_VIX } from "./onboarding-vix";
 
 /** `pt-BR` não aparece: é a chave. Só o que DIFERE precisa de linha. */
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
@@ -371,6 +372,7 @@ export const DICIONARIO: Traducoes = {
   // O canal de recados: faixa do topo, ícone, gaveta e Configurações › Recados.
   ...TEXTOS_RECADOS,
   ...TEXTOS_VIX_FICHA_E_CARTOES,
+  ...TEXTOS_ONBOARDING_VIX,
   ...TEXTOS_ASSISTENTES_CANVAS,
   ...TEXTOS_CADENCIAS_ORIGINAIS,
   ...TEXTOS_CADENCIAS,
