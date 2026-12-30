@@ -38,6 +38,11 @@ import {
   versionCreateSchema,
 } from "@/lib/ai/agents/validation";
 import { publicarVersao, reverterParaVersao, salvarRascunhoDaVersao } from "@/lib/ai/agents/edicao";
+import {
+  MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES,
+  versaoNoModeloDaChaveDaPlataforma,
+} from "@/lib/ai/modelo-da-chave-da-plataforma";
+import { lerAmbiente } from "@/lib/instalacao/ambiente";
 
 const UUID_RX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** A forma de `impressaoDaVersao`: sha256 em hexadecimal. */
@@ -365,7 +370,12 @@ export async function createMcpAgentAction(
     return { ok: false, error: "internal_error", message: agentErr?.message };
   }
 
-  const v = parsed.data.version;
+  // O agente pago pela chave da PLATAFORMA roda só no Haiku (decisão do dono do
+  // produto, 27/12/2026 — `lib/ai/modelo-da-chave-da-plataforma.ts`).
+  const v = versaoNoModeloDaChaveDaPlataforma(
+    parsed.data.version,
+    lerAmbiente().chavesDeProvedor[MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.provider] === true,
+  ).versao;
   const { error: versionErr } = await admin.from("ai_agent_versions").insert({
     organization_id: activeOrg.orgId,
     agent_id: agentRow.id,

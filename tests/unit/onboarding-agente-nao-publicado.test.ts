@@ -663,6 +663,11 @@ describe("onboarding: o agente nasce no provedor que a instalação escolheu", (
       settings: { llm: { provider: "openrouter", default_model: "claude-sonnet-5" } },
       modelosPorProvedor: { anthropic: "claude-sonnet-9", openrouter: "z-ai/glm-4.7" },
     });
+    // Instalação em OpenRouter = só a chave da OpenRouter no ambiente. Com a
+    // da Anthropic presente, o agente pago pela chave da plataforma roda no
+    // Haiku (`lib/ai/modelo-da-chave-da-plataforma.ts`) — outro caso, coberto
+    // em `tests/unit/criacao-na-chave-da-plataforma-nasce-no-haiku.test.ts`.
+    delete process.env.ANTHROPIC_API_KEY;
 
     const res = await clicar();
 

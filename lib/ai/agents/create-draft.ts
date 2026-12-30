@@ -1,6 +1,20 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { agentMcpCreateSchema, type VersionInput } from "./validation";
+import {
+  MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES,
+  versaoNoModeloDaChaveDaPlataforma,
+} from "../modelo-da-chave-da-plataforma";
+
+/** A instalação tem a chave do provedor do modelo da plataforma? Só a resposta. */
+function instalacaoTemAChaveDoModeloDaPlataforma(): boolean {
+  const nome = {
+    anthropic: "ANTHROPIC_API_KEY",
+    openai: "OPENAI_API_KEY",
+    openrouter: "OPENROUTER_API_KEY",
+  }[MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.provider as string];
+  return nome !== undefined && (process.env[nome] ?? "").trim() !== "";
+}
 
 /** One record recipe for the REST/Supabase adapter and transactional setup. */
 export function mcpAgentDraftRecords(
@@ -8,7 +22,15 @@ export function mcpAgentDraftRecords(
   raw: unknown,
   ids: { agentId?: string; versionId?: string } = {},
 ) {
-  const input = agentMcpCreateSchema.parse(raw);
+  const lido = agentMcpCreateSchema.parse(raw);
+  // O agente pago pela chave da PLATAFORMA roda só no Haiku (decisão do dono do
+  // produto, 27/12/2026 — `lib/ai/modelo-da-chave-da-plataforma.ts`). Esta é a
+  // receita de toda criação canônica (REST, MCP, comentários, duplicação do
+  // legado): sem `credential_id`, a versão nasce no Haiku.
+  const input = {
+    ...lido,
+    version: versaoNoModeloDaChaveDaPlataforma(lido.version, instalacaoTemAChaveDoModeloDaPlataforma()).versao,
+  };
   const agentId = ids.agentId ?? randomUUID();
   const versionId = ids.versionId ?? randomUUID();
   return {
@@ -50,7 +72,8 @@ export async function createMcpAgentDraft(
   } = {},
 ) {
   const input = agentMcpCreateSchema.parse(raw);
-  const v = input.version;
+  // A mesma regra da receita acima: a versão gravada aqui sai de `v`.
+  const v = versaoNoModeloDaChaveDaPlataforma(input.version, instalacaoTemAChaveDoModeloDaPlataforma()).versao;
   const records = mcpAgentDraftRecords(context, input, options);
   const pipelines = await db.query(
     "select id from crm_pipelines where organization_id=$1 and id=any($2::uuid[]) and not is_archived",

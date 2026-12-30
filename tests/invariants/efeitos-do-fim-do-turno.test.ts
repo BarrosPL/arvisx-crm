@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import pg from "pg";
+import { MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES } from "@/lib/ai/modelo-da-chave-da-plataforma";
 
 import type * as InboundTurn from "@/lib/agent-engine/agent/inbound-turn";
 import type * as FollowupTurn from "@/lib/agent-engine/agent/followup-turn";
@@ -747,7 +748,9 @@ describe("turno que respondeu", () => {
     ]);
 
     expect(await tracoDo(jobId)).toEqual([
-      { status: "completed", messages_sent: 1, model: "claude-do-fim-do-turno", error_code: null },
+      // A versão roda pela chave da INSTALAÇÃO: o modelo que rodou é o da chave
+      // da plataforma (decisão de 27/12/2026, `lib/ai/modelo-da-chave-da-plataforma.ts`).
+      { status: "completed", messages_sent: 1, model: MODELO_DA_CHAVE_DA_PLATAFORMA_DOS_AGENTES.model, error_code: null },
     ]);
     expect(registro("info", "turno do operador enfileirado")).toMatchObject({ deduped: false });
     const nota = registro("info", "score do negócio recalculado");
